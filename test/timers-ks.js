@@ -117,6 +117,17 @@ const path = require("path");
   await open("?node=ks_kitchen_8#clock-timers");
   check(/Pasta/.test(await text()) && (await p.evaluate(() => EchoShow.timers.node())) === "ks_kitchen_8", "node found by its shared words, not Kitchen Echo Show 5's");
 
+  // a stale node left behind when the display was added again: its actions fail "Not connected", the live one takes over
+  await open("?stale&node=ks_kitchen_echo_show_8#clock-timers");
+  await wait(600);
+  check(/Pasta/.test(await text()) && (await p.evaluate(() => EchoShow.timers.node())) === "ks_kitchen_echo_show_8", "stale node: passed over for the live ks_ node");
+  await p.evaluate(() => { calls.length = 0; });
+  await click(".corner.plus"); await wait(400);
+  await click('.chip[data-sec="600"][data-name=""]'); await wait(1200);
+  await click(".go"); await wait(600);
+  check((await esCalls("vs_start_timer")).length === 1 && /10 min/.test(await text()), "stale node: Start reaches the live node");
+  check((await p.evaluate(() => EchoShow.devEnt(hass, "kitchen_echo_show_8", "light", "screen"))) === "light.kitchen_echo_show_8_screen_2", "stale entities: the available _2 one wins");
+  check((await p.evaluate(() => EchoShow.devEnt(hass, "kitchen_echo_show_8", "sensor", "vs_timers"))) === "sensor.kitchen_echo_show_8_vs_timers", "...and a plain one still resolves directly");
   // Kiosk Satellite too old (no timer actions)
   await open("?oldks#clock-timers");
   check(/Update Kiosk Satellite/.test(await text()), "old Kiosk Satellite: says to update it");

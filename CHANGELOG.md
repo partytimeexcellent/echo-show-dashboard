@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.1
+
+- Fixed: timers on a display that Home Assistant had added a second time. When a display comes back under a new ESPHome node name (`ks-kitchen-echo-show-8` after a Kiosk Satellite reinstall or update), Home Assistant adds it again next to the old entry, whose actions stay listed but fail with "Not connected". The dashboard sent Start, Stop and (off the kiosk) the timer list to the old node. Now a node that answers "Not connected" is passed over for the display's live one (for 10 minutes, and only while another node matches).
+- Display controls pick the available entity when the old one lingers unavailable next to a new one with `_2` (screen, volumes, assistant and the rest).
+
 ## 1.18.0
 
 - **Try the dashboard as a Kiosk Satellite custom page** (Kiosk Satellite 2026.10.20 or later). `dist/echo-show.html` shows the same cards without loading Home Assistant's own frontend: it signs in with the display's saved dashboard login, opens Home Assistant's connection itself and reads the views and card options from your `echo-show` dashboard, so there is nothing new to configure. Copy it to `/config/www/echo-show.html`, then on the display open **Settings › Home Assistant › Custom Pages › Add page** with path `/local/echo-show.html` and pick it as the default dashboard. The cards' buttons switch pages without a reload. Another dashboard: `/local/echo-show.html?dashboard=<its url>`. Add `?perf` to see load times in a corner.

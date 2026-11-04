@@ -25,7 +25,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.2.0";
+  var VERSION = "2.2.1";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -203,15 +203,21 @@
     return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   }
   // switch.<slug>_<suffix>; Kiosk Satellite sometimes adds the area again (switch.kitchen_kitchen_echo_show_8_x).
+  // When a display was added to Home Assistant again (Kiosk Satellite renamed its ESPHome node, say),
+  // the old entities stay behind unavailable and the new ones get "_2": the available one wins.
   function devEnt(hass, slug, domain, suffix) {
     if (!slug || !hass) return null;
     var direct = domain + "." + slug + "_" + suffix;
-    if (hass.states[direct]) return direct;
-    var tail = slug + "_" + suffix, pre = domain + ".";
+    if (hass.states[direct] && hass.states[direct].state !== "unavailable") return direct;
+    var tail = "_" + slug + "_" + suffix, pre = domain + ".", first = hass.states[direct] ? direct : null;
     for (var id in hass.states) {
-      if (id.indexOf(pre) === 0 && id.length > tail.length && id.slice(-tail.length - 1) === "_" + tail) return id;
+      if (id === direct || id.indexOf(pre) !== 0) continue;
+      var core = id.replace(/_\d+$/, "");
+      if (core !== direct && !(core.length > tail.length + pre.length && core.slice(-tail.length) === tail)) continue;
+      if (hass.states[id].state !== "unavailable") return id;
+      if (!first && core === id) first = id;
     }
-    return null;
+    return first;
   }
   function hasDevice(hass, slug) {
     for (var id in hass.states) {
@@ -284,7 +290,7 @@
   // Starting a timer always goes through esphome.<node>_vs_start_timer (there is no JS start).
   // HA finds a timer by its name (or its starting length when unnamed), so every timer the
   // dashboard starts gets a name no other timer on the kiosk has.
-  var TM = { list: [], sig: "", subs: [], hass: null, node: undefined, nodeFor: null, kioskOn: false, sensors: "", busy: false, again: false, poll: null, err: null };
+  var TM = { list: [], sig: "", subs: [], hass: null, node: undefined, nodeFor: null, kioskOn: false, sensors: "", busy: false, again: false, poll: null, err: null, dead: {} };
   function tmKiosk() { return !!(window.kioskSatellite && window.kioskSatellite.getVoiceTimers); }
   function tmTokens(s) { return String(s || "").split("_").filter(function (x) { return x; }); }
   // The ESPHome node of this display: its devices entry's node:, else the node of any vs_* action that
@@ -297,7 +303,20 @@
     if (TM.nodeFor === slug && TM.node) return TM.node;      // a miss is looked up again (actions may load later)
     var es = hass.services.esphome || {}, nodes = {}, k, m;
     for (k in es) { m = /^(.+)_vs_(wake|cancel|show|start_timer|list_timers)$/.exec(k); if (m) nodes[m[1]] = true; }
-    var best = null, bestScore = 0, tie = false;
+    // A node Home Assistant couldn't reach (a stale one left behind when the display was added again
+    // under a new node name, "kitchen_echo_show_8" next to "ks_kitchen_echo_show_8") is passed over.
+    // It is skipped for 10 minutes, and only while another node matches (a display that's merely offline keeps its node).
+    var now = Date.now(), live = {};
+    for (k in nodes) if (!(TM.dead[k] && now - TM.dead[k] < 600000)) live[k] = true;
+    var best = tmPick(slug, live);
+    if (!best) best = tmPick(slug, nodes);
+    TM.nodeFor = slug;
+    TM.node = best && es[best + "_vs_list_timers"] ? best : null;
+    TM.nodeSeen = best;   // matched, perhaps without the timer actions (Kiosk Satellite too old)
+    return TM.node;
+  }
+  function tmPick(slug, nodes) {
+    var k, best = null, bestScore = 0, tie = false;
     if (ownProf && ownProf.node) best = ownProf.node;
     else if (nodes[slug]) best = slug;
     else {
@@ -312,10 +331,7 @@
       }
       if (tie) best = null;
     }
-    TM.nodeFor = slug;
-    TM.node = best && es[best + "_vs_list_timers"] ? best : null;
-    TM.nodeSeen = best;   // matched, perhaps without the timer actions (Kiosk Satellite too old)
-    return TM.node;
+    return best;
   }
   function tmItem(t, at) {
     var ends = t.ends_at ? Date.parse(t.ends_at) : 0;
@@ -349,7 +365,7 @@
     hass.callWS({ type: "call_service", domain: "esphome", service: node + "_vs_list_timers", service_data: {}, return_response: true }).then(function (r) {
       TM.err = null;
       tmSet(r && r.response ? r.response.timers : []);
-    }, function (e) { TM.err = (e && e.message) || "error"; }).then(function () {
+    }, function (e) { TM.err = (e && e.message) || "error"; if (tmDead(node, e) && tmNode(hass) !== node) TM.again = true; }).then(function () {
       TM.busy = false;
       if (TM.again) { TM.again = false; tmFetch(); }
     });
@@ -421,12 +437,24 @@
     return TM.list.some(function (x) { return x.id !== id && (n ? x.name.toLowerCase() === n : !x.name && x.total === t.total); });
   }
   function hms(sec) { sec = Math.max(0, Math.round(sec)); return { hours: Math.floor(sec / 3600), minutes: Math.floor(sec / 60) % 60, seconds: sec % 60 }; }
-  function tmCall(service, data) {
+  // "Not connected to <node>": Home Assistant still lists that node's actions but can't reach it.
+  // Forget it, so the next lookup finds the display's live node. True when it was that.
+  function tmDead(node, e) {
+    if (!node || !/not connected/i.test(String((e && e.message) || e || ""))) return false;
+    TM.dead[node] = Date.now();
+    TM.node = null;
+    TM.nodeFor = null;
+    return true;
+  }
+  function tmCall(service, data, tried) {
     var hass = TM.hass, node = tmNode(hass);
     if (!node) return Promise.reject(new Error("This display has no Kiosk Satellite timer actions in Home Assistant."));
     return hass.callWS({ type: "call_service", domain: "esphome", service: node + "_" + service, service_data: data || {} }).then(function (r) {
       setTimeout(tmFetch, 300);
       return r;
+    }, function (e) {
+      if (tmDead(node, e) && (tried || 0) < 3 && tmNode(hass) && TM.node !== node) return tmCall(service, data, (tried || 0) + 1);
+      throw e;
     });
   }
   var TM_SERVICE = { pause: "vs_pause_timer", resume: "vs_resume_timer", cancel: "vs_cancel_timer", add: "vs_add_time", remove: "vs_remove_time" };

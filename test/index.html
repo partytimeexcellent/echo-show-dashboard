@@ -151,6 +151,16 @@ var esphomeServices = {};
 ["vs_wake", "vs_cancel", "vs_show", "vs_start_timer"].concat(/[?&]oldks/.test(location.search) ? [] : ["vs_list_timers", "vs_pause_timer", "vs_resume_timer", "vs_cancel_timer", "vs_add_time", "vs_remove_time"])
   .forEach(function (n) { esphomeServices[NODE + "_" + n] = {}; });
 ["vs_wake", "vs_start_timer", "vs_list_timers"].forEach(function (n) { esphomeServices["kitchen_echo_show_5_" + n] = {}; });   // another display
+// ?stale: the display was added again under a new node (ks_<name>), so with
+// ?node=ks_kitchen_echo_show_8 Home Assistant still lists the old node's actions, which fail "Not connected",
+// and the old entities linger unavailable next to the new ones with _2.
+var STALE = /[?&]stale/.test(location.search) ? D : null;
+if (STALE) {
+  ["vs_wake", "vs_cancel", "vs_show", "vs_start_timer", "vs_list_timers", "vs_pause_timer", "vs_resume_timer", "vs_cancel_timer", "vs_add_time", "vs_remove_time"]
+    .forEach(function (n) { esphomeServices[STALE + "_" + n] = {}; });
+  put(S("light." + D + "_screen_2", "on", { brightness: 200 }));
+  states["light." + D + "_screen"].state = "unavailable";
+}
 if (/[?&]kiosk/.test(location.search)) window.kioskSatellite = {
   getVoiceTimers: function () { return Promise.resolve({ timers: ksSnap() }); },
   controlVoiceTimer: function (id, action, dur) {
@@ -261,6 +271,7 @@ var hass = {
   callService: function (d, s, data) { calls.push([d, s, data]); return Promise.resolve(); },
   callWS: function (m) { calls.push(["ws", m.type]);
     if (m.type === "call_service" && m.domain === "esphome") {
+      if (STALE && m.service.indexOf(STALE + "_vs_") === 0) { calls.push(["stale", m.service]); return Promise.reject({ code: "home_assistant_error", message: "Failed to execute the action call " + m.service.slice(STALE.length + 1) + " on kitchen-echo-show-8: Not connected to kitchen-echo-show-8 @ 192.0.2.22!" }); }
       var sv = m.service.slice(NODE.length + 1);
       calls.push(["esphome", sv, m.service_data]);
       if (!esphomeServices[m.service]) return Promise.reject({ code: "not_found", message: "Action esphome." + m.service + " not found." });
