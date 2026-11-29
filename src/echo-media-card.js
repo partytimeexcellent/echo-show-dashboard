@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.15.2";
+  var VERSION = "1.15.3";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -284,6 +284,9 @@
     ".so ha-icon{--mdc-icon-size:4vh;width:4vh;height:4vh;margin-right:2vh;opacity:.85;}",
     /* speakers */
     ".slist{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:2vh;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".grid,.grid *,.slist,.slist *{touch-action:pan-y !important;}",
+    ".slist .vtrack,.slist .vtrack *{touch-action:none !important;}",
     ".srow{display:flex;align-items:center;padding:1.4vh 1.8vh;border-radius:2.2vh;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);box-sizing:border-box;}",
     ".srow + .srow{margin-top:1.4vh;}",
     ".srow.in{background:rgba(var(--es-acc-rgb,255,159,10),.09);border-color:rgba(var(--es-acc-rgb,255,159,10),.35);}",

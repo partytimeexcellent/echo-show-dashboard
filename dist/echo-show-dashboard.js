@@ -1,7 +1,7 @@
 /*!
- * Echo Show Dashboard 1.18.1
+ * Echo Show Dashboard 1.18.2
  * https://github.com/partytimeexcellent/echo-show-dashboard
- * echo-show-common 2.2.1, echo-weather-card 1.7.4, echo-clock-card 3.0.1, echo-media-card 1.15.2, echo-climate-card 1.0.3, echo-notify 1.3.0
+ * echo-show-common 2.2.2, echo-weather-card 1.7.5, echo-clock-card 3.0.2, echo-media-card 1.15.3, echo-climate-card 1.0.4, echo-notify 1.3.1
  * License: MIT
  * Built from src/ by build.js. Edit the files in src/, not this one.
  */
@@ -34,7 +34,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.2.1";
+  var VERSION = "2.2.2";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -651,6 +651,9 @@
     ".hd h2{margin:0;font-size:4.2vh;font-weight:400;flex:1 1 auto;}",
     ".done{font-size:3.2vh;padding:1.4vh 3.6vh;border-radius:3.5vh;background:linear-gradient(180deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));color:var(--es-on-acc,#1a1000);font-weight:500;cursor:pointer;}",
     ".body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 3.2vh 3vh;touch-action:pan-y;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".rail,.rail *,.body,.body *{touch-action:pan-y !important;}",
+    ".body .track,.body .track *{touch-action:none !important;}",
     ".body::-webkit-scrollbar{width:.6vh;}",
     ".body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:.3vh;}",
     ".sec{font-size:2.4vh;letter-spacing:.12em;text-transform:uppercase;opacity:.55;margin:2.6vh 0 1.3vh;}",
@@ -1762,7 +1765,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.7.4";
+  var VERSION = "1.7.5";
 
 
   // ---------- small helpers ----------
@@ -2059,6 +2062,8 @@
     /* forecast */
     ".fc{flex:1 1 auto;min-height:0;margin-top:3vh;position:relative;cursor:pointer;}",
     ".scroller{position:absolute;left:0;top:0;right:0;bottom:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".scroller,.scroller *{touch-action:pan-x !important;}",
     ".scroller::-webkit-scrollbar{display:none;}",
     ".fc svg text{font-family:inherit;}",
     ".mode{position:absolute;right:1vh;top:0;font-size:2.4vh;opacity:.6;pointer-events:none;}",
@@ -3034,7 +3039,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.0.1";
+  var VERSION = "3.0.2";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -3891,6 +3896,8 @@
     ".abtn{height:8vh;padding:0 3.4vh;border-radius:4vh;display:flex;align-items:center;font-size:3vh;cursor:pointer;background:rgba(255,255,255,.16);}",
     ".abtn.stop{background:#fff;color:#c4271d;font-weight:500;}",
     ".alist{flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:1.6vh;align-content:start;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".mgrid,.mgrid *,.laps,.laps *,.alist,.alist *{touch-action:pan-y !important;}",
     ".alist.one{grid-template-columns:1fr;}",
     /* swipe-to-delete: the row slides left over a red Delete button */
     ".aw{position:relative;border-radius:3vh;overflow:hidden;}",
@@ -5356,7 +5363,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.15.2";
+  var VERSION = "1.15.3";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -5623,6 +5630,9 @@
     ".so ha-icon{--mdc-icon-size:4vh;width:4vh;height:4vh;margin-right:2vh;opacity:.85;}",
     /* speakers */
     ".slist{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:2vh;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".grid,.grid *,.slist,.slist *{touch-action:pan-y !important;}",
+    ".slist .vtrack,.slist .vtrack *{touch-action:none !important;}",
     ".srow{display:flex;align-items:center;padding:1.4vh 1.8vh;border-radius:2.2vh;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);box-sizing:border-box;}",
     ".srow + .srow{margin-top:1.4vh;}",
     ".srow.in{background:rgba(var(--es-acc-rgb,255,159,10),.09);border-color:rgba(var(--es-acc-rgb,255,159,10),.35);}",
@@ -7855,7 +7865,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0.3";
+  var VERSION = "1.0.4";
 
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
@@ -8057,6 +8067,8 @@
     ".sbtn.wait{opacity:.5;pointer-events:none;}",
     ".sbody{display:flex;gap:3vh;padding:1vh 3vh 2.6vh;min-height:0;}",
     ".plist{flex:0 0 46vh;display:flex;flex-direction:column;gap:1vh;overflow-y:auto;max-height:62vh;touch-action:pan-y;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".plist,.plist *{touch-action:pan-y !important;}",
     ".pitem{display:flex;align-items:center;gap:1.4vh;padding:1.2vh 1.6vh;border-radius:2.2vh;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);}",
     ".pitem.sel{background:rgba(var(--es-acc-rgb,255,159,10),.16);border-color:rgba(var(--es-acc-rgb,255,159,10),.65);}",
     ".pitem .pt{font-size:4vh;font-weight:300;font-variant-numeric:tabular-nums;width:17vh;}",
@@ -9449,7 +9461,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.3.0";
+  var VERSION = "1.3.1";
   if (window.echoNotify && window.echoNotify.version) return;  // loaded twice
 
   var LS_DISMISSED = "echo-notify-dismissed";
@@ -9631,6 +9643,8 @@
     ".meta{display:flex;flex-wrap:wrap;gap:1.2vh;padding:0 3.6vh 1.6vh;flex:0 0 auto;}",
     ".chip{font-size:2.5vh;padding:.8vh 1.8vh;border-radius:2vh;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);}",
     ".body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 3.6vh;font-size:3vh;line-height:1.45;color:rgba(255,255,255,.9);user-select:text;-webkit-user-select:text;touch-action:pan-y;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".body,.body *{touch-action:pan-y !important;}",
     ".body p{margin:0 0 1.6vh;}",
     ".body b{color:#fff;font-weight:500;}",
     ".inst{margin-top:1vh;padding:1.8vh 2.2vh;border-radius:2vh;background:var(--c14);border-left:.6vh solid var(--c);}",
@@ -10029,6 +10043,6 @@
 })();
 
 ;(function () {
-  window.EchoShowDashboard = { version: "1.18.1", cards: ["echo-show-common 2.2.1","echo-weather-card 1.7.4","echo-clock-card 3.0.1","echo-media-card 1.15.2","echo-climate-card 1.0.3","echo-notify 1.3.0"] };
-  console.info("%c Echo Show Dashboard 1.18.1 ", "background:#ff8a00;color:#000;border-radius:3px");
+  window.EchoShowDashboard = { version: "1.18.2", cards: ["echo-show-common 2.2.2","echo-weather-card 1.7.5","echo-clock-card 3.0.2","echo-media-card 1.15.3","echo-climate-card 1.0.4","echo-notify 1.3.1"] };
+  console.info("%c Echo Show Dashboard 1.18.2 ", "background:#ff8a00;color:#000;border-radius:3px");
 })();

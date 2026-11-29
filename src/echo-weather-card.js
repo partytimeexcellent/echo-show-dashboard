@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.7.4";
+  var VERSION = "1.7.5";
 
 
   // ---------- small helpers ----------
@@ -307,6 +307,8 @@
     /* forecast */
     ".fc{flex:1 1 auto;min-height:0;margin-top:3vh;position:relative;cursor:pointer;}",
     ".scroller{position:absolute;left:0;top:0;right:0;bottom:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".scroller,.scroller *{touch-action:pan-x !important;}",
     ".scroller::-webkit-scrollbar{display:none;}",
     ".fc svg text{font-family:inherit;}",
     ".mode{position:absolute;right:1vh;top:0;font-size:2.4vh;opacity:.6;pointer-events:none;}",

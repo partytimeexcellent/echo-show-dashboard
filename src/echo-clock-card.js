@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.0.1";
+  var VERSION = "3.0.2";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -870,6 +870,8 @@
     ".abtn{height:8vh;padding:0 3.4vh;border-radius:4vh;display:flex;align-items:center;font-size:3vh;cursor:pointer;background:rgba(255,255,255,.16);}",
     ".abtn.stop{background:#fff;color:#c4271d;font-weight:500;}",
     ".alist{flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:1.6vh;align-content:start;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".mgrid,.mgrid *,.laps,.laps *,.alist,.alist *{touch-action:pan-y !important;}",
     ".alist.one{grid-template-columns:1fr;}",
     /* swipe-to-delete: the row slides left over a red Delete button */
     ".aw{position:relative;border-radius:3vh;overflow:hidden;}",

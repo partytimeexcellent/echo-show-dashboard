@@ -16,7 +16,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0.3";
+  var VERSION = "1.0.4";
 
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
@@ -218,6 +218,8 @@
     ".sbtn.wait{opacity:.5;pointer-events:none;}",
     ".sbody{display:flex;gap:3vh;padding:1vh 3vh 2.6vh;min-height:0;}",
     ".plist{flex:0 0 46vh;display:flex;flex-direction:column;gap:1vh;overflow-y:auto;max-height:62vh;touch-action:pan-y;}",
+    /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
+    ".plist,.plist *{touch-action:pan-y !important;}",
     ".pitem{display:flex;align-items:center;gap:1.4vh;padding:1.2vh 1.6vh;border-radius:2.2vh;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);}",
     ".pitem.sel{background:rgba(var(--es-acc-rgb,255,159,10),.16);border-color:rgba(var(--es-acc-rgb,255,159,10),.65);}",
     ".pitem .pt{font-size:4vh;font-weight:300;font-variant-numeric:tabular-nums;width:17vh;}",

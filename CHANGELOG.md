@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.2
+
+- Fixed: lists that wouldn't scroll on a display with Kiosk Satellite's **Disable scrolling** on (Settings › Web Browsing). Since Kiosk Satellite 2026.11.1 that setting also stops scrolling inside cards, so the SomaFM stations, the Browse grid, the speaker list, the Settings panel, alarms, laps, the thermostat schedule and the weather forecast strip were stuck. The dashboard's own lists now scroll whatever that setting says; the page itself stays locked.
+
 ## 1.18.1
 
 - Fixed: timers on a display that Home Assistant had added a second time. When a display comes back under a new ESPHome node name (`ks-kitchen-echo-show-8` after a Kiosk Satellite reinstall or update), Home Assistant adds it again next to the old entry, whose actions stay listed but fail with "Not connected". The dashboard sent Start, Stop and (off the kiosk) the timer list to the old node. Now a node that answers "Not connected" is passed over for the display's live one (for 10 minutes, and only while another node matches).
