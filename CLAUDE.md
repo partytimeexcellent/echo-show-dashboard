@@ -8,10 +8,11 @@ app. User-facing docs are in README.md, history in CHANGELOG.md.
   shadow DOM, sizes in `vh`). No dependencies, no frameworks. Has to run on the old Fire OS Chromium WebView.
   - `echo-show-common.js`: `window.EchoShow` (prefs, settings panel `<echo-show-settings>`,
     timer overlay `<echo-timer-overlay>`, themes, display detection). Loaded first. `EchoShow.timers` is the page's one
-    list of this display's Kiosk Satellite timers: on the kiosk `window.kioskSatellite.getVoiceTimers()` /
-    `controlVoiceTimer()` / event `kiosksatellite:voice-timers`; elsewhere `esphome.<node>_vs_list_timers` (re-read when the
-    VS Timers / VS Next timer sensors change, plus a 15 s poll) and the `vs_*` actions. Start is always `vs_start_timer`
-    with a unique name (HA finds timers by name). `EchoShow.timerBadges(card)` does the bottom-button badges for every card.
+    list of this display's Kiosk Satellite timers: on the kiosk `getTimers()` / `controlTimer()` / `startTimer()` / event
+    `kiosksatellite:timers` (before 2026.11.38 `getVoiceTimers()` / `controlVoiceTimer()`); elsewhere `esphome.<node>_vs_list_timers`,
+    re-read when the display's `timer_list` entity (HA 2026.12) changes, and the `timer_list` actions (before: VS sensors, 15 s poll, `vs_*`
+    actions, unique names). `timers.others()` = the other kiosks' timers from their `timer_list` entities (`timer_list/item/subscribe`).
+    `EchoShow.timerBadges(card)` does the bottom-button badges for every card.
   - `echo-weather-card.js`, `echo-clock-card.js`, `echo-media-card.js`: the three pages. The clock card also registers
     as `echo-timer-card` (old name). Its Alarms tab drives Kiosk Satellite's on-device alarms by firing
     `kiosk_satellite_alarm` and waiting for `kiosk_satellite_alarm_result` (the protocol of KS's alarm blueprint);
@@ -40,8 +41,8 @@ app. User-facing docs are in README.md, history in CHANGELOG.md.
 - `test/`: `index.html` is a fake HA (`#climate[-schedule|-comfort|-insights|-house|-day]`, `?heating`, `?hold`, `?away`, `?rooms`, `?filter`, `?override`, `?mode=heat`) (`#weather`, `#timers`, `#clock-<tab>`, `#media`, `#notify`, `#settings-<tab>`, `?theme=<id>`,
   `?ringing`, `?noalarms`, `?idle` (media idle page), `?radio` (Music Assistant stations)) with a fake kiosk answering alarm requests; `clock.js` screenshots the Clock card's states;
   `alarm-list.js` drives the Clock Alarms tab (volume row, swipe/Edit delete, Undo); `alarms-settings.js` drives the settings Alarms tab (fake `shell_command.echo_kiosk`; `?notones`, `?noshell`);
-  `smoke.js` loads every card in Playwright; `page.js` runs the custom page against a fake HA WebSocket server; `volume-hud.js` checks the volume level bar; `timers-ks.js` checks the Kiosk Satellite timers against the fake kiosk
-  (`?notimers`, `?tdone`, `?many`, `?dupe`, `?oldks`, `?node=<name>`, `?kiosk` = fake `window.kioskSatellite`); `validate_ha.py` checks the YAML/Jinja.
+  `smoke.js` loads every card in Playwright; `page.js` runs the custom page against a fake HA WebSocket server; `volume-hud.js` checks the volume level bar; `timers-rooms.js` checks the current timer calls, other kiosks' timers and saved choices (`?tl` = fake HA 2026.12 `timer_list`); `timers-ks.js` checks the older timer calls against the fake kiosk
+  (`?notimers`, `?tdone`, `?many`, `?dupe`, `?oldks`, `?node=<name>`, `?kiosk` = fake `window.kioskSatellite`, `&oldjs` = before 2026.11.38); `validate_ha.py` checks the YAML/Jinja.
 
 ## Workflow
 1. Edit `src/`, bump that file's `VERSION` (and `package.json` for a release), add to CHANGELOG.
@@ -56,7 +57,8 @@ app. User-facing docs are in README.md, history in CHANGELOG.md.
   Only show controls whose entities exist.
 - Per-display overrides: card `devices: [{match: <substring of Kiosk Satellite name>, ...}]`; dashboard
   top-level `echo_show: {device, devices}`. `?echo_display=<name>` fakes a display in a browser.
-- Per-display prefs: localStorage `echo-show-prefs` via `EchoShow.prefs`. Changes fire window event
+- Per-display prefs: localStorage `echo-show-prefs` via `EchoShow.prefs`; on a kiosk also in HA's `frontend/set_user_data`
+  (key `echo_show_display_<name slug>`, see `syncStart`; not the last-used tabs). Changes fire window event
   `echo-show-prefs` (`detail.key`); cards listen in connectedCallback and remove in disconnectedCallback.
 - Colours are CSS variables `--es-*` with the Midnight value as the `var()` fallback. Themes (`THEMES` in common)
   set them on `<html>`. Use the variables for new accent/panel colours. In SVG use `style=` (attributes can't take var()).

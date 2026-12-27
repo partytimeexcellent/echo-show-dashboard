@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.19.0
+
+- **Every kiosk's timers on the Clock page.** Under this display's own timers, a row shows the timers running on your other kiosks, named by room (or by device when two kiosks share a room), with pause, resume and cancel. A finished one says Done for a minute; its alert is stopped on the kiosk where it rings. Needs Home Assistant 2026.12, whose timer lists it reads. Turn the row off with `other_timers: false` on the Clock card.
+- **A display's choices are kept in Home Assistant.** Theme, room, Follow what's playing, countdown position, weather source and the other choices in the settings panel used to live only in the display's browser, so a new address for Home Assistant or a reflash reset them. A kiosk now also saves them in Home Assistant, under its name and the Home Assistant user it signs in with, and gets them back when the page opens. A desktop browser still keeps its own.
+- **Timers use Kiosk Satellite's newer calls** (2026.11.38 or later): starting, changing and stopping a timer on the display goes straight to Kiosk Satellite and by the timer's id, so two timers can have the same name. Timers another kiosk shares with this one show up too. Off the display, the dashboard uses Home Assistant 2026.12's timer lists and re-reads only when something changes, instead of every 15 seconds. Older versions still work the way they did.
+- **Ready for the end of `friendly_name`,** which Home Assistant plans to remove: the cards fall back to the device and entity names. The house package uses `entity_name()` for people's names.
+- Fixed: finding a display by its Home Assistant device name when its entities are named differently.
+
 ## 1.18.2
 
 - Fixed: lists that wouldn't scroll on a display with Kiosk Satellite's **Disable scrolling** on (Settings › Web Browsing). Since Kiosk Satellite 2026.11.1 that setting also stops scrolling inside cards, so the SomaFM stations, the Browse grid, the speaker list, the Settings panel, alarms, laps, the thermostat schedule and the weather forecast strip were stuck. The dashboard's own lists now scroll whatever that setting says; the page itself stays locked.

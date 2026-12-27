@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.0.2";
+  var VERSION = "3.1.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -733,6 +733,7 @@
     /* panes */
     ".pane{position:relative;flex:1 1 auto;min-height:0;display:none;}",
     ".root[data-tab=alarms] .p-alarms,.root[data-tab=stopwatch] .p-sw,.root[data-tab=timers] .p-timers{display:flex;}",
+    ".p-timers{flex-direction:column;}",
     /* ===== wheels ===== */
     ".wheels{position:relative;display:flex;justify-content:center;align-items:center;gap:1vh;}",
     ".wheels::before{content:'';position:absolute;left:0;right:0;top:50%;height:var(--wrow,6.6vh);margin-top:calc(var(--wrow,6.6vh) / -2);border-radius:1.8vh;background:rgba(255,255,255,.1);pointer-events:none;}",
@@ -761,6 +762,21 @@
     ".main.many .atrack{height:7vh;}",
     ".main.many .atrack .knob{width:5vh;height:5vh;margin:-2.5vh 0 0 -2.5vh;}",
     ".main.many .ahint,.main.many .adj .delta{font-size:2.2vh;}",
+    /* the other kiosks' timers: one row under this display's */
+    ".others{flex:0 0 auto;display:flex;gap:1.6vh;margin-top:1.6vh;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch;}",
+    ".others,.others *{touch-action:pan-x !important;}",
+    ".others:empty{display:none;}",
+    ".others::-webkit-scrollbar{display:none;}",
+    ".ot{flex:0 0 auto;display:flex;align-items:center;gap:1.4vh;height:9.6vh;box-sizing:border-box;padding:0 1.2vh 0 2.4vh;border-radius:4.8vh;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);}",
+    ".ot:first-child{margin-left:auto;}.ot:last-child{margin-right:auto;}",
+    ".ot .ow{max-width:34vh;min-width:0;}",
+    ".ot .or{font-size:2.1vh;letter-spacing:.06em;color:var(--es-hi2,#ffc266);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+    ".ot .on{font-size:2.6vh;margin-top:.3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+    ".ot .oc{font-size:3.8vh;font-weight:300;font-variant-numeric:tabular-nums;min-width:10vh;text-align:right;margin-right:.6vh;}",
+    ".ot.paused .oc{opacity:.5;}",
+    ".ot.done{border-color:rgba(255,99,88,.6);padding-right:3vh;}.ot.done .oc{color:#ff7a70;}",
+    ".ot .rb{width:7.2vh;height:7.2vh;flex:0 0 auto;}",
+    ".ot .rb ha-icon{--mdc-icon-size:3.6vh;width:3.6vh;height:3.6vh;}",
     ".tname{width:var(--gow,46vh);max-width:94%;height:6.4vh;box-sizing:border-box;border-radius:3.2vh;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.22);color:#fff;font:inherit;font-size:2.8vh;text-align:center;padding:0 2vh;outline:none;-webkit-user-select:text;user-select:text;}",
     ".tname:focus{border-color:rgba(var(--es-acc-rgb,255,159,10),.7);}",
     ".tname::placeholder{color:rgba(255,255,255,.4);}",
@@ -781,7 +797,7 @@
     ".tile.done{border-color:rgba(255,99,88,.6);}",
     ".tile.done::before{animation:etc-glow 1.4s ease-in-out infinite;}",
     "@keyframes etc-glow{0%,100%{opacity:.35;}50%{opacity:1;}}",
-    ".tile > *{position:relative;}",
+    ".tile > *{position:relative;flex-shrink:0;}",
     ".head{display:flex;align-items:center;justify-content:center;gap:1.2vh;max-width:100%;font-size:3.6vh;line-height:1.1;letter-spacing:.01em;}",
     ".head .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
     ".head .dot{flex:0 0 auto;width:1.4vh;height:1.4vh;border-radius:50%;background:var(--es-acc,#ff9f0a);box-shadow:0 0 1.2vh rgba(var(--es-acc-rgb,255,159,10),.8);}",
@@ -1066,6 +1082,7 @@
   EchoClockCard.prototype.disconnectedCallback = function () {
     this._stopTick();
     if (this._tmUnsub) { this._tmUnsub(); this._tmUnsub = null; }
+    if (this._otUnsub) { this._otUnsub(); this._otUnsub = null; }
     this._stopIdle();
     this._swStopRaf();
     this._closeSheet();
@@ -1128,11 +1145,12 @@
       '<div class="pane p-sw"><div class="swl"><div class="swd">00:00.00</div><div class="swb">' +
       '<div class="circ grey" role="button" data-sw="left">Lap</div><div class="circ green" role="button" data-sw="right">Start</div></div></div>' +
       '<div class="swr"><div class="lh">Laps</div><div class="laps"></div></div></div>' +
-      '<div class="pane p-timers"><div class="main"></div></div>' +
+      '<div class="pane p-timers"><div class="main"></div><div class="others"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
     this._mainEl = root.querySelector(".main");
+    this._otherEl = root.querySelector(".others");
     this._toastEl = root.querySelector(".toast");
     this._swD = root.querySelector(".swd");
     this._lapsEl = root.querySelector(".laps");
@@ -1191,6 +1209,13 @@
       var t = ev.target.closest ? ev.target.closest("[data-act]") : null;
       if (!t) return;
       self._action(t.getAttribute("data-act"), t.getAttribute("data-id"), t);
+    });
+    this._otherEl.addEventListener("click", function (ev) {
+      var t = ev.target.closest ? ev.target.closest("[data-oact]") : null, T = timers();
+      var o = t && (self._others || []).filter(function (x) { return x.id === t.getAttribute("data-id"); })[0];
+      if (!o || !T) return;
+      var act = t.getAttribute("data-oact");
+      T.controlOther(o, act).then(null, function (e) { self._toast("Couldn't " + act + " the " + o.room + " timer" + (e && e.message ? ": " + e.message : ".")); });
     });
     // The new timer's name: kept across re-renders; Enter closes the keyboard.
     this._mainEl.addEventListener("input", function (ev) { if (ev.target.classList.contains("tname")) self._tname = ev.target.value; });
@@ -1916,6 +1941,8 @@
     var T = timers(), self = this;
     if (!T || this._tmUnsub) return;
     this._tmUnsub = T.subscribe(function () { if (self._built) self._update(); });
+    if (this._config && this._config.other_timers === false) return;
+    this._otUnsub = T.subscribeOthers(function () { if (self._built) self._update(); });
   };
 
   // The list as the tiles need it: { id, name (label), state: active/paused/done, duration, t (store item) }.
@@ -1959,7 +1986,33 @@
       else this._render();
       this._badges();
     }
-    if (items.some(function (x) { return x.state === "active"; })) this._startTick(); else this._stopTick();
+    this._updateOthers();
+    if (items.concat(this._others).some(function (x) { return x.state === "active" || x.active; })) this._startTick(); else this._stopTick();
+  };
+
+  // ---- the other kiosks' timers ----
+
+  EchoClockCard.prototype._updateOthers = function () {
+    var T = timers(), had = !!(this._others && this._others.length);
+    this._others = T && this._otUnsub ? T.others() : [];
+    var h = this._others.map(function (t) {
+      var id = esc(t.id), btn = function (act, cls, icon) {
+        return '<div class="rb ' + cls + '" role="button" data-oact="' + act + '" data-id="' + id + '"><ha-icon icon="mdi:' + icon + '"></ha-icon></div>';
+      };
+      return '<div class="ot ' + (t.finished ? "done" : t.active ? "active" : "paused") + '"><div class="ow"><div class="or">' + esc(t.room) + '</div><div class="on">' + esc(T.label(t)) + "</div></div>" +
+        '<div class="oc"></div>' + (t.finished ? "" : (t.active ? btn("pause", "pause", "pause") : btn("resume", "play", "play")) + btn("cancel", "", "close")) + "</div>";
+    }).join("");
+    if (h !== this._otherH) { this._otherH = h; this._otherEl.innerHTML = h; }
+    this._paintOthers();
+    if (had !== !!this._others.length) this._render();     // this display's timers make room for the row
+  };
+
+  EchoClockCard.prototype._paintOthers = function () {
+    var T = timers(), els = this._otherEl.querySelectorAll(".oc"), list = this._others || [];
+    for (var i = 0; i < els.length && i < list.length; i++) {
+      var txt = list[i].finished ? "Done" : fmtClock(T.left(list[i]));
+      if (els[i].textContent !== txt) els[i].textContent = txt;
+    }
   };
 
   EchoClockCard.prototype._startTick = function () {
@@ -1990,13 +2043,15 @@
     var many = !only && items.length >= 4;
     var cols = only ? 1 : many ? Math.min(3, Math.ceil(items.length / 2)) : items.length + (showAdd ? 1 : 0);
     this._mainEl.className = "main" + (cols <= 1 && !many ? " solo" : "") + (many ? " many" : "");
-    host.style.setProperty("--ring", (many ? 19 : cols <= 1 ? 50 : cols === 2 ? 38 : 31) + "vh");
-    host.style.setProperty("--clock", (many ? 5.2 : cols >= 3 ? 7.4 : cols === 2 ? 9 : 11.5) + "vh");
+    // With the other kiosks' row below, the tall parts give up its height.
+    var row = !!(this._others && this._others.length), k = row ? .8 : 1, kw = row ? .7 : 1;
+    host.style.setProperty("--ring", (many ? (row ? 16.5 : 19) : cols <= 1 ? 50 * k : cols === 2 ? 38 : 31) + "vh");
+    host.style.setProperty("--clock", (many ? (row ? 4.4 : 5.2) : cols >= 3 ? 7.4 : cols === 2 ? 9 : 11.5) + "vh");
     host.style.setProperty("--gow", (cols <= 1 ? 52 : cols === 2 ? 44 : 36) + "vh");
     // Tall wheels: big rows are easier to flick and to land on with a finger.
     host.style.setProperty("--ww", (cols <= 1 ? 20 : cols === 2 ? 15 : 11.6) + "vh");
-    host.style.setProperty("--wrow", (cols <= 1 ? 9 : cols === 2 ? 8.2 : 7.4) + "vh");
-    host.style.setProperty("--wfs", (cols <= 1 ? 6 : cols === 2 ? 5.2 : 4.6) + "vh");
+    host.style.setProperty("--wrow", (cols <= 1 ? 9 : cols === 2 ? 8.2 : 7.4) * kw + "vh");
+    host.style.setProperty("--wfs", (cols <= 1 ? 6 : cols === 2 ? 5.2 : 4.6) * k + "vh");
     host.style.setProperty("--mcols", String(cols));
 
     var h = "";
@@ -2188,6 +2243,7 @@
 
   EchoClockCard.prototype._paintTimes = function () {
     if (this._tab !== "timers") return;
+    this._paintOthers();
     var items = this._items || [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
@@ -2256,9 +2312,9 @@
       if (!secs) return;
       if (this._pending.start && now - this._pending.start < 1500) return; // debounce double taps
       this._pending.start = now;
-      // The name typed, else the preset's, else the length ("10 min"); made unique on the kiosk.
+      // The name typed, else the preset's, else none (shown as "10 min timer").
       var pre = this._pname && this._mainEl.querySelector(".chip.sel") ? this._pname : "";
-      var name = (this._tname || "").trim() || pre || fmtLen(secs);
+      var name = (this._tname || "").trim() || pre;
       this._adding = false;
       this._tname = "";
       this._pname = "";
@@ -2270,11 +2326,11 @@
     } else if (act === "pause" || act === "resume" || act === "cancel") {
       this._ctl(id, act);
     } else if (act === "stop") {
-      T.stop().then(null, function (e) { self._toast("Couldn't stop the alert" + (e && e.message ? ": " + e.message : ".")); });
+      T.stop(id).then(null, function (e) { self._toast("Couldn't stop the alert" + (e && e.message ? ": " + e.message : ".")); });
     } else if (act === "more") {
       // A finished timer can't take more time: silence it and start the same name again for a minute.
       var nm = it && it.t.name ? it.t.name : "";
-      T.stop().then(function () { return T.start(nm || "1 min", 60); }).then(null, function (e) { self._toast("Couldn't add a minute" + (e && e.message ? ": " + e.message : ".")); });
+      T.stop(id).then(function () { return T.start(nm, 60); }).then(null, function (e) { self._toast("Couldn't add a minute" + (e && e.message ? ": " + e.message : ".")); });
     } else if (act === "add-open") {
       this._adding = true;
       this._render();

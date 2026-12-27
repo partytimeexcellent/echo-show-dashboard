@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.7.5";
+  var VERSION = "1.7.6";
 
 
   // ---------- small helpers ----------
@@ -20,6 +20,8 @@
     return isNaN(n) ? null : n;
   }
 
+  // An entity's name (EchoShow.entName, which also works without friendly_name).
+  function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -424,6 +426,7 @@
 
   EchoWeatherCard.prototype._saveSource = function (i) {
     try { window.localStorage.setItem(this._storageKey(), String(i)); } catch (e) { /* ignore */ }
+    if (window.EchoShow && window.EchoShow.saveWeatherSource) window.EchoShow.saveWeatherSource(this._storageKey());
   };
 
   // The weather entity that supplies the forecast (and any fields the current source lacks).
@@ -740,7 +743,7 @@
     var ba = base ? base.attributes : {};
     var tUnit = a.temperature_unit || ba.temperature_unit || "°F";
     var cur = {
-      name: src.name || (w ? w.attributes.friendly_name : ""),
+      name: src.name || (w ? entName(this._hass, w.entity_id) : ""),
       condition: w ? w.state : "exceptional",
       temp: num(a.temperature),
       humidity: num(a.humidity),
@@ -1235,7 +1238,7 @@
       if (isW && st && cond) note = CONDITION_LABELS[cond] || cond;
       h += '<div class="row' + (i === this._sourceIndex ? " sel" : "") + '" role="button" data-i="' + i + '">' +
         (cond ? iconSvg(cond, night, "") : '<svg viewBox="0 0 100 110"></svg>') +
-        '<div class="nm">' + esc(s.name || (st ? st.attributes.friendly_name : s.entity)) + "<small>" + esc(note) + "</small></div>" +
+        '<div class="nm">' + esc(s.name || entName(this._hass, s.entity || s.temperature)) + "<small>" + esc(note) + "</small></div>" +
         '<div class="tv">' + (temp === null ? "--" : Math.round(temp) + "°") + "</div>" +
         '<div class="ck">' + (i === this._sourceIndex ? "✓" : "") + "</div></div>";
     }

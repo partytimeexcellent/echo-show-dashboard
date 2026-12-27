@@ -153,7 +153,7 @@ template:
             {% set s = 'sensor.echo_house_settings' %}
             {% set ov = state_attr(s, 'override') or 'auto' %}
             {% set ppl = state_attr(s, 'people') or (states.person | map(attribute='entity_id') | list) %}
-            {% set home = ppl | select('is_state', 'home') | map('state_attr', 'friendly_name') | list %}
+            {% set home = ppl | select('is_state', 'home') | map('entity_name') | list %}
             {% if state_attr(s, 'vacation') == true %}Vacation mode is on
             {% elif ov == 'home' %}Set to Home by hand
             {% elif ov == 'away' %}Set to Away by hand

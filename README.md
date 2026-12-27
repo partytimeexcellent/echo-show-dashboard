@@ -28,6 +28,8 @@ The cards are plain JavaScript with no dependencies, written for the older Chrom
 
 ### 1. The cards (HACS)
 
+Home Assistant 2026.11 and later include HACS as **Settings › Marketplace**; the steps are the same there.
+
 1. HACS → ⋮ → **Custom repositories** → add `https://github.com/partytimeexcellent/echo-show-dashboard`, type **Dashboard**.
 2. Search for **Echo Show Dashboard** in HACS and download it.
 3. Reload the browser. HACS registers the resource `/hacsfiles/echo-show-dashboard/echo-show-dashboard.js` for you.
@@ -46,7 +48,7 @@ Timers are each display's own Kiosk Satellite timers: the ones you ask for by vo
 1. Update Kiosk Satellite to 2026.10.14 or later.
 2. Run Voice Satellite natively, and turn on Settings › ESPHome › **Expose kiosk entities** (for its VS Timers / VS Next timer sensors).
 
-Home Assistant then has the display's `esphome.<node>_vs_list_timers`, `_vs_start_timer`, `_vs_pause_timer`, … actions, which the dashboard uses away from the display (a desktop browser, the HA app). On the display itself it talks to Kiosk Satellite directly. Every timer started from the dashboard gets a name no other timer on that display has ("Pasta", "10 min", "10 min 2"): Home Assistant finds a timer by its name, or by its length when it has none, and can't change one of two timers that look the same.
+Home Assistant then has the display's `esphome.<node>_vs_list_timers`, `_vs_start_timer`, `_vs_pause_timer`, … actions, which the dashboard uses away from the display (a desktop browser, the HA app). With Home Assistant 2026.12 or later it uses the display's `timer_list` entity instead. On the display itself it talks to Kiosk Satellite directly. Every timer started from the dashboard gets a name no other timer on that display has ("Pasta", "10 min", "10 min 2"): Home Assistant finds a timer by its name, or by its length when it has none, and can't change one of two timers that look the same.
 
 Optional, for the alarm volume and the "Timer finished" automation below: copy [`homeassistant/packages/echo_show.yaml`](homeassistant/packages/echo_show.yaml) to `<config>/packages/` (add `homeassistant: packages: !include_dir_named packages` to `configuration.yaml` if you don't use packages yet) and restart Home Assistant.
 
@@ -154,7 +156,7 @@ echo_show:
       device: office_echo_show_8
 ```
 
-Choices made in the Look, Weather, Media and Alerts tabs (theme, weather source, this display's room, chime, timer countdown position) are stored on that display only, so each Echo Show can have its own theme.
+Choices made in the Look, Weather, Media and Alerts tabs (theme, weather source, this display's room, chime, timer countdown position) belong to that display, so each Echo Show can have its own theme. A kiosk also saves them in Home Assistant (under its Kiosk Satellite name, for the Home Assistant user it signs in with), so they come back after a new address or a reflash.
 
 **Camera:** the Camera switch is Kiosk Satellite's own camera setting; with it off the app doesn't use the camera at all, so motion and face wake for the screensaver stop too. The Video stream switch (only shown if your Kiosk Satellite version has it) controls the RTSP stream on its own. The Echo Show 8 also has a physical camera shutter on top.
 
@@ -185,6 +187,7 @@ The old name `custom:echo-timer-card` still works and gives the same card.
 | `alarm_script` | | A script made from Kiosk Satellite's alarms blueprint. Only needed when the display's Home Assistant user isn't an administrator. |
 | `time_format` | HA profile | `12` or `24` for the alarm wheels and list. |
 | `presets` | `[1, 3, 5, 10, 15, 20, 30, 60]` | Quick picks (minutes) shown until this display has Recents. A named one, `{name: Pasta, minutes: 10}`, always shows and names the timer. |
+| `other_timers` | `true` | Show the other kiosks' timers in a row on the Timers tab (Home Assistant 2026.12 or later). |
 | `idle_path` / `idle_timeout` | / `180` | Go to this path after this many idle seconds when no timer or stopwatch is running. |
 
 #### Alarms
@@ -227,7 +230,7 @@ To delete an alarm, swipe its row to the left and tap **Delete**, or tap **Edit*
 
 Kiosk Satellite has no "edit" request, so editing an alarm deletes it and sets the new one. Alarms are matched by time and label, so two alarms at the same time need different labels to be edited here.
 
-**Timers**: the Timers tab shows any number of timers (from four on, as a grid). Tap a ring or ± to add or take away time, ✕ to cancel. A ringing timer shows **Stop** (silences the alert, like saying "stop") and **+1 min** (starts it again for a minute). With three or more timers, + gives the new-timer wheels the whole page. The optional name field names the timer; a named preset's chip does too.
+**Timers**: the Timers tab shows any number of timers (from four on, as a grid). Tap a ring or ± to add or take away time, ✕ to cancel. A ringing timer shows **Stop** (silences the alert, like saying "stop") and **+1 min** (starts it again for a minute). With three or more timers, + gives the new-timer wheels the whole page. The optional name field names the timer; a named preset's chip does too. With Home Assistant 2026.12 or later, a row below shows the timers on your other kiosks, with pause and cancel.
 
 ### echo-media-card
 
@@ -296,6 +299,7 @@ python3 test/validate_ha.py      # check the YAML/Jinja in homeassistant/
 python3 test/climate_plan.py     # scenario tests for the climate plan macro
 node test/smoke.js               # load every card in Chromium (needs Playwright)
 node test/climate.js             # drive the climate card against a fake HA
+node test/timers-rooms.js        # current timer calls, the other kiosks' timers, choices kept in Home Assistant
 node test/timers-ks.js           # Kiosk Satellite timers: through HA and the kiosk's JS API
 node test/readme-shots.js        # retake the README screenshots in docs/ (also needs @mdi/js)
 ```

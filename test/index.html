@@ -89,7 +89,9 @@ put(S("button.kitchen_" + D + "_snooze_alarm", "unknown"));
 // esphome.<node>_vs_* actions, the VS Timers / VS Next timer sensors, and with ?kiosk the page's
 // window.kioskSatellite timer API. ?notimers: none; ?tdone: one ringing; ?many: five; ?dupe: two
 // unnamed 5 min timers (HA can't tell them apart); ?oldks: Kiosk Satellite without the timer actions;
-// ?node=<name>: the ESPHome node differs from the entity prefix.
+// ?node=<name>: the ESPHome node differs from the entity prefix. ?kiosk has getTimers/controlTimer/startTimer
+// (2026.11.38+), with &oldjs only getVoiceTimers/controlVoiceTimer. ?tl: Home Assistant 2026.12's timer_list
+// entities, for this display and three other kiosks (&noothers: without timers on those).
 var NODE = (/[?&]node=([a-z0-9_]+)/.exec(location.search) || [])[1] || D;
 var ksTimers = [], ksSeq = 0;
 function ksAdd(name, total, left, active, finished) {
@@ -121,6 +123,63 @@ function ksChanged() {
   put(S("sensor." + D + "_vs_next_timer", next));
   if (window.card) card.hass = Object.assign({}, hass, { states: Object.assign({}, states) });
   window.dispatchEvent(new CustomEvent("kiosksatellite:voice-timers", { detail: { timers: ksSnap() } }));
+  window.dispatchEvent(new CustomEvent("kiosksatellite:timers", { detail: ksStatus() }));
+  if (TLOWN) tlChanged(TLOWN);
+}
+function ksStatus() {
+  return { canStart: true, now: Date.now(), timers: ksSnap().map(function (t) {
+    return { id: t.timer_id, name: t.name, remaining: t.seconds_left, duration: t.total_seconds, active: t.is_active, finished: t.finished, origin: "", canEdit: !t.finished, endsAt: t.ends_at ? Date.parse(t.ends_at) : null };
+  }) };
+}
+// ---- timer_list (Home Assistant 2026.12) ----
+var TLOWN = /[?&]tl/.test(location.search) ? "timer_list.kitchen_" + D + "_timers" : null;
+var tlSubs = {}, tlLists = {};      // entity -> [callback], entity -> [timer]
+function tlAdd(entity, id, name, total, left, status) {
+  (tlLists[entity] = tlLists[entity] || []).push({ timer_id: id, name: name || null, status: status, created_duration: total, total_duration: total, remaining: left,
+    finishes_at: status === "active" ? new Date(Date.now() + left * 1000).toISOString() : null, ended_at: status === "finished" ? new Date().toISOString() : null });
+}
+function tlRows(entity) {
+  if (entity !== TLOWN) return tlLists[entity] || [];
+  return ksSnap().map(function (t) { return { timer_id: t.timer_id, name: t.name || null, status: t.finished ? "finished" : t.is_active ? "active" : "paused", total_duration: t.total_seconds, remaining: t.seconds_left, finishes_at: t.ends_at, ended_at: null }; });
+}
+function tlChanged(entity) {
+  put(S(entity, String(tlRows(entity).filter(function (t) { return t.status === "active"; }).length), { supported_features: 63 }));
+  (tlSubs[entity] || []).forEach(function (cb) { cb({ type: "timers", timers: tlRows(entity) }); });
+}
+function tlService(service, d, entity) {
+  var secs = d.duration ? d.duration.hours * 3600 + d.duration.minutes * 60 + d.duration.seconds : 0;
+  if (entity === TLOWN) {
+    if (service === "create_timer") { ksAdd(d.name || "", secs, secs, true); setTimeout(ksChanged, 50); return; }
+    var x = ksTimers.filter(function (t) { return t.timer_id === d.timer_id; })[0];
+    if (service === "pause_timer") { x.left = ksLeft(x); x.active = false; }
+    if (service === "unpause_timer") { x.active = true; x.ends = Date.now() + x.left * 1000; }
+    if (service === "cancel_timer") ksTimers.splice(ksTimers.indexOf(x), 1);
+    if (service === "add_time") x.ends += secs * 1000;
+    setTimeout(ksChanged, 50);
+    return;
+  }
+  var t = tlLists[entity].filter(function (y) { return y.timer_id === d.timer_id; })[0];
+  if (service === "pause_timer") { t.status = "paused"; t.finishes_at = null; }
+  if (service === "unpause_timer") { t.status = "active"; t.finishes_at = new Date(Date.now() + t.remaining * 1000).toISOString(); }
+  if (service === "cancel_timer") { t.status = "cancelled"; t.finishes_at = null; t.ended_at = new Date().toISOString(); }
+  put(S(entity, "1", { supported_features: 63 }));
+  (tlSubs[entity] || []).forEach(function (cb) { cb({ type: "change", event_type: "x", timer: t }); });
+}
+if (TLOWN) {
+  put(S(TLOWN, "0", { supported_features: 63 }));
+  ["timer_list.office_office_echo_show_8_timers", "timer_list.office_office_echo_dot_timers", "timer_list.bedroom_bedroom_echo_show_5_timers"].forEach(function (e) { put(S(e, "0", { supported_features: 63 })); });
+  put(S("timer_list.samsung_s20_kiosk_timers", "unavailable", { restored: true }));
+  if (!/[?&]noothers/.test(location.search)) {
+    tlAdd("timer_list.office_office_echo_show_8_timers", "OFF1", "laundry", 2700, 1500, "active");
+    tlAdd("timer_list.office_office_echo_show_8_timers", "OFFX", "old", 60, 0, "cancelled");
+    tlAdd("timer_list.bedroom_bedroom_echo_show_5_timers", "BED1", "", 600, 240, "paused");
+  }
+}
+var REG = { entities: {}, devices: {}, areas: {} };
+if (TLOWN) {
+  REG.areas = { kitchen: { area_id: "kitchen", name: "Kitchen" }, office: { area_id: "office", name: "Office" }, bedroom: { area_id: "bedroom", name: "Bedroom" } };
+  [["k8", "Kitchen Echo Show 8", "kitchen", TLOWN], ["o8", "Office Echo Show 8", "office", "timer_list.office_office_echo_show_8_timers"], ["od", "Office Echo Dot", "office", "timer_list.office_office_echo_dot_timers"], ["b5", "Bedroom Echo Show 5", "bedroom", "timer_list.bedroom_bedroom_echo_show_5_timers"]]
+    .forEach(function (x) { REG.devices[x[0]] = { id: x[0], name: x[1], area_id: x[2] }; REG.entities[x[3]] = { entity_id: x[3], device_id: x[0], area_id: null, name: "Timers" }; });
 }
 function ksDo(service, d) {
   var dur = ((+d.hours || 0) * 3600) + ((+d.minutes || 0) * 60) + (+d.seconds || 0), t;
@@ -169,6 +228,23 @@ if (/[?&]kiosk/.test(location.search)) window.kioskSatellite = {
     try { ksDo(m, Object.assign({ timer_id: id }, dur || {})); return Promise.resolve(true); } catch (e) { return Promise.resolve(false); }
   },
 };
+if (/[?&]kiosk/.test(location.search) && !/[?&]oldjs/.test(location.search)) Object.assign(window.kioskSatellite, {
+  getDeviceInfo: function () { return Promise.resolve({ name: "Kitchen Echo Show 8" }); },
+  getTimers: function () { return Promise.resolve(ksStatus()); },
+  startTimer: function (d) { calls.push(["js", "start", d]); ksAdd(d.name || "", (d.hours || 0) * 3600 + (d.minutes || 0) * 60 + (d.seconds || 0), (d.hours || 0) * 3600 + (d.minutes || 0) * 60 + (d.seconds || 0), true); setTimeout(ksChanged, 50); return Promise.resolve(true); },
+  controlTimer: function (id, action, dur) {
+    calls.push(["js", action, id, dur]);
+    var t = ksTimers.filter(function (x) { return x.timer_id === id; })[0];
+    if (!t) return Promise.resolve(false);
+    if (t.finished) ksTimers = ksTimers.filter(function (x) { return !x.finished; });       // any action ends the alert, for all that ring
+    else if (action === "pause") { t.left = ksLeft(t); t.active = false; }
+    else if (action === "resume") { t.active = true; t.ends = Date.now() + t.left * 1000; }
+    else if (action === "cancel") ksTimers.splice(ksTimers.indexOf(t), 1);
+    else if (action === "set") { var l = dur.hours * 3600 + dur.minutes * 60 + dur.seconds; t.left = l; t.ends = Date.now() + l * 1000; }
+    setTimeout(ksChanged, 50);
+    return Promise.resolve(true);
+  },
+});
 
 // A fake kiosk: answers kiosk_satellite_alarm requests the way Kiosk Satellite does.
 var DN = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], WN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -263,13 +339,26 @@ function climateHistory() {
 function roomHistory(base) { var out = []; for (var t = now - 864e5; t < now; t += 20 * 60e3) out.push({ s: String((base + Math.sin(t / 36e5 / 3) * 1.5).toFixed(1)), lu: t / 1000 }); return out; }
 var calls = [];
 var hass = {
-  states: states,
+  states: states, entities: REG.entities, devices: REG.devices, areas: REG.areas,
   config: { latitude: 44, longitude: -123, unit_system: { temperature: "°F" }, time_zone: "America/Los_Angeles" },
   user: { is_admin: true, name: "Test" },
   services: Object.assign({ esphome: esphomeServices }, /[?&]noshell/.test(location.search) ? {} : { shell_command: { echo_kiosk: {} } }),
   language: "en", locale: { language: "en" },
   callService: function (d, s, data) { calls.push([d, s, data]); return Promise.resolve(); },
   callWS: function (m) { calls.push(["ws", m.type]);
+    // Home Assistant's per-user storage; kept in sessionStorage so a test can reload the page
+    if (/^frontend\/[gs]et_user_data$/.test(m.type)) {
+      if (window.HA_DOWN) return Promise.reject({ code: "connection_lost", message: "down" });
+      var ud = JSON.parse(sessionStorage.getItem("fake-user-data") || "{}");
+      if (m.type === "frontend/get_user_data") return Promise.resolve({ value: ud[m.key] === undefined ? null : ud[m.key] });
+      ud[m.key] = m.value; sessionStorage.setItem("fake-user-data", JSON.stringify(ud));
+      return Promise.resolve(null);
+    }
+    if (m.type === "call_service" && m.domain === "timer_list") {
+      calls.push(["timer_list", m.service, m.service_data, m.target.entity_id]);
+      tlService(m.service, m.service_data, m.target.entity_id);
+      return Promise.resolve({ context: {} });
+    }
     if (m.type === "call_service" && m.domain === "esphome") {
       if (STALE && m.service.indexOf(STALE + "_vs_") === 0) { calls.push(["stale", m.service]); return Promise.reject({ code: "home_assistant_error", message: "Failed to execute the action call " + m.service.slice(STALE.length + 1) + " on kitchen-echo-show-8: Not connected to kitchen-echo-show-8 @ 192.0.2.22!" }); }
       var sv = m.service.slice(NODE.length + 1);
@@ -315,7 +404,14 @@ var hass = {
     } if (m.type === "history/history_during_period") { var o = {}; m.entity_ids.forEach(function (id) { o[id] = id.indexOf("climate.") === 0 ? climateHistory() : roomHistory(id.indexOf("bed") !== -1 ? 66 : 69); }); return Promise.resolve(o); }
     if (m.type === "lovelace/config") return Promise.resolve({ echo_notify: { sources: { nws: { enabled: false } } } }); return Promise.resolve({ children: [] }); },
   connection: {
-    subscribeMessage: function (cb, msg) { if (msg.type === "weather/subscribe_forecast") setTimeout(function () { cb({ forecast: forecast(msg.forecast_type) }); }, 30); return Promise.resolve(function () {}); },
+    subscribeMessage: function (cb, msg) {
+      if (msg.type === "timer_list/item/subscribe") {
+        var l = tlSubs[msg.entity_id] = tlSubs[msg.entity_id] || [];
+        l.push(cb);
+        setTimeout(function () { cb({ type: "timers", timers: tlRows(msg.entity_id) }); }, 20);
+        return Promise.resolve(function () { l.splice(l.indexOf(cb), 1); return Promise.resolve(); });
+      }
+      if (msg.type === "weather/subscribe_forecast") setTimeout(function () { cb({ forecast: forecast(msg.forecast_type) }); }, 30); return Promise.resolve(function () {}); },
     subscribeEvents: function (cb, type) { (listeners[type] = listeners[type] || []).push(cb); return Promise.resolve(function () { listeners[type].splice(listeners[type].indexOf(cb), 1); return Promise.resolve(); }); },
     addEventListener: function () {},
   },

@@ -16,8 +16,10 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0.4";
+  var VERSION = "1.0.5";
 
+  // An entity's name (EchoShow.entName, which also works without friendly_name).
+  function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -691,7 +693,7 @@
       var cls = st === "home" ? "home" : (st === "unknown" || st === "unavailable") ? "unknown" : "away";
       var label = st === "home" ? "Home" : cls === "unknown" ? "Location unknown" : st === "not_home" ? "Away" : st;
       return '<div class="person ' + cls + '"><ha-icon icon="mdi:account' + (cls === "home" ? "" : "-outline") + '"></ha-icon>' +
-        esc(p && p.attributes.friendly_name || id) + '<span class="ps">' + esc(label) + "</span></div>";
+        esc(entName(self._hass, id)) + '<span class="ps">' + esc(label) + "</span></div>";
     }).join("");
     var chip = function (attr, v, label, cur, icon) {
       return '<div class="chip' + (cur === v ? " sel" : "") + '" role="button" data-h="' + attr + '" data-v="' + v + '">' + (icon ? '<ha-icon icon="' + icon + '"></ha-icon>' : "") + label + "</div>";

@@ -151,8 +151,8 @@ const path = require("path");
   check(/kitchen_echo_show_8/.test(set) && /Mute timer alerts/.test(set) && !/Set up timers/.test(set) && !/Marimba/.test(set), "settings Timers tab: node, mute switch, volume only");
   await p.screenshot({ path: out("ks-settings") });
 
-  // ---- on the kiosk: the JavaScript API ----
-  await open("?kiosk#clock-timers");
+  // ---- on the kiosk: the JavaScript API before 2026.11.38 (timers-rooms.js has the current one) ----
+  await open("?kiosk&oldjs#clock-timers");
   check(/Pasta/.test(await text()), "kiosk: reads getVoiceTimers()");
   check((await esCalls("vs_list_timers")).length === 0, "kiosk: no vs_list_timers round trips");
   const kp = await tileId("Pasta");

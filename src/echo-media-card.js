@@ -17,13 +17,15 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.15.3";
+  var VERSION = "1.15.4";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
   var PLAYING = { playing: 1, buffering: 1 };
   var ACTIVE = { playing: 1, paused: 1, buffering: 1 };
 
+  // An entity's name (EchoShow.entName, which also works without friendly_name).
+  function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -681,7 +683,7 @@
   EchoMediaCard.prototype._roomName = function (r) {
     if (r.name) return r.name;
     var s = this._st(r.entity) || this._st(r.ma);
-    return s ? s.attributes.friendly_name || r.entity : r.entity;
+    return s ? entName(this._hass, s.entity_id) : r.entity;
   };
 
   EchoMediaCard.prototype._roomOf = function (entityId) {

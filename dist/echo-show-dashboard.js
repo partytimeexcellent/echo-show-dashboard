@@ -1,7 +1,7 @@
 /*!
- * Echo Show Dashboard 1.18.2
+ * Echo Show Dashboard 1.19.0
  * https://github.com/partytimeexcellent/echo-show-dashboard
- * echo-show-common 2.2.2, echo-weather-card 1.7.5, echo-clock-card 3.0.2, echo-media-card 1.15.3, echo-climate-card 1.0.4, echo-notify 1.3.1
+ * echo-show-common 2.3.0, echo-weather-card 1.7.6, echo-clock-card 3.1.0, echo-media-card 1.15.4, echo-climate-card 1.0.5, echo-notify 1.3.1
  * License: MIT
  * Built from src/ by build.js. Edit the files in src/, not this one.
  */
@@ -18,8 +18,9 @@
  *  - Timer overlay (<echo-timer-overlay>): a large countdown on the other pages while a
  *    timer is running.
  *  - This display's timers (EchoShow.timers): Kiosk Satellite's own, from its JavaScript API on
- *    the kiosk and from its ESPHome actions in Home Assistant elsewhere.
- *  - Per-display preferences (stored in this browser) that the cards read.
+ *    the kiosk and from Home Assistant elsewhere, plus the timers of the other kiosks.
+ *  - Per-display preferences that the cards read: kept in this browser, and on a kiosk also in
+ *    Home Assistant so they survive a new address or a reflash.
  *
  * Dashboard config (optional, top level of the raw dashboard config):
  *   echo_show:
@@ -34,7 +35,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.2.2";
+  var VERSION = "2.3.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -76,7 +77,9 @@
     return null;
   }
 
-  // ---------- per-display preferences (this browser only) ----------
+  // ---------- per-display preferences ----------
+  // Read from this browser (at once, before Home Assistant answers). On a kiosk they are also
+  // saved in Home Assistant, see "saved in Home Assistant" below.
   var PREF_KEY = "echo-show-prefs";
   var PREF_DEFAULTS = {
     overlay: "auto",             // timer overlay position: auto (per page)/top-right/top-left/bottom-right/bottom-left/off
@@ -107,9 +110,97 @@
       try { s = JSON.parse(window.localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (e) { s = {}; }
       if (v === null || v === undefined) delete s[k]; else s[k] = v;
       try { window.localStorage.setItem(PREF_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
+      if (!SYNC_SKIP[k]) syncTouch("prefs", k);
       window.dispatchEvent(new CustomEvent("echo-show-prefs", { detail: { key: k, value: v } }));
     },
   };
+
+  // ---------- preferences saved in Home Assistant ----------
+  // A browser keeps localStorage per address, so a kiosk that opens Home Assistant at a new address
+  // (or is reflashed) would start over. On a kiosk the choices are therefore also kept in Home
+  // Assistant's per-user frontend storage (frontend/set_user_data), one key per display name.
+  // When the page opens, Home Assistant's copy wins, except for choices it hasn't received yet.
+  var SYNC_SKIP = { clock_tab: 1, climate_tab: 1 };        // the last tab used: changes all the time, not worth saving
+  var UNSAVED_KEY = "echo-show-prefs-unsaved";             // {"prefs:theme": 1}: changed here, not in Home Assistant yet
+  var WEATHER_KEY = "echo-weather-card:source:";           // echo-weather-card's chosen source
+  var SY = { key: null, hass: null, ready: false, t: null, retry: 0 };
+  function readObj(key) { try { return JSON.parse(window.localStorage.getItem(key) || "{}") || {}; } catch (e) { return {}; } }
+  function writeObj(key, o) { try { window.localStorage.setItem(key, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+  function syncLocal() {
+    var p = readObj(PREF_KEY), out = { prefs: {}, weather: {} }, k, i;
+    for (k in p) if (!SYNC_SKIP[k]) out.prefs[k] = p[k];
+    try {
+      for (i = 0; i < window.localStorage.length; i++) {
+        k = window.localStorage.key(i);
+        if (k.indexOf(WEATHER_KEY) === 0) out.weather[k.slice(WEATHER_KEY.length)] = window.localStorage.getItem(k);
+      }
+    } catch (e) { /* storage unavailable */ }
+    return out;
+  }
+  function syncTouch(part, k) {
+    if (!window.kioskSatellite) return;
+    var u = readObj(UNSAVED_KEY);
+    u[part + ":" + k] = Date.now();
+    writeObj(UNSAVED_KEY, u);
+    if (SY.ready) syncPush(400);
+  }
+  function syncPush(wait) {
+    if (SY.t) clearTimeout(SY.t);
+    SY.t = setTimeout(function () {
+      SY.t = null;
+      var sent = readObj(UNSAVED_KEY);
+      SY.hass.callWS({ type: "frontend/set_user_data", key: SY.key, value: syncLocal() }).then(function () {
+        SY.retry = 0;
+        var u = readObj(UNSAVED_KEY), k;                   // changed again meanwhile: still unsaved
+        for (k in sent) if (u[k] === sent[k]) delete u[k];
+        writeObj(UNSAVED_KEY, u);
+      }, function () { if (!SY.t) syncPush(syncWait()); });
+    }, wait);
+  }
+  function syncWait() { return Math.min(600000, 15000 * Math.pow(2, SY.retry++)); }
+  // Take Home Assistant's copy, keep what it hasn't received, and tell the cards what changed.
+  function syncAdopt(remote) {
+    var local = syncLocal(), unsaved = readObj(UNSAVED_KEY), raw = readObj(PREF_KEY), changed = [], k;
+    var rp = remote.prefs || {}, rw = remote.weather || {}, seen = {};
+    for (k in rp) seen[k] = 1;
+    for (k in local.prefs) seen[k] = 1;
+    for (k in seen) {
+      if (SYNC_SKIP[k] || unsaved["prefs:" + k] || JSON.stringify(rp[k]) === JSON.stringify(raw[k])) continue;
+      if (rp[k] === undefined) delete raw[k]; else raw[k] = rp[k];
+      changed.push(k);
+    }
+    if (changed.length) writeObj(PREF_KEY, raw);
+    for (k in rw) {
+      if (unsaved["weather:" + k] || local.weather[k] === String(rw[k])) continue;
+      try { window.localStorage.setItem(WEATHER_KEY + k, String(rw[k])); } catch (e) { continue; }
+      if (changed.indexOf("weather_source") === -1) changed.push("weather_source");
+    }
+    changed.forEach(function (c) {
+      window.dispatchEvent(new CustomEvent("echo-show-prefs", { detail: { key: c, value: raw[c] } }));
+    });
+  }
+  function syncStart(hass, name) {
+    var slug = slugify(name);
+    if (!window.kioskSatellite || !slug || SY.key) return;   // a desktop browser keeps its own choices
+    SY.key = "echo_show_display_" + slug;
+    SY.hass = hass;
+    (function load() {
+      hass.callWS({ type: "frontend/get_user_data", key: SY.key }).then(function (r) {
+        var v = r && r.value, k, any = false, l;
+        SY.retry = 0;
+        SY.ready = true;
+        if (v && typeof v === "object") {
+          syncAdopt(v);
+          for (k in readObj(UNSAVED_KEY)) any = true;
+        } else {
+          l = syncLocal();
+          for (k in l.prefs) any = true;
+          for (k in l.weather) any = true;
+        }
+        if (any) syncPush(0);
+      }, function () { setTimeout(load, syncWait()); });
+    })();
+  }
 
   // ---------- themes ----------
   // Every card's colours are CSS variables (--es-*) with the Midnight look as fallback.
@@ -235,6 +326,20 @@
     }
     return false;
   }
+  // An entity's name to show. friendly_name is going away (Home Assistant plans to drop it), so
+  // without it: the device's name plus the entity's own, from the registries.
+  function entName(hass, id) {
+    var st = hass && hass.states[id], e = hass && hass.entities ? hass.entities[id] : null;
+    if (st && st.attributes && st.attributes.friendly_name) return st.attributes.friendly_name;
+    var d = devName(hass, id), n = e && e.name ? String(e.name) : "";
+    if (d && n && n.toLowerCase().indexOf(d.toLowerCase()) !== 0) return d + " " + n;
+    return n || d || String(id || "").split(".").pop().replace(/_/g, " ");
+  }
+  function devName(hass, id) {
+    var e = hass && hass.entities ? hass.entities[id] : null;
+    var d = e && e.device_id && hass.devices ? hass.devices[e.device_id] : null;
+    return d ? String(d.name_by_user || d.name || "") : "";
+  }
   // The display's entity prefix: a matching devices entry, else derived from the Kiosk Satellite
   // name, else the configured default (which would otherwise steer every display to one tablet).
   function resolveDevice(hass, name, esCfg) {
@@ -245,7 +350,8 @@
     if (name) {
       var ln = String(name).toLowerCase();
       for (var id in hass.states) {
-        if (id.indexOf("assist_satellite.") === 0 && String(hass.states[id].attributes.friendly_name || "").toLowerCase() === ln) return id.split(".")[1];
+        if (id.indexOf("assist_satellite.") !== 0 || hass.states[id].state === "unavailable") continue;
+        if (devName(hass, id).toLowerCase() === ln) return id.split(".")[1].replace(/_assist_satellite(_\d+)?$/, "");
       }
     }
     return (esCfg && esCfg.device) || null;
@@ -263,6 +369,7 @@
         var es = (r[1] || {}).echo_show;
         ownProf = es ? matchDisplay(es.devices, r[0]) : null;
         ownSlug = resolveDevice(hass, r[0], es) || null;
+        syncStart(hass, r[0]);
         if (es && es.node && !(ownProf && ownProf.node)) ownProf = { node: es.node };
         // Cards re-render with their own timers and area once this is known.
         if (ownSlug) window.dispatchEvent(new CustomEvent("echo-show-device", { detail: { device: ownSlug } }));
@@ -292,15 +399,18 @@
 
   // ---------- this display's timers: Kiosk Satellite's own (native Voice Satellite, 2026.10.14+) ----------
   // One list per page, shared by the Clock card, the countdown overlay and the button badges.
-  //  - On the kiosk: window.kioskSatellite.getVoiceTimers() and the kiosksatellite:voice-timers event,
-  //    changed with controlVoiceTimer(). Listening only while something subscribes (cached views).
-  //  - Anywhere else (a desktop browser, the HA app): the display's VS Timers / VS Next timer sensors
-  //    say when to re-read esphome.<node>_vs_list_timers; changes go through the vs_* actions.
-  // Starting a timer always goes through esphome.<node>_vs_start_timer (there is no JS start).
-  // HA finds a timer by its name (or its starting length when unnamed), so every timer the
-  // dashboard starts gets a name no other timer on the kiosk has.
+  //  - On the kiosk: window.kioskSatellite.getTimers() / controlTimer() / startTimer() and the
+  //    kiosksatellite:timers event (2026.11.38+). It includes timers other kiosks share with this one
+  //    (Settings > Timers > Shared timers). Listening only while something subscribes (cached views).
+  //    Before 2026.11.38: getVoiceTimers() / controlVoiceTimer(), started with vs_start_timer.
+  //  - Anywhere else (a desktop browser, the HA app): esphome.<node>_vs_list_timers, re-read when the
+  //    display's timer list in Home Assistant (timer_list, 2026.12+) changes; changes go through the
+  //    timer_list actions. Before 2026.12: the VS Timers / VS Next timer sensors and the vs_* actions.
+  // The old ways find a timer by its name, so only there a timer started here gets a unique one.
   var TM = { list: [], sig: "", subs: [], hass: null, node: undefined, nodeFor: null, kioskOn: false, sensors: "", busy: false, again: false, poll: null, err: null, dead: {} };
-  function tmKiosk() { return !!(window.kioskSatellite && window.kioskSatellite.getVoiceTimers); }
+  function tmNew() { var k = window.kioskSatellite; return !!(k && k.getTimers && k.controlTimer && k.startTimer); }
+  function tmKiosk() { return tmNew() || !!(window.kioskSatellite && window.kioskSatellite.getVoiceTimers); }
+  function tmEvent() { return tmNew() ? "kiosksatellite:timers" : "kiosksatellite:voice-timers"; }
   function tmTokens(s) { return String(s || "").split("_").filter(function (x) { return x; }); }
   // The ESPHome node of this display: its devices entry's node:, else the node of any vs_* action that
   // matches the entity prefix best (same name, else the most shared words), so "ks_samsung_s20" goes with
@@ -343,6 +453,10 @@
     return best;
   }
   function tmItem(t, at) {
+    if (t.id !== undefined) {   // getTimers()
+      return { id: String(t.id), name: String(t.name || ""), total: Math.round(+t.duration || 0), left: +t.remaining || 0,
+        active: !!t.active && !t.finished, finished: !!t.finished, ends: +t.endsAt || 0, at: at, origin: String(t.origin || "") };
+    }
     var ends = t.ends_at ? Date.parse(t.ends_at) : 0;
     return { id: String(t.timer_id || ""), name: String(t.name || ""), total: Math.round(+t.total_seconds || 0), left: +t.seconds_left || 0,
       active: !!t.is_active && !t.finished, finished: !!t.finished, ends: isNaN(ends) ? 0 : ends, at: at };
@@ -359,7 +473,7 @@
   function tmOnKiosk(ev) { tmSet(ev && ev.detail ? ev.detail.timers : []); }
   function tmKioskRead() {
     var r;
-    try { r = window.kioskSatellite.getVoiceTimers(); } catch (e) { return; }
+    try { r = tmNew() ? window.kioskSatellite.getTimers() : window.kioskSatellite.getVoiceTimers(); } catch (e) { return; }
     Promise.resolve(r).then(function (v) { if (v && TM.kioskOn) tmSet(v.timers); }, function () { /* keep the last list */ });
   }
   function tmSensors(hass, slug) {
@@ -380,9 +494,10 @@
     });
   }
   function tmPoll() {
-    // The sensors miss some changes (pausing a timer that isn't the soonest, dismissing an alert),
-    // so the list is also re-read every 15 s while it has timers and someone is looking.
-    var want = !tmKiosk() && TM.subs.length && TM.list.length;
+    // Home Assistant's timer list says when to read again, except that an alert was dismissed; the
+    // sensors (before 2026.12) miss more. So the list is also re-read every 15 s while a timer rings
+    // (with only the sensors: while there is any) and someone is looking.
+    var want = !tmKiosk() && TM.subs.length && (tlOwn(TM.hass) ? TM.list.some(function (t) { return t.finished; }) : TM.list.length);
     if (want && !TM.poll) TM.poll = setInterval(function () { if (!document.hidden) tmFetch(); }, 15000);
     if (!want && TM.poll) { clearInterval(TM.poll); TM.poll = null; }
   }
@@ -390,6 +505,8 @@
   function tmHass(hass) {
     if (!hass) return;
     TM.hass = hass;
+    ownDevice(hass);                    // on every page: also brings this display's saved choices
+    tlSync();
     if (tmKiosk()) return;
     var slug = ownDevice(hass);
     if (!slug || !tmNode(hass)) return;
@@ -401,14 +518,15 @@
     TM.subs.push(cb);
     if (tmKiosk() && !TM.kioskOn) {
       TM.kioskOn = true;
-      window.addEventListener("kiosksatellite:voice-timers", tmOnKiosk);
+      window.addEventListener(tmEvent(), tmOnKiosk);
       tmKioskRead();
     } else if (TM.subs.length === 1 && TM.hass) { TM.sensors = ""; tmHass(TM.hass); }   // back on a cached view: re-read
     return function () {
       var i = TM.subs.indexOf(cb);
       if (i !== -1) TM.subs.splice(i, 1);
-      if (!TM.subs.length && TM.kioskOn) { TM.kioskOn = false; window.removeEventListener("kiosksatellite:voice-timers", tmOnKiosk); }
+      if (!TM.subs.length && TM.kioskOn) { TM.kioskOn = false; window.removeEventListener(tmEvent(), tmOnKiosk); }
       tmPoll();
+      tlSync();
     };
   }
   function tmLeft(t, now) {
@@ -427,7 +545,7 @@
   }
   function tmLabel(t) {
     var n = String(t.name || "").trim();
-    return n ? n.charAt(0).toUpperCase() + n.slice(1) : fmtLen(t.total) + " timer";
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) : t.total ? fmtLen(t.total) + " timer" : "Timer";
   }
   // A name no other timer on the kiosk has (case doesn't count): "Pasta", "10 min", "10 min 2".
   function tmUniqueName(base) {
@@ -440,6 +558,7 @@
   }
   // Another timer that HA can't tell apart from this one (same name, or both unnamed with the same length).
   function tmClash(id) {
+    if (tmKiosk() ? tmNew() : tlOwn(TM.hass)) return false;   // changed by id
     var t = TM.list.filter(function (x) { return x.id === id; })[0];
     if (!t) return false;
     var n = t.name.toLowerCase();
@@ -469,6 +588,14 @@
   var TM_SERVICE = { pause: "vs_pause_timer", resume: "vs_resume_timer", cancel: "vs_cancel_timer", add: "vs_add_time", remove: "vs_remove_time" };
   // action: pause / resume / cancel / add / remove (add and remove take seconds). Rejects when it fails.
   function tmControl(id, action, secs) {
+    if (tmNew()) {
+      if (action === "add" || action === "remove") {   // Kiosk Satellite sets the time left
+        var t = TM.list.filter(function (x) { return x.id === id; })[0];
+        if (!t) return Promise.reject(new Error("The timer is gone."));
+        return tmAsk("controlTimer", [id, "set", hms(Math.max(1, tmLeft(t) + (action === "add" ? secs : -secs)))]);
+      }
+      return tmAsk("controlTimer", [id, action]);
+    }
     if (tmKiosk() && window.kioskSatellite.controlVoiceTimer) {
       var r;
       try { r = window.kioskSatellite.controlVoiceTimer(id, action, secs ? hms(secs) : undefined); } catch (e) { return Promise.reject(e); }
@@ -478,20 +605,47 @@
         return true;
       });
     }
+    var own = tlOwn(TM.hass);
+    if (own) return tlControl(own, id, action, secs).then(function (r) { setTimeout(tmFetch, 300); return r; });
     var data = { timer_id: id };
     if (action === "add" || action === "remove") { var d = hms(secs); data.hours = d.hours; data.minutes = d.minutes; data.seconds = d.seconds; }
     return tmCall(TM_SERVICE[action], data);
   }
+  // A Kiosk Satellite call that resolves to false when it fails.
+  function tmAsk(fn, args) {
+    var r;
+    try { r = window.kioskSatellite[fn].apply(window.kioskSatellite, args); } catch (e) { return Promise.reject(e); }
+    return Promise.resolve(r).then(function (ok) {
+      if (ok === false) throw new Error("Kiosk Satellite couldn't do that.");
+      return true;
+    });
+  }
+  // name may be empty.
   function tmStart(name, secs) {
-    var d = hms(secs);
-    return tmCall("vs_start_timer", { name: tmUniqueName(name), hours: d.hours, minutes: d.minutes, seconds: d.seconds }).then(function (r) {
+    var d = hms(secs), own;
+    name = String(name || "").trim().slice(0, 40);
+    if (tmNew()) {
+      if (name) d.name = name;
+      return tmAsk("startTimer", [d]);
+    }
+    if (!tmKiosk() && (own = tlOwn(TM.hass))) {
+      var data = { duration: d };
+      if (name) data.name = name;
+      return tlCall(own, "create_timer", data).then(function (r) { setTimeout(tmFetch, 300); return r; });
+    }
+    return tmCall("vs_start_timer", { name: tmUniqueName(name || fmtLen(secs)), hours: d.hours, minutes: d.minutes, seconds: d.seconds }).then(function (r) {
       if (tmKiosk()) tmKioskRead();
       return r;
     });
   }
-  // Silences ringing timers. vs_cancel also ends a voice turn, so while the assistant is listening or
+  // Silences ringing timers (just the one with this id, where Kiosk Satellite can). vs_cancel also ends a voice turn, so while the assistant is listening or
   // answering on this display it waits (up to 20 s) for it to finish.
-  function tmStop() {
+  function tmStop(id) {
+    if (tmNew()) {
+      var ids = id ? [id] : TM.list.filter(function (t) { return t.finished; }).map(function (t) { return t.id; });
+      // Dismissing one can end the others too, which then answer "unknown timer".
+      return Promise.all(ids.map(function (x, i) { var p = tmAsk("controlTimer", [x, "dismiss"]); return i ? p.catch(function () {}) : p; }));
+    }
     var hass = TM.hass, slug = ownDevice(hass), vs = slug ? devEnt(hass, slug, "sensor", "voice_satellite") : null;
     var t0 = Date.now();
     return new Promise(function (res) {
@@ -505,14 +659,129 @@
   // Is this display set up for Kiosk Satellite timers? "ok", "old" (Kiosk Satellite without the timer
   // actions), "none" (no Voice Satellite actions found) or "unknown" (display not found yet).
   function tmStatus(hass) {
-    if (tmKiosk() && tmNode(hass)) return "ok";
+    if (tmNew() || (tmKiosk() && tmNode(hass))) return "ok";
     var slug = ownDevice(hass);
     if (!slug) return tmKiosk() ? "ok" : "unknown";
     if (tmNode(hass)) return "ok";
     return TM.nodeSeen ? "old" : "none";
   }
 
+  // ---------- every kiosk's timers (Home Assistant 2026.12's timer_list entities) ----------
+  // Each Kiosk Satellite has one. timer_list/item/subscribe sends its timers, then every change.
+  // Subscribed only while something needs them: the Clock page (all kiosks), and off the kiosk
+  // this display's own list as the sign to re-read it.
+  var TL = { ents: {}, subs: [], ids: [], idsAt: 0, own: null, ownFor: null, t: null };
+  var DONE_FOR = 60000;                 // another kiosk's finished timer shows this long (its alert isn't in Home Assistant)
+  function tlUp(hass, id) { var s = hass && hass.states[id]; return !!s && s.state !== "unavailable"; }
+  // This display's timer list, or null (not found, unavailable, Home Assistant before 2026.12).
+  function tlOwn(hass) {
+    var slug = ownDevice(hass);
+    if (!slug) return null;
+    if (TL.ownFor === slug && TL.own && tlUp(hass, TL.own)) return TL.own;
+    var ids = tlIds(hass), up = ids.some(function (id) { return tlUp(hass, id); });
+    TL.ownFor = slug;
+    TL.own = up ? devEnt(hass, slug, "timer_list", "timers") : null;
+    if (TL.own && !tlUp(hass, TL.own)) TL.own = null;
+    return TL.own;
+  }
+  function tlIds(hass) {                // looked up every 5 s at most: this runs on every hass update
+    if (!hass) return [];
+    if (Date.now() - TL.idsAt > 5000) {
+      TL.idsAt = Date.now();
+      TL.ids = Object.keys(hass.states).filter(function (id) { return id.indexOf("timer_list.") === 0; });
+    }
+    return TL.ids;
+  }
+  function tlSync() {
+    var hass = TM.hass, want = {}, id, own;
+    if (!hass) return;
+    if (TL.subs.length) tlIds(hass).forEach(function (x) { want[x] = true; });
+    if (!tmKiosk() && TM.subs.length && (own = tlOwn(hass))) want[own] = true;
+    for (id in TL.ents) if (!want[id] || !tlUp(hass, id)) tlDrop(id);   // reloaded ones come back as unavailable first
+    for (id in want) if (!TL.ents[id] && tlUp(hass, id)) tlOpen(hass, id);
+  }
+  function tlOpen(hass, id) {
+    var ent = TL.ents[id] = { timers: {}, off: null, gone: false };
+    hass.connection.subscribeMessage(function (m) {
+      if (ent.gone) return;
+      var at = Date.now();
+      if (m.type === "timers") { ent.timers = {}; (m.timers || []).forEach(function (t) { ent.timers[t.timer_id] = tlItem(t, id, at); }); }
+      else if (m.type === "change" && m.timer) {
+        if (m.event_type === "removed") delete ent.timers[m.timer.timer_id];
+        else ent.timers[m.timer.timer_id] = tlItem(m.timer, id, at);
+      }
+      if (id === TL.own && !tmKiosk()) setTimeout(tmFetch, 400);        // the kiosk hears of it at the same time
+      tlEmit();
+    }, { type: "timer_list/item/subscribe", entity_id: id }).then(function (off) {
+      if (ent.gone) tlOff(off); else ent.off = off;
+    }, function () { setTimeout(function () { if (TL.ents[id] === ent) { delete TL.ents[id]; tlSync(); } }, 30000); });
+  }
+  function tlOff(off) { try { var r = off(); if (r && r.catch) r.catch(function () {}); } catch (e) { /* connection gone */ } }
+  function tlDrop(id) {
+    var ent = TL.ents[id];
+    delete TL.ents[id];
+    ent.gone = true;
+    if (ent.off) tlOff(ent.off);
+    tlEmit();
+  }
+  function tlItem(t, entity, at) {
+    var ends = Date.parse(t.finishes_at || ""), over = Date.parse(t.ended_at || "");
+    return { id: String(t.timer_id), name: String(t.name || ""), total: Math.round(+t.total_duration || 0), left: +t.remaining || 0,
+      active: t.status === "active", finished: t.status === "finished", cancelled: t.status === "cancelled",
+      ends: isNaN(ends) ? 0 : ends, over: isNaN(over) ? 0 : over, at: at, entity: entity };
+  }
+  function tlEmit() { TL.subs.slice().forEach(function (cb) { try { cb(); } catch (e) { /* a card's problem */ } }); }
+  // The other kiosks' timers, soonest first, each with the `room` to show. A timer already on this
+  // display (its own, or shared with it) isn't repeated.
+  function tlOthers() {
+    var hass = TM.hass, own = tlOwn(hass), out = [], here = {}, next = 0, now = Date.now(), id, k;
+    if (!hass) return out;
+    TM.list.forEach(function (t) { here[t.id.split("/").pop()] = true; });
+    for (id in TL.ents) {
+      if (id === own) continue;
+      for (k in TL.ents[id].timers) {
+        var t = TL.ents[id].timers[k];
+        if (t.cancelled || here[t.id]) continue;
+        if (t.finished) {
+          if (now - t.over >= DONE_FOR) continue;
+          next = Math.max(next, t.over + DONE_FOR - now);
+        }
+        t.room = tlRoom(hass, id, own);
+        out.push(t);
+      }
+    }
+    if (TL.t) { clearTimeout(TL.t); TL.t = null; }
+    if (next && TL.subs.length) TL.t = setTimeout(tlEmit, Math.min(next, DONE_FOR) + 50);
+    var rank = function (t) { return t.finished ? 0 : t.active ? 1 : 2; };
+    return out.sort(function (a, b) { return rank(a) - rank(b) || tmLeft(a, now) - tmLeft(b, now); });
+  }
+  // The kiosk's area ("Kitchen"), or its device's name when another kiosk is in the same area.
+  function tlRoom(hass, id, own) {
+    var area = areaOf(hass, id), a = area && hass.areas ? hass.areas[area] : null;
+    var alone = tlIds(hass).every(function (x) { return x === id || !tlUp(hass, x) || areaOf(hass, x) !== area; });
+    if (a && a.name && alone && !(own && areaOf(hass, own) === area)) return a.name;
+    return devName(hass, id) || entName(hass, id).replace(/ timers$/i, "");
+  }
+  function tlCall(entity, service, data) {
+    return TM.hass.callWS({ type: "call_service", domain: "timer_list", service: service, service_data: data, target: { entity_id: entity } });
+  }
+  var TL_SERVICE = { pause: "pause_timer", resume: "unpause_timer", cancel: "cancel_timer", add: "add_time", remove: "subtract_time" };
+  function tlControl(entity, id, action, secs) {
+    var data = { timer_id: id };
+    if (action === "add" || action === "remove") data.duration = hms(secs);
+    return tlCall(entity, TL_SERVICE[action], data);
+  }
+
   var Timers = {
+    // The other kiosks' timers: { id, name, room, active, finished, entity, ... }, for label() and left().
+    others: tlOthers,
+    subscribeOthers: function (cb) {
+      TL.subs.push(cb);
+      TL.idsAt = 0;
+      tlSync();
+      return function () { var i = TL.subs.indexOf(cb); if (i !== -1) TL.subs.splice(i, 1); tlSync(); };
+    },
+    controlOther: function (t, action) { return tlControl(t.entity, t.id, action); },
     hass: tmHass,
     subscribe: tmSubscribe,
     list: function () { return TM.list.slice(); },
@@ -1299,7 +1568,7 @@
       if (typeof pl === "string") pl = { entity: pl };
       var st = self._st(pl.entity);
       var sub = st ? (st.state === "playing" ? "Playing · " + (st.attributes.media_title || "") : st.state === "paused" ? "Paused" : "Idle") : "Unavailable";
-      h += '<div class="row' + (room === pl.entity ? " sel" : "") + '" role="button" data-a="mroom" data-v="' + esc(pl.entity) + '"><div class="t">' + esc(pl.name || (st && st.attributes.friendly_name) || pl.entity) +
+      h += '<div class="row' + (room === pl.entity ? " sel" : "") + '" role="button" data-a="mroom" data-v="' + esc(pl.entity) + '"><div class="t">' + esc(pl.name || entName(self._hass, pl.entity)) +
         "<small>" + esc(sub) + '</small></div><div class="r">' + (room === pl.entity ? "✓" : "") + "</div></div>";
     });
     var lpe = c.local_player !== false && this._device ? "media_player." + this._device : null, lst = lpe ? this._st(lpe) : null;
@@ -1445,6 +1714,7 @@
       Prefs.set(k, v === "1");
     } else if (a === "wsource") {
       try { window.localStorage.setItem(k, v); } catch (e) { /* ignore */ }
+      if (k.indexOf(WEATHER_KEY) === 0) syncTouch("weather", k.slice(WEATHER_KEY.length));
       window.dispatchEvent(new CustomEvent("echo-show-prefs", { detail: { key: "weather_source", value: parseInt(v, 10) } }));
     } else if (a === "mroom") {
       Prefs.set("media_room", v || "");
@@ -1739,6 +2009,9 @@
     runDots: runDots,
     ownArea: ownArea,
     areaOf: areaOf,
+    entName: entName,
+    // echo-weather-card: its source was picked on the card (key: its localStorage key).
+    saveWeatherSource: function (key) { if (key.indexOf(WEATHER_KEY) === 0) syncTouch("weather", key.slice(WEATHER_KEY.length)); },
     // This display's Kiosk Satellite entity prefix (Promise), as the settings panel finds it.
     deviceSlug: function (hass) {
       return Promise.all([echoDisplayName(), dashboardConfig(hass)]).then(function (r) {
@@ -1765,7 +2038,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.7.5";
+  var VERSION = "1.7.6";
 
 
   // ---------- small helpers ----------
@@ -1775,6 +2048,8 @@
     return isNaN(n) ? null : n;
   }
 
+  // An entity's name (EchoShow.entName, which also works without friendly_name).
+  function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -2179,6 +2454,7 @@
 
   EchoWeatherCard.prototype._saveSource = function (i) {
     try { window.localStorage.setItem(this._storageKey(), String(i)); } catch (e) { /* ignore */ }
+    if (window.EchoShow && window.EchoShow.saveWeatherSource) window.EchoShow.saveWeatherSource(this._storageKey());
   };
 
   // The weather entity that supplies the forecast (and any fields the current source lacks).
@@ -2495,7 +2771,7 @@
     var ba = base ? base.attributes : {};
     var tUnit = a.temperature_unit || ba.temperature_unit || "°F";
     var cur = {
-      name: src.name || (w ? w.attributes.friendly_name : ""),
+      name: src.name || (w ? entName(this._hass, w.entity_id) : ""),
       condition: w ? w.state : "exceptional",
       temp: num(a.temperature),
       humidity: num(a.humidity),
@@ -2990,7 +3266,7 @@
       if (isW && st && cond) note = CONDITION_LABELS[cond] || cond;
       h += '<div class="row' + (i === this._sourceIndex ? " sel" : "") + '" role="button" data-i="' + i + '">' +
         (cond ? iconSvg(cond, night, "") : '<svg viewBox="0 0 100 110"></svg>') +
-        '<div class="nm">' + esc(s.name || (st ? st.attributes.friendly_name : s.entity)) + "<small>" + esc(note) + "</small></div>" +
+        '<div class="nm">' + esc(s.name || entName(this._hass, s.entity || s.temperature)) + "<small>" + esc(note) + "</small></div>" +
         '<div class="tv">' + (temp === null ? "--" : Math.round(temp) + "°") + "</div>" +
         '<div class="ck">' + (i === this._sourceIndex ? "✓" : "") + "</div></div>";
     }
@@ -3039,7 +3315,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.0.2";
+  var VERSION = "3.1.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -3759,6 +4035,7 @@
     /* panes */
     ".pane{position:relative;flex:1 1 auto;min-height:0;display:none;}",
     ".root[data-tab=alarms] .p-alarms,.root[data-tab=stopwatch] .p-sw,.root[data-tab=timers] .p-timers{display:flex;}",
+    ".p-timers{flex-direction:column;}",
     /* ===== wheels ===== */
     ".wheels{position:relative;display:flex;justify-content:center;align-items:center;gap:1vh;}",
     ".wheels::before{content:'';position:absolute;left:0;right:0;top:50%;height:var(--wrow,6.6vh);margin-top:calc(var(--wrow,6.6vh) / -2);border-radius:1.8vh;background:rgba(255,255,255,.1);pointer-events:none;}",
@@ -3787,6 +4064,21 @@
     ".main.many .atrack{height:7vh;}",
     ".main.many .atrack .knob{width:5vh;height:5vh;margin:-2.5vh 0 0 -2.5vh;}",
     ".main.many .ahint,.main.many .adj .delta{font-size:2.2vh;}",
+    /* the other kiosks' timers: one row under this display's */
+    ".others{flex:0 0 auto;display:flex;gap:1.6vh;margin-top:1.6vh;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch;}",
+    ".others,.others *{touch-action:pan-x !important;}",
+    ".others:empty{display:none;}",
+    ".others::-webkit-scrollbar{display:none;}",
+    ".ot{flex:0 0 auto;display:flex;align-items:center;gap:1.4vh;height:9.6vh;box-sizing:border-box;padding:0 1.2vh 0 2.4vh;border-radius:4.8vh;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);}",
+    ".ot:first-child{margin-left:auto;}.ot:last-child{margin-right:auto;}",
+    ".ot .ow{max-width:34vh;min-width:0;}",
+    ".ot .or{font-size:2.1vh;letter-spacing:.06em;color:var(--es-hi2,#ffc266);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+    ".ot .on{font-size:2.6vh;margin-top:.3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+    ".ot .oc{font-size:3.8vh;font-weight:300;font-variant-numeric:tabular-nums;min-width:10vh;text-align:right;margin-right:.6vh;}",
+    ".ot.paused .oc{opacity:.5;}",
+    ".ot.done{border-color:rgba(255,99,88,.6);padding-right:3vh;}.ot.done .oc{color:#ff7a70;}",
+    ".ot .rb{width:7.2vh;height:7.2vh;flex:0 0 auto;}",
+    ".ot .rb ha-icon{--mdc-icon-size:3.6vh;width:3.6vh;height:3.6vh;}",
     ".tname{width:var(--gow,46vh);max-width:94%;height:6.4vh;box-sizing:border-box;border-radius:3.2vh;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.22);color:#fff;font:inherit;font-size:2.8vh;text-align:center;padding:0 2vh;outline:none;-webkit-user-select:text;user-select:text;}",
     ".tname:focus{border-color:rgba(var(--es-acc-rgb,255,159,10),.7);}",
     ".tname::placeholder{color:rgba(255,255,255,.4);}",
@@ -3807,7 +4099,7 @@
     ".tile.done{border-color:rgba(255,99,88,.6);}",
     ".tile.done::before{animation:etc-glow 1.4s ease-in-out infinite;}",
     "@keyframes etc-glow{0%,100%{opacity:.35;}50%{opacity:1;}}",
-    ".tile > *{position:relative;}",
+    ".tile > *{position:relative;flex-shrink:0;}",
     ".head{display:flex;align-items:center;justify-content:center;gap:1.2vh;max-width:100%;font-size:3.6vh;line-height:1.1;letter-spacing:.01em;}",
     ".head .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
     ".head .dot{flex:0 0 auto;width:1.4vh;height:1.4vh;border-radius:50%;background:var(--es-acc,#ff9f0a);box-shadow:0 0 1.2vh rgba(var(--es-acc-rgb,255,159,10),.8);}",
@@ -4092,6 +4384,7 @@
   EchoClockCard.prototype.disconnectedCallback = function () {
     this._stopTick();
     if (this._tmUnsub) { this._tmUnsub(); this._tmUnsub = null; }
+    if (this._otUnsub) { this._otUnsub(); this._otUnsub = null; }
     this._stopIdle();
     this._swStopRaf();
     this._closeSheet();
@@ -4154,11 +4447,12 @@
       '<div class="pane p-sw"><div class="swl"><div class="swd">00:00.00</div><div class="swb">' +
       '<div class="circ grey" role="button" data-sw="left">Lap</div><div class="circ green" role="button" data-sw="right">Start</div></div></div>' +
       '<div class="swr"><div class="lh">Laps</div><div class="laps"></div></div></div>' +
-      '<div class="pane p-timers"><div class="main"></div></div>' +
+      '<div class="pane p-timers"><div class="main"></div><div class="others"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
     this._mainEl = root.querySelector(".main");
+    this._otherEl = root.querySelector(".others");
     this._toastEl = root.querySelector(".toast");
     this._swD = root.querySelector(".swd");
     this._lapsEl = root.querySelector(".laps");
@@ -4217,6 +4511,13 @@
       var t = ev.target.closest ? ev.target.closest("[data-act]") : null;
       if (!t) return;
       self._action(t.getAttribute("data-act"), t.getAttribute("data-id"), t);
+    });
+    this._otherEl.addEventListener("click", function (ev) {
+      var t = ev.target.closest ? ev.target.closest("[data-oact]") : null, T = timers();
+      var o = t && (self._others || []).filter(function (x) { return x.id === t.getAttribute("data-id"); })[0];
+      if (!o || !T) return;
+      var act = t.getAttribute("data-oact");
+      T.controlOther(o, act).then(null, function (e) { self._toast("Couldn't " + act + " the " + o.room + " timer" + (e && e.message ? ": " + e.message : ".")); });
     });
     // The new timer's name: kept across re-renders; Enter closes the keyboard.
     this._mainEl.addEventListener("input", function (ev) { if (ev.target.classList.contains("tname")) self._tname = ev.target.value; });
@@ -4942,6 +5243,8 @@
     var T = timers(), self = this;
     if (!T || this._tmUnsub) return;
     this._tmUnsub = T.subscribe(function () { if (self._built) self._update(); });
+    if (this._config && this._config.other_timers === false) return;
+    this._otUnsub = T.subscribeOthers(function () { if (self._built) self._update(); });
   };
 
   // The list as the tiles need it: { id, name (label), state: active/paused/done, duration, t (store item) }.
@@ -4985,7 +5288,33 @@
       else this._render();
       this._badges();
     }
-    if (items.some(function (x) { return x.state === "active"; })) this._startTick(); else this._stopTick();
+    this._updateOthers();
+    if (items.concat(this._others).some(function (x) { return x.state === "active" || x.active; })) this._startTick(); else this._stopTick();
+  };
+
+  // ---- the other kiosks' timers ----
+
+  EchoClockCard.prototype._updateOthers = function () {
+    var T = timers(), had = !!(this._others && this._others.length);
+    this._others = T && this._otUnsub ? T.others() : [];
+    var h = this._others.map(function (t) {
+      var id = esc(t.id), btn = function (act, cls, icon) {
+        return '<div class="rb ' + cls + '" role="button" data-oact="' + act + '" data-id="' + id + '"><ha-icon icon="mdi:' + icon + '"></ha-icon></div>';
+      };
+      return '<div class="ot ' + (t.finished ? "done" : t.active ? "active" : "paused") + '"><div class="ow"><div class="or">' + esc(t.room) + '</div><div class="on">' + esc(T.label(t)) + "</div></div>" +
+        '<div class="oc"></div>' + (t.finished ? "" : (t.active ? btn("pause", "pause", "pause") : btn("resume", "play", "play")) + btn("cancel", "", "close")) + "</div>";
+    }).join("");
+    if (h !== this._otherH) { this._otherH = h; this._otherEl.innerHTML = h; }
+    this._paintOthers();
+    if (had !== !!this._others.length) this._render();     // this display's timers make room for the row
+  };
+
+  EchoClockCard.prototype._paintOthers = function () {
+    var T = timers(), els = this._otherEl.querySelectorAll(".oc"), list = this._others || [];
+    for (var i = 0; i < els.length && i < list.length; i++) {
+      var txt = list[i].finished ? "Done" : fmtClock(T.left(list[i]));
+      if (els[i].textContent !== txt) els[i].textContent = txt;
+    }
   };
 
   EchoClockCard.prototype._startTick = function () {
@@ -5016,13 +5345,15 @@
     var many = !only && items.length >= 4;
     var cols = only ? 1 : many ? Math.min(3, Math.ceil(items.length / 2)) : items.length + (showAdd ? 1 : 0);
     this._mainEl.className = "main" + (cols <= 1 && !many ? " solo" : "") + (many ? " many" : "");
-    host.style.setProperty("--ring", (many ? 19 : cols <= 1 ? 50 : cols === 2 ? 38 : 31) + "vh");
-    host.style.setProperty("--clock", (many ? 5.2 : cols >= 3 ? 7.4 : cols === 2 ? 9 : 11.5) + "vh");
+    // With the other kiosks' row below, the tall parts give up its height.
+    var row = !!(this._others && this._others.length), k = row ? .8 : 1, kw = row ? .7 : 1;
+    host.style.setProperty("--ring", (many ? (row ? 16.5 : 19) : cols <= 1 ? 50 * k : cols === 2 ? 38 : 31) + "vh");
+    host.style.setProperty("--clock", (many ? (row ? 4.4 : 5.2) : cols >= 3 ? 7.4 : cols === 2 ? 9 : 11.5) + "vh");
     host.style.setProperty("--gow", (cols <= 1 ? 52 : cols === 2 ? 44 : 36) + "vh");
     // Tall wheels: big rows are easier to flick and to land on with a finger.
     host.style.setProperty("--ww", (cols <= 1 ? 20 : cols === 2 ? 15 : 11.6) + "vh");
-    host.style.setProperty("--wrow", (cols <= 1 ? 9 : cols === 2 ? 8.2 : 7.4) + "vh");
-    host.style.setProperty("--wfs", (cols <= 1 ? 6 : cols === 2 ? 5.2 : 4.6) + "vh");
+    host.style.setProperty("--wrow", (cols <= 1 ? 9 : cols === 2 ? 8.2 : 7.4) * kw + "vh");
+    host.style.setProperty("--wfs", (cols <= 1 ? 6 : cols === 2 ? 5.2 : 4.6) * k + "vh");
     host.style.setProperty("--mcols", String(cols));
 
     var h = "";
@@ -5214,6 +5545,7 @@
 
   EchoClockCard.prototype._paintTimes = function () {
     if (this._tab !== "timers") return;
+    this._paintOthers();
     var items = this._items || [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
@@ -5282,9 +5614,9 @@
       if (!secs) return;
       if (this._pending.start && now - this._pending.start < 1500) return; // debounce double taps
       this._pending.start = now;
-      // The name typed, else the preset's, else the length ("10 min"); made unique on the kiosk.
+      // The name typed, else the preset's, else none (shown as "10 min timer").
       var pre = this._pname && this._mainEl.querySelector(".chip.sel") ? this._pname : "";
-      var name = (this._tname || "").trim() || pre || fmtLen(secs);
+      var name = (this._tname || "").trim() || pre;
       this._adding = false;
       this._tname = "";
       this._pname = "";
@@ -5296,11 +5628,11 @@
     } else if (act === "pause" || act === "resume" || act === "cancel") {
       this._ctl(id, act);
     } else if (act === "stop") {
-      T.stop().then(null, function (e) { self._toast("Couldn't stop the alert" + (e && e.message ? ": " + e.message : ".")); });
+      T.stop(id).then(null, function (e) { self._toast("Couldn't stop the alert" + (e && e.message ? ": " + e.message : ".")); });
     } else if (act === "more") {
       // A finished timer can't take more time: silence it and start the same name again for a minute.
       var nm = it && it.t.name ? it.t.name : "";
-      T.stop().then(function () { return T.start(nm || "1 min", 60); }).then(null, function (e) { self._toast("Couldn't add a minute" + (e && e.message ? ": " + e.message : ".")); });
+      T.stop(id).then(function () { return T.start(nm, 60); }).then(null, function (e) { self._toast("Couldn't add a minute" + (e && e.message ? ": " + e.message : ".")); });
     } else if (act === "add-open") {
       this._adding = true;
       this._render();
@@ -5363,13 +5695,15 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.15.3";
+  var VERSION = "1.15.4";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
   var PLAYING = { playing: 1, buffering: 1 };
   var ACTIVE = { playing: 1, paused: 1, buffering: 1 };
 
+  // An entity's name (EchoShow.entName, which also works without friendly_name).
+  function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -6027,7 +6361,7 @@
   EchoMediaCard.prototype._roomName = function (r) {
     if (r.name) return r.name;
     var s = this._st(r.entity) || this._st(r.ma);
-    return s ? s.attributes.friendly_name || r.entity : r.entity;
+    return s ? entName(this._hass, s.entity_id) : r.entity;
   };
 
   EchoMediaCard.prototype._roomOf = function (entityId) {
@@ -7865,8 +8199,10 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0.4";
+  var VERSION = "1.0.5";
 
+  // An entity's name (EchoShow.entName, which also works without friendly_name).
+  function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
   function esc(s) {
     return String(s === undefined || s === null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -8540,7 +8876,7 @@
       var cls = st === "home" ? "home" : (st === "unknown" || st === "unavailable") ? "unknown" : "away";
       var label = st === "home" ? "Home" : cls === "unknown" ? "Location unknown" : st === "not_home" ? "Away" : st;
       return '<div class="person ' + cls + '"><ha-icon icon="mdi:account' + (cls === "home" ? "" : "-outline") + '"></ha-icon>' +
-        esc(p && p.attributes.friendly_name || id) + '<span class="ps">' + esc(label) + "</span></div>";
+        esc(entName(self._hass, id)) + '<span class="ps">' + esc(label) + "</span></div>";
     }).join("");
     var chip = function (attr, v, label, cur, icon) {
       return '<div class="chip' + (cur === v ? " sel" : "") + '" role="button" data-h="' + attr + '" data-v="' + v + '">' + (icon ? '<ha-icon icon="' + icon + '"></ha-icon>' : "") + label + "</div>";
@@ -10043,6 +10379,6 @@
 })();
 
 ;(function () {
-  window.EchoShowDashboard = { version: "1.18.2", cards: ["echo-show-common 2.2.2","echo-weather-card 1.7.5","echo-clock-card 3.0.2","echo-media-card 1.15.3","echo-climate-card 1.0.4","echo-notify 1.3.1"] };
-  console.info("%c Echo Show Dashboard 1.18.2 ", "background:#ff8a00;color:#000;border-radius:3px");
+  window.EchoShowDashboard = { version: "1.19.0", cards: ["echo-show-common 2.3.0","echo-weather-card 1.7.6","echo-clock-card 3.1.0","echo-media-card 1.15.4","echo-climate-card 1.0.5","echo-notify 1.3.1"] };
+  console.info("%c Echo Show Dashboard 1.19.0 ", "background:#ff8a00;color:#000;border-radius:3px");
 })();
