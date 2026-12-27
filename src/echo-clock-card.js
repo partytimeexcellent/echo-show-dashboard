@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.1.0";
+  var VERSION = "3.1.1";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -2050,8 +2050,8 @@
     host.style.setProperty("--gow", (cols <= 1 ? 52 : cols === 2 ? 44 : 36) + "vh");
     // Tall wheels: big rows are easier to flick and to land on with a finger.
     host.style.setProperty("--ww", (cols <= 1 ? 20 : cols === 2 ? 15 : 11.6) + "vh");
-    host.style.setProperty("--wrow", (cols <= 1 ? 9 : cols === 2 ? 8.2 : 7.4) * kw + "vh");
-    host.style.setProperty("--wfs", (cols <= 1 ? 6 : cols === 2 ? 5.2 : 4.6) * k + "vh");
+    host.style.setProperty("--wrow", (cols <= 1 ? (row ? 9 : 7.6) : cols === 2 ? (row ? 8.2 : 7.6) : 7.4) * kw + "vh");
+    host.style.setProperty("--wfs", (cols <= 1 ? (row ? 6 : 5.4) : cols === 2 ? 5.2 : 4.6) * k + "vh");
     host.style.setProperty("--mcols", String(cols));
 
     var h = "";

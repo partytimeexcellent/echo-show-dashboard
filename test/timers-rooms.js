@@ -65,6 +65,12 @@ const path = require("path");
   await p.evaluate(() => { const e = "timer_list.bedroom_bedroom_echo_show_5_timers"; tlLists[e][0].ended_at = new Date(Date.now() - 61000).toISOString(); tlChanged(e); }); await wait(100);
   check((await others()).length === 0, "...for a minute");
 
+  // without the row, at each number of columns
+  for (const [q, add, n] of [["&notimers", 0, "none"], ["&notimers&tdone", 1, "one"], ["", 1, "two"], ["&notimers&many", 1, "many"], ["&notimers&many", 0, "many tiles"]]) {
+    await open("?kiosk&tl&noothers" + q + "#clock-timers");
+    if (add) { await click(".corner.plus"); await wait(300); }
+    await shot("norow-" + n.replace(" ", "-")); check(!(await fits()).length, "no row, " + n + (add ? " + new timer" : "") + ": fits " + (await fits()));
+  }
   await open("?kiosk&tl&notimers#clock-timers"); await shot("rooms-none"); check(!(await fits()).length, "new timer page + row fits " + (await fits()));
   await open("?kiosk&tl&many#clock-timers"); await shot("rooms-many"); check(!(await fits()).length, "five timers + row fit " + (await fits()));
   await open("?kiosk&tl&notimers&tdone#clock-timers"); await shot("rooms-done"); check(!(await fits()).length, "ringing timer + row fit " + (await fits()));

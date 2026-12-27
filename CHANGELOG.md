@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.1
+
+- Fixed: the Start button on the new-timer page was cut off by the bottom buttons when no other kiosk had a timer (since 1.19.0).
+
 ## 1.19.0
 
 - **Every kiosk's timers on the Clock page.** Under this display's own timers, a row shows the timers running on your other kiosks, named by room (or by device when two kiosks share a room), with pause, resume and cancel. A finished one says Done for a minute; its alert is stopped on the kiosk where it rings. Needs Home Assistant 2026.12, whose timer lists it reads. Turn the row off with `other_timers: false` on the Clock card.
