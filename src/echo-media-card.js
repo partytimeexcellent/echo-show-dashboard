@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.15.4";
+  var VERSION = "1.16.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -594,6 +594,7 @@
       ma_config_entry: c.ma_config_entry || null,
       default_player: c.default_player || null,
       follow_playing: c.follow_playing !== false,
+      follow_all: !!c.follow_all,                   // also rooms that have their own display
       idle_timeout: c.idle_timeout !== undefined ? c.idle_timeout : 180,
       idle_path: c.idle_path || null,
       stay_while: c.stay_while || "shown",          // "shown" | "any": what counts as playing for the idle return
@@ -768,7 +769,8 @@
   EchoMediaCard.prototype._members = function () { return this._membersOf(this._coord()); };
 
   // Pick the room to show: this display's room, unless it is quiet and another room is
-  // playing (then show that one). Stays put once the user has chosen a room.
+  // playing (then show that one). A room with its own display is passed over: its music shows
+  // there (`follow_all: true` includes it). Stays put once the user has chosen a room.
   EchoMediaCard.prototype._autoSelect = function () {
     var def = 0, dp = this._config.default_player;
     if (!this._defFixed) { var ar = this._areaRoom(); if (ar) dp = ar.entity; }
@@ -778,7 +780,10 @@
     }
     var pick = def;
     if (this._config.follow_playing && this._hass && !this._isPlaying(this._coordOf(this._rooms[def]))) {
+      var ES = window.EchoShow, taken = !this._config.follow_all && ES && ES.displayAreas ? ES.displayAreas(this._hass) : {};
       for (var i = 0; i < this._rooms.length; i++) {
+        var area = ES && ES.areaOf ? ES.areaOf(this._hass, this._rooms[i].entity) : null;
+        if (i !== def && area && taken[area]) continue;
         if (this._isPlaying(this._coordOf(this._rooms[i]))) { pick = this._coordOf(this._rooms[i]).i; break; }
       }
     }
@@ -819,6 +824,10 @@
     var s = this._st(entityId);
     return !!(s && s.attributes.is_volume_muted);
   };
+
+  // Repeats fn, resting while the screensaver covers the page (echo-show-common).
+  function every(fn, ms) { var ES = window.EchoShow; return ES && ES.tick ? { es: ES.tick(fn, ms) } : { t: setInterval(fn, ms) }; }
+  function stopEvery(h) { if (h.es) window.EchoShow.untick(h.es); else clearInterval(h.t); }
 
   function srcLabel(st) {
     if (!st) return null;
@@ -1183,10 +1192,10 @@
   EchoMediaCard.prototype._startTick = function () {
     if (this._tick) return;
     var self = this;
-    this._tick = setInterval(function () { self._paintProgress(); }, 1000);
+    this._tick = every(function () { self._paintProgress(); }, 1000);
   };
   EchoMediaCard.prototype._stopTick = function () {
-    if (this._tick) { clearInterval(this._tick); this._tick = null; }
+    if (this._tick) { stopEvery(this._tick); this._tick = null; }
   };
 
   // Music Assistant radio: until it has found the song's album art, its picture is the station

@@ -202,6 +202,10 @@ Requirements:
 - The dashboard's Home Assistant user is an administrator, or set `alarm_script` to a script made from [Kiosk Satellite's alarms blueprint](https://github.com/jxlarrea/kiosk-satellite/blob/main/blueprints/script/kiosk_satellite_alarms.yaml) (it's also what lets an LLM voice assistant set alarms).
 - While an alarm rings, the Alarms tab shows Snooze and Stop, using the display's `Stop alarm` / `Snooze alarm` buttons.
 
+#### Device health alerts (optional)
+
+Tells you on the displays and in Home Assistant when a Kiosk Satellite device (Echo Dots included) has been offline for about 15 minutes, or when a display's storage is wearing out. Copy [`homeassistant/custom_templates/echo_health.jinja`](homeassistant/custom_templates/echo_health.jinja) to `<config>/custom_templates/` and [`homeassistant/packages/echo_health.yaml`](homeassistant/packages/echo_health.yaml) to `<config>/packages/`, then restart Home Assistant. It finds the devices by itself. Alerts found between 10 PM and 8 AM wait for the morning. To turn them off, disable the automation "Echo health: alert".
+
 #### Alarm settings and tones (optional)
 
 The settings panel's **Alarms** tab sets the tablet's own Kiosk Satellite alarm settings: alarm volume, tone, snooze length, how long an alarm rings, ease-in, sunrise length and the spoken phrase. It can also add 11 alarm tones made for this dashboard to the tablet. Home Assistant does this through a small script, because a dashboard page can't call the tablet's Remote API itself. One-time setup:
@@ -237,7 +241,7 @@ Kiosk Satellite has no "edit" request, so editing an alarm deletes it and sets t
 | Option | Default | |
 |---|---|---|
 | `players` | **required** | List of `{name, entity, ma_entity, icon}`. `entity` is the Sonos player, `ma_entity` its Music Assistant player. |
-| `default_player` | the player in this display's area, else the first | The room this display controls. A display uses the one player in its own Home Assistant area before this; a `default_player` under `devices` or a room picked in the settings panel wins over both. When it's quiet and another room is playing, the card shows that room. Set `follow_playing: false` to stop that. |
+| `default_player` | the player in this display's area, else the first | The room this display controls. A display uses the one player in its own Home Assistant area before this; a `default_player` under `devices` or a room picked in the settings panel wins over both. When it's quiet and another room is playing, the card shows that room, unless that room has its own display online. `follow_playing: false` never switches rooms; `follow_all: true` also follows rooms with their own display. |
 | `local_player` / `local_name` | `true` / | Also offers this display's own player (`media_player.<display>`, the Music Assistant player Kiosk Satellite registers) as a room, so music can play on the Echo Show itself. Only the display the page is open on is listed, never the other Echo Shows, and it is never grouped with the Sonos speakers: its row has no group button, and Group all / Ungroup all leave it out. It is also a choice under Settings › Media. `local_player: false` turns it off. |
 | `local_volume` | `device` | What the volume slider does for the display's own player. `device` moves the tablet's **Device volume** (`number.<display>_volume`), the one its volume buttons change, so the slider and the buttons stay in step. `media` uses the player's own level (Kiosk Satellite's separate **Media volume**). Each display can override it in Settings › Media. |
 | `ma_config_entry` | | Music Assistant config entry id, needed for the library and Spotify tabs. |
@@ -297,9 +301,11 @@ The cards are edited in `src/`. `dist/echo-show-dashboard.js` is built from them
 node build.js                    # rebuild dist/
 python3 test/validate_ha.py      # check the YAML/Jinja in homeassistant/
 python3 test/climate_plan.py     # scenario tests for the climate plan macro
+python3 test/health.py           # scenario tests for the device health macro
 node test/smoke.js               # load every card in Chromium (needs Playwright)
 node test/climate.js             # drive the climate card against a fake HA
 node test/timers-rooms.js        # current timer calls, the other kiosks' timers, choices kept in Home Assistant
+node test/rest-follow.js         # resting behind the screensaver, Follow what's playing
 node test/timers-ks.js           # Kiosk Satellite timers: through HA and the kiosk's JS API
 node test/readme-shots.js        # retake the README screenshots in docs/ (also needs @mdi/js)
 ```

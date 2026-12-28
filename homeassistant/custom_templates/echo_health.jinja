@@ -1,0 +1,56 @@
+{#- Echo Show Dashboard: kiosk health
+    https://github.com/partytimeexcellent/echo-show-dashboard
+
+    echo_health_scan(prev): JSON {device_id: {name, seen, miss, off, wear, level, worn}} for every
+    Kiosk Satellite device that has been online in the last 14 days. `prev` is the last answer.
+      seen   when it was last online
+      miss   checks in a row it was offline (packages/echo_health.yaml checks every 5 minutes)
+      off    when it was declared offline, 0 while it isn't (after 3 checks, so a short drop is ignored)
+      wear   storage lifetime used, in percent (Echo devices on the Kiosk Satellite firmware)
+      level  0 fine, 1 from 80%, 2 from 90% or health "Warning", 3 from 100% or health "Urgent"
+      worn   when that level was reached
+    A device that was never online since this was installed, such as the entry an old display left
+    behind, isn't listed, so it never alerts.
+
+    echo_health_list(kiosks, 'off' | 'worn'): JSON of just the ones with that problem. -#}
+{%- macro echo_health_scan(prev) -%}
+{%- set prev = prev if prev is mapping else {} -%}
+{%- set t = now().timestamp() | int -%}
+{%- set ns = namespace(out={}) -%}
+{%- for e in integration_entities('esphome') | select('match', 'binary_sensor\\..*_connectivity(_\\d+)?$') -%}
+  {%- set d = device_id(e) -%}
+  {%- if d and device_attr(d, 'manufacturer') == 'kiosk_satellite' -%}
+    {%- set p = prev[d] if d in prev else {} -%}
+    {%- set up = has_value(e) -%}
+    {%- set seen = t if up else p.seen | default(0) -%}
+    {%- if t - seen < 14 * 86400 -%}
+      {%- set miss = 0 if up else p.miss | default(0) + 1 -%}
+      {%- set off = 0 if miss < 3 else (p.off | default(0) or t) -%}
+      {%- set ents = device_entities(d) -%}
+      {%- set we = ents | select('search', '_storage_wear(_\\d+)?$') | list | first | default('') -%}
+      {%- set he = ents | select('search', '_storage_health(_\\d+)?$') | list | first | default('') -%}
+      {%- if we and has_value(we) -%}
+        {%- set wear = states(we) | float(0) | int -%}
+        {%- set health = states(he) if he else '' -%}
+        {%- set level = 3 if health == 'Urgent' or wear >= 100 else 2 if health == 'Warning' or wear >= 90 else 1 if wear >= 80 else 0 -%}
+      {%- else -%}
+        {%- set wear = p.wear | default(0) -%}
+        {%- set level = p.level | default(0) -%}
+      {%- endif -%}
+      {%- set worn = 0 if not level else t if level > p.level | default(0) else p.worn | default(t) -%}
+      {%- set name = device_attr(d, 'name_by_user') or device_attr(d, 'name') or 'A display' -%}
+      {%- set ns.out = dict(ns.out, **{d: {'name': name, 'seen': seen, 'miss': miss, 'off': off, 'wear': wear, 'level': level, 'worn': worn}}) -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+{{ ns.out | to_json }}
+{%- endmacro -%}
+
+{%- macro echo_health_list(kiosks, what) -%}
+{%- set ns = namespace(out={}) -%}
+{%- for d, k in kiosks.items() if k[what] -%}
+  {%- set item = {'name': k.name, 'at': k.off, 'seen': k.seen} if what == 'off' else {'name': k.name, 'at': k.worn, 'level': k.level, 'wear': k.wear} -%}
+  {%- set ns.out = dict(ns.out, **{d: item}) -%}
+{%- endfor -%}
+{{ ns.out | to_json }}
+{%- endmacro -%}

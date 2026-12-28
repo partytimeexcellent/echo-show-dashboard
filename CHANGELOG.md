@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.20.0
+
+- **The dashboard rests behind the screensaver.** While Kiosk Satellite's screensaver covers the page, the countdowns, the song progress and the stopwatch stop repainting and the volume check slows down. Everything is right again the moment the screensaver ends or the screen is touched. The Dim and Home Assistant Dashboard screensavers leave a page in view, so nothing rests behind those.
+- **Follow what's playing skips rooms with their own display.** A quiet Kitchen no longer switches to the Bedroom's music when the Bedroom has its own Echo Show. Rooms with only an Echo Dot, or whose display is offline, are still followed, and so is a free room grouped with a skipped one. `follow_all: true` on the media card brings the old behaviour back.
+- **Device health alerts** (optional, new `echo_health` package). An alert on the displays and in Home Assistant when a Kiosk Satellite device has been offline for about 15 minutes, or when a display's storage reaches 80%, 90% or 100% of its expected life. Alerts wait until 8 AM at night. See the README to install it.
+
 ## 1.19.1
 
 - Fixed: the Start button on the new-timer page was cut off by the bottom buttons when no other kiosk had a timer (since 1.19.0).

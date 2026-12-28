@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.1.1";
+  var VERSION = "3.1.2";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -1097,6 +1097,10 @@
   // ---------- go back to the home view after a period without touches ----------
   // Not while a timer exists, the stopwatch runs or the alarm editor is open.
 
+  // Repeats fn, resting while the screensaver covers the page (echo-show-common).
+  function every(fn, ms) { var ES = window.EchoShow; return ES && ES.tick ? { es: ES.tick(fn, ms) } : { t: setInterval(fn, ms) }; }
+  function stopEvery(h) { if (h.es) window.EchoShow.untick(h.es); else clearInterval(h.t); }
+
   EchoClockCard.prototype._touch = function () { this._lastAct = Date.now(); };
 
   EchoClockCard.prototype._startIdle = function () {
@@ -1390,6 +1394,12 @@
     this._swCurLap = this._lapsEl.querySelector(".lap.cur .lt");
     this._swSum = sum;
     function frame() {
+      var ES = window.EchoShow;
+      if (ES && ES.resting && ES.resting()) {      // behind the screensaver: carry on when it goes
+        self._swRaf = null;
+        ES.onWake(function () { if (!self._swRaf && self.isConnected && self._tab === "stopwatch") frame(); });
+        return;
+      }
       var e = swElapsed(self._sw);
       var t = fmtSw(e);
       if (self._swD.textContent !== t) {
@@ -1456,8 +1466,8 @@
     if (!this._lastLoad || Date.now() - this._lastLoad > 20000) this._alarmsLoad(false);
     this._volLoad();
     var self = this;
-    if (!this._nextT) this._nextT = setInterval(function () {
-      if (!self.isConnected) { clearInterval(self._nextT); self._nextT = null; return; }
+    if (!this._nextT) this._nextT = every(function () {
+      if (!self.isConnected) { stopEvery(self._nextT); self._nextT = null; return; }
       if (self._tab === "alarms") self._paintNext();
     }, 30000);
   };
@@ -2018,11 +2028,11 @@
   EchoClockCard.prototype._startTick = function () {
     if (this._tick) return;
     var self = this;
-    this._tick = setInterval(function () { self._paintTimes(); }, 1000);
+    this._tick = every(function () { self._paintTimes(); }, 1000);
   };
 
   EchoClockCard.prototype._stopTick = function () {
-    if (this._tick) { clearInterval(this._tick); this._tick = null; }
+    if (this._tick) { stopEvery(this._tick); this._tick = null; }
   };
 
   EchoClockCard.prototype._render = function () {

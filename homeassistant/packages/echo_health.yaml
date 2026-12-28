@@ -1,0 +1,107 @@
+# Echo Show Dashboard: device health alerts
+# https://github.com/partytimeexcellent/echo-show-dashboard
+#
+# Shows a full-screen alert on the displays (echo-notify) and a Home Assistant notification when
+#   - a Kiosk Satellite device has been offline for about 15 minutes (it goes away by itself when
+#     the device is back)
+#   - a display's storage is wearing out: at 80%, 90% and 100% of its expected lifetime, or when it
+#     reports a warning itself (Echo devices on the Kiosk Satellite firmware)
+#
+# Finds the devices by itself, Echo Dots included. One that was never online since this was
+# installed is ignored, and one that has been gone for 14 days is forgotten.
+# Alerts wait for daytime (8 AM to 10 PM, see `quiet` in the automation): one from the night shows
+# at 8 AM if the problem is still there. Each problem alerts once.
+#
+# Turn it off: disable the automation "Echo health: alert".
+#
+# Install: copy custom_templates/echo_health.jinja to <config>/custom_templates/ and this file to
+# <config>/packages/ (packages must be enabled, see echo_show.yaml), then restart Home Assistant.
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+    sensor:
+      # State: how many devices have a problem. Survives restarts.
+      - name: Echo Health
+        unique_id: echo_health
+        icon: mdi:tablet-dashboard
+        state: >-
+          {% from 'echo_health.jinja' import echo_health_scan %}
+          {% set k = echo_health_scan(this.attributes.kiosks | default({})) | from_json %}
+          {{ k.values() | selectattr('off') | list | count + k.values() | selectattr('worn') | list | count }}
+        attributes:
+          kiosks: >-
+            {% from 'echo_health.jinja' import echo_health_scan %}
+            {{ echo_health_scan(this.attributes.kiosks | default({})) | from_json }}
+          offline: >-
+            {% from 'echo_health.jinja' import echo_health_scan, echo_health_list %}
+            {{ echo_health_list(echo_health_scan(this.attributes.kiosks | default({})) | from_json, 'off') | from_json }}
+          storage: >-
+            {% from 'echo_health.jinja' import echo_health_scan, echo_health_list %}
+            {{ echo_health_list(echo_health_scan(this.attributes.kiosks | default({})) | from_json, 'worn') | from_json }}
+
+automation:
+  - id: echo_health_alert
+    alias: "Echo health: alert"
+    description: Tells you when a Kiosk Satellite device goes offline or its storage wears out.
+    mode: queued
+    max: 10
+    triggers:
+      - trigger: state
+        entity_id: sensor.echo_health
+        attribute: offline
+        id: change
+      - trigger: state
+        entity_id: sensor.echo_health
+        attribute: storage
+        id: change
+      - trigger: time
+        at: "08:00:00"
+        id: morning
+    conditions:
+      # Not when the sensor is only being loaded.
+      - condition: template
+        value_template: "{{ trigger.id == 'morning' or (trigger.from_state is not none and trigger.to_state is not none) }}"
+    actions:
+      - variables:
+          quiet: "{{ now().hour < 8 or now().hour >= 22 }}"
+          offline: "{{ state_attr('sensor.echo_health', 'offline') or {} }}"
+          storage: "{{ state_attr('sensor.echo_health', 'storage') or {} }}"
+          was_offline: "{{ (trigger.from_state.attributes.offline | default({}, true)) if trigger.id == 'change' else {} }}"
+          # In the morning: everything found since 10 PM. Else: what this check found.
+          since: "{{ now().timestamp() - (36060 if trigger.id == 'morning' else 120) }}"
+      # Back online: take its alert away.
+      - repeat:
+          for_each: "{{ was_offline.keys() | reject('in', offline.keys() | list) | list }}"
+          sequence:
+            - action: persistent_notification.dismiss
+              data:
+                notification_id: "echo_minor_kiosk_offline_{{ repeat.item }}"
+      - condition: template
+        value_template: "{{ not quiet }}"
+      - repeat:
+          for_each: "{{ offline.keys() | list }}"
+          sequence:
+            - if: "{{ offline[repeat.item]['at'] >= since }}"
+              then:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: "echo_minor_kiosk_offline_{{ repeat.item }}"
+                    title: "{{ offline[repeat.item]['name'] }} is offline"
+                    message: >-
+                      Home Assistant last heard from it at
+                      {{ offline[repeat.item]['seen'] | timestamp_custom('%-I:%M %p') }}.
+                      Check its power and Wi-Fi.
+      - repeat:
+          for_each: "{{ storage.keys() | list }}"
+          sequence:
+            - if: "{{ storage[repeat.item]['at'] >= since }}"
+              then:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: "echo_{{ 'moderate' if storage[repeat.item]['level'] > 1 else 'minor' }}_kiosk_storage_{{ repeat.item }}"
+                    title: "{{ storage[repeat.item]['name'] }}: storage is wearing out"
+                    message: >-
+                      Its built-in storage has used about {{ storage[repeat.item]['wear'] }}% of its expected life.
+                      It can't be replaced, so plan for a new device.

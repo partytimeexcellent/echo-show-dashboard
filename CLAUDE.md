@@ -38,10 +38,12 @@ app. User-facing docs are in README.md, history in CHANGELOG.md.
   `echo_climate_plan()` decides the setpoints. Scripts/automations may be pasted into the HA UI, which saves keys
   sorted: never use a key from the same `variables:` block (split into steps), and quote YAML-boolean keys (`off:`).
   `test/climate_plan.py` has scenario tests for the macro.
+- `homeassistant/packages/echo_health.yaml` + `custom_templates/echo_health.jinja`: `sensor.echo_health` (Kiosk Satellite devices
+  offline or with worn storage, every 5 min, history in its own attributes) and the automation that alerts. `test/health.py` tests the macro.
 - `test/`: `index.html` is a fake HA (`#climate[-schedule|-comfort|-insights|-house|-day]`, `?heating`, `?hold`, `?away`, `?rooms`, `?filter`, `?override`, `?mode=heat`) (`#weather`, `#timers`, `#clock-<tab>`, `#media`, `#notify`, `#settings-<tab>`, `?theme=<id>`,
   `?ringing`, `?noalarms`, `?idle` (media idle page), `?radio` (Music Assistant stations)) with a fake kiosk answering alarm requests; `clock.js` screenshots the Clock card's states;
   `alarm-list.js` drives the Clock Alarms tab (volume row, swipe/Edit delete, Undo); `alarms-settings.js` drives the settings Alarms tab (fake `shell_command.echo_kiosk`; `?notones`, `?noshell`);
-  `smoke.js` loads every card in Playwright; `page.js` runs the custom page against a fake HA WebSocket server; `volume-hud.js` checks the volume level bar; `timers-rooms.js` checks the current timer calls, other kiosks' timers and saved choices (`?tl` = fake HA 2026.12 `timer_list`); `timers-ks.js` checks the older timer calls against the fake kiosk
+  `smoke.js` loads every card in Playwright; `page.js` runs the custom page against a fake HA WebSocket server; `volume-hud.js` checks the volume level bar; `timers-rooms.js` checks the current timer calls, other kiosks' timers and saved choices (`?tl` = fake HA 2026.12 `timer_list`); `rest-follow.js` checks resting and Follow; `timers-ks.js` checks the older timer calls against the fake kiosk
   (`?notimers`, `?tdone`, `?many`, `?dupe`, `?oldks`, `?node=<name>`, `?kiosk` = fake `window.kioskSatellite`, `&oldjs` = before 2026.11.38); `validate_ha.py` checks the YAML/Jinja.
 
 ## Workflow
@@ -62,6 +64,9 @@ app. User-facing docs are in README.md, history in CHANGELOG.md.
   `echo-show-prefs` (`detail.key`); cards listen in connectedCallback and remove in disconnectedCallback.
 - Colours are CSS variables `--es-*` with the Midnight value as the `var()` fallback. Themes (`THEMES` in common)
   set them on `<html>`. Use the variables for new accent/panel colours. In SVG use `style=` (attributes can't take var()).
+- Repeating repaints use `EchoShow.tick(fn, ms)` / `untick(h)`, not `setInterval`: they stop behind Kiosk Satellite's screensaver and
+  run once on waking (`resting()`, `onWake(fn)`). Things that must happen behind it (idle return) keep `setInterval`.
+- `EchoShow.displayAreas(hass)`: areas with another online kiosk that has a screen (Follow what's playing skips them).
 - HA caches views: cards get disconnected and reconnected with stale state. Reset per-visit state on
   disconnect (see `badgeDetach` in common) and never act on the first update after reconnecting.
 - Never commit personal details (IPs, domains, tokens, real entity ids). Example config uses placeholders marked `# <-- yours`.

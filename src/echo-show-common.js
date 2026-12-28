@@ -26,7 +26,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.3.0";
+  var VERSION = "2.4.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -375,6 +375,24 @@
     if (!e) return null;
     return e.area_id || (e.device_id && hass.devices && hass.devices[e.device_id] ? hass.devices[e.device_id].area_id || null : null);
   }
+  // Areas with another Echo Show (or other kiosk with a screen) that is online: { area_id: true }.
+  // An Echo Dot has no screen light, and an entry left behind by a reinstall is unavailable.
+  function displayAreas(hass) {
+    var out = {}, own = null, id, e, d;
+    if (!hass || !hass.entities || !hass.devices) return out;
+    var screen = ownDevice(hass) ? devEnt(hass, ownSlug, "light", "screen") : null;
+    if (screen && hass.entities[screen]) own = hass.entities[screen].device_id;
+    for (id in hass.entities) {
+      if (!/^light\..+_screen(_\d+)?$/.test(id)) continue;
+      e = hass.entities[id];
+      d = e.device_id ? hass.devices[e.device_id] : null;
+      if (!d || d.manufacturer !== "kiosk_satellite" || e.device_id === own) continue;
+      if (!hass.states[id] || hass.states[id].state === "unavailable") continue;
+      var a = areaOf(hass, id);
+      if (a) out[a] = true;
+    }
+    return out;
+  }
   // This display's area: the first of its Kiosk Satellite entities that has one.
   function ownArea(hass) {
     ownDevice(hass);                    // starts the device lookup
@@ -386,6 +404,48 @@
       if (a) return a;
     }
     return null;
+  }
+
+  // ---------- resting behind the screensaver ----------
+  // While Kiosk Satellite's screensaver covers the page, the cards' once-a-second repaints stop:
+  // everything started with tick() pauses, then runs once and carries on when the page shows again.
+  // Not for Dim and Home Assistant Dashboard, which leave a page in view. A touch also ends it, in
+  // case the "stopped" event never comes.
+  var REST = { on: false, ticks: [], wake: [] };
+  var SEE_THROUGH = { dim: 1, dashboard: 1 };
+  function tick(fn, ms) {
+    var h = { fn: fn, ms: ms, t: REST.on ? null : setInterval(fn, ms) };
+    REST.ticks.push(h);
+    return h;
+  }
+  function untick(h) {
+    if (!h) return;
+    if (h.t) clearInterval(h.t);
+    h.t = null;
+    var i = REST.ticks.indexOf(h);
+    if (i !== -1) REST.ticks.splice(i, 1);
+  }
+  function setRest(on) {
+    if (on === REST.on) return;
+    REST.on = on;
+    var ticks = REST.ticks.slice(), wake = on ? [] : REST.wake.splice(0);
+    ticks.forEach(function (h) {
+      if (on) { clearInterval(h.t); h.t = null; return; }
+      if (REST.ticks.indexOf(h) === -1) return;
+      if (!h.t) h.t = setInterval(h.fn, h.ms);
+      try { h.fn(); } catch (e) { /* a card's problem */ }
+    });
+    wake.forEach(function (fn) { try { fn(); } catch (e) { /* a card's problem */ } });
+  }
+  function onKioskState(st) {
+    var s = st && st.screensaver;
+    if (s) setRest(!!s.active && !!s.view && !SEE_THROUGH[s.view]);
+  }
+  window.addEventListener("kiosksatellite:kiosk-state", function (ev) { onKioskState(ev.detail); });
+  window.addEventListener("kiosksatellite:screensaverstop", function () { setRest(false); });
+  window.addEventListener("pointerdown", function () { setRest(false); }, true);
+  if (window.kioskSatellite && window.kioskSatellite.getKioskState) {
+    try { Promise.resolve(window.kioskSatellite.getKioskState()).then(onKioskState, function () {}); } catch (e) { /* older app */ }
   }
 
   // ---------- this display's timers: Kiosk Satellite's own (native Voice Satellite, 2026.10.14+) ----------
@@ -869,14 +929,14 @@
       card._tmSeen = { run: ids, done: done };
     }
     badgePaint(card);
-    var tick = TM.list.some(function (t) { return t.active; });
-    if (tick && !card._badgeTick) card._badgeTick = setInterval(function () { badgePaint(card); }, 1000);
-    if (!tick && card._badgeTick) { clearInterval(card._badgeTick); card._badgeTick = null; }
+    var live = TM.list.some(function (t) { return t.active; });
+    if (live && !card._badgeTick) card._badgeTick = tick(function () { badgePaint(card); }, 1000);
+    if (!live && card._badgeTick) { untick(card._badgeTick); card._badgeTick = null; }
   }
   // From the card's disconnectedCallback.
   function badgeDetach(card) {
     if (card._tmUnsub) { card._tmUnsub(); card._tmUnsub = null; }
-    if (card._badgeTick) { clearInterval(card._badgeTick); card._badgeTick = null; }
+    if (card._badgeTick) { untick(card._badgeTick); card._badgeTick = null; }
     card._tmSeen = null;
   }
 
@@ -1567,7 +1627,7 @@
       '</small></div><div class="r">' + (room === lpe ? "\u2713" : "") + "</div></div>";
     h += '<div class="row' + (!room ? " sel" : "") + '" role="button" data-a="mroom" data-v=""><div class="t">No fixed room<small>Show whatever is playing</small></div><div class="r">' + (!room ? "✓" : "") + "</div></div>";
     var follow = p.media_follow !== null ? p.media_follow : c.follow_playing !== false;
-    h += '<div class="sec">Behaviour</div>' + this._switchRow("Follow what's playing", "When this room is quiet, show another room that's playing", follow, "prefbool", ' data-k="media_follow" data-v="' + (follow ? "0" : "1") + '"');
+    h += '<div class="sec">Behaviour</div>' + this._switchRow("Follow what's playing", "When this room is quiet, show one that's playing. Skips rooms with their own display", follow, "prefbool", ' data-k="media_follow" data-v="' + (follow ? "0" : "1") + '"');
     if (lst) {
       var dvol = p.media_device_volume !== null ? p.media_device_volume : c.local_volume !== "media";
       h += this._switchRow("Volume slider follows the buttons", dvol ? "This display's slider sets the device volume, like its volume buttons" : "This display's slider sets Kiosk Satellite's separate media volume", dvol, "prefbool", ' data-k="media_device_volume" data-v="' + (dvol ? "0" : "1") + '"');
@@ -1845,7 +1905,7 @@
   EchoTimerOverlay.prototype.disconnectedCallback = function () {
     window.removeEventListener("echo-show-prefs", this._onPrefs);
     if (this._unsub) { this._unsub(); this._unsub = null; }
-    if (this._tick) { clearInterval(this._tick); this._tick = null; }
+    if (this._tick) { untick(this._tick); this._tick = null; }
   };
   // "auto" lets each page pick a spot that doesn't cover its controls (attribute auto-pos).
   EchoTimerOverlay.prototype._place = function () {
@@ -1870,8 +1930,8 @@
     this._items = items;
     this._paint();
     var self = this, live = items.some(function (i) { return i.s === "active"; });
-    if (live && !this._tick) this._tick = setInterval(function () { self._paint(); }, 1000);
-    if (!live && this._tick) { clearInterval(this._tick); this._tick = null; }
+    if (live && !this._tick) this._tick = tick(function () { self._paint(); }, 1000);
+    if (!live && this._tick) { untick(this._tick); this._tick = null; }
   };
 
   EchoTimerOverlay.prototype._paint = function () {
@@ -1973,12 +2033,17 @@
       if (ch.s !== "assistant_volume") linkVolume(hass, id, devEnt(hass, hud.slug, "number", ch.s === "volume" ? "media_volume" : "volume"), v);
       var echo = hud.sent[id];
       if (echo && echo.v === Math.round(v) && Date.now() - echo.t < 3000) return;   // the linked one following
-      if (current || document.hidden || Prefs.get("volume_hud") === "off") return;
+      if (current || document.hidden || REST.on || Prefs.get("volume_hud") === "off") return;
       if (!hud.el || !hud.el.isConnected) { hud.el = document.createElement("echo-volume-hud"); document.body.appendChild(hud.el); }
       hud.el.show(ch, v);
     });
   }
-  setInterval(watchVolume, 200);
+  // Behind the screensaver every 2 s is enough: nothing shows, only the volume link still works.
+  var volSkip = 0;
+  setInterval(function () {
+    if (REST.on && ++volSkip % 10) return;
+    watchVolume();
+  }, 200);
   // Turning the link on brings Media to the Device level straight away.
   window.addEventListener("echo-show-prefs", function (ev) {
     if (!ev.detail || ev.detail.key !== "volume_link" || !ev.detail.value) return;
@@ -1998,7 +2063,12 @@
     timerBadges: badgeUpdate,
     timerBadgesDetach: badgeDetach,
     runDots: runDots,
+    tick: tick,                   // setInterval that rests while the screensaver covers the page
+    untick: untick,
+    resting: function () { return REST.on; },
+    onWake: function (fn) { REST.wake.push(fn); },
     ownArea: ownArea,
+    displayAreas: displayAreas,
     areaOf: areaOf,
     entName: entName,
     // echo-weather-card: its source was picked on the card (key: its localStorage key).
