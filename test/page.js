@@ -236,6 +236,20 @@ function fakeHA(fx) {
     check(/Custom page/.test(about) && /Loaded in\s*[\d.]+ s/.test(about), "About shows custom page and load time", (about.match(/Page.{0,120}/) || [""])[0]);
     await page.screenshot({ path: path.join(OUT, "page-about.png") });
 
+    check(await shown(page) === "echo-show-settings" && new URL(page.url()).hash === "#settings", "gear routes to the Settings view");
+    check(await page.locator("echo-weather-card").count() === 0, "no weather card underneath Settings");
+    await page.goBack();
+    await page.waitForSelector("#view > echo-weather-card");
+    check(await shown(page) === "echo-weather-card", "Back returns to weather");
+    await page.goForward();
+    await page.waitForSelector("#view > echo-show-settings");
+    await page.locator('echo-show-settings .tab[data-t="general"]').waitFor();
+    await page.reload();
+    await page.waitForSelector("#view > echo-show-settings");
+    await page.locator('echo-show-settings .hd .btn[data-i="2"]').click();
+    await page.waitForSelector("#view > echo-media-card");
+    check(await shown(page) === "echo-media-card", "direct Settings entry and navigation to Media");
+
     // Reconnect: the socket drops, the page connects again and subscribes again.
     const before = ha.wsCount;
     ha.sockets.forEach((s) => s.peer.close());

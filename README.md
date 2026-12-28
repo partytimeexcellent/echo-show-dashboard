@@ -7,19 +7,19 @@ Full-screen Home Assistant dashboard cards for an **Echo Show 8** (or any 1280×
 | | |
 |---|---|
 | ![Clock page, Timers tab](docs/clock.png) | ![Media page](docs/media.png) |
-| ![Climate page](docs/climate.png) | ![Settings panel](docs/settings.png) |
+| ![Climate page](docs/climate.png) | ![Settings page](docs/settings.png) |
 | ![Timer shortcuts](docs/timer-start.png) | ![Alarm shortcuts](docs/alarm-start.png) |
 
 ![Media station shortcuts](docs/media-start.png)
 
 | | What it does |
 |---|---|
-| **Weather** (`echo-weather-card`) | Big current conditions, sunrise/sunset, AQI and moon, a 7-day chart and a 48-hour chart. Tap the source name to switch between several weather sources. |
+| **Weather** (`echo-weather-card`) | Big current conditions, sunrise/sunset, AQI and moon, a 7-day chart and a 48-hour chart. Tap the large temperature to switch between several weather sources. |
 | **Clock** (`echo-clock-card`) | Timers opens first. Set a timer with the touch keypad, reuse one from History, or ask by voice. The clock also manages Kiosk Satellite alarms and includes a stopwatch with lap times. |
 | **Media** (`echo-media-card`) | Sonos "now playing" with album art, transport, shuffle/repeat, grouping with per-speaker volume, and radio (with SomaFM's stations in their own menu), your Music Assistant library and Spotify (artist → albums → songs). Optional live queue straight from Music Assistant. |
 | **Climate** (`echo-climate-card`) | A smart thermostat run by Home Assistant. A horizontal scale with draggable heat and cool setpoints, comfort profiles (Home, Wake, Sleep, Away, Vacation), a weekly schedule you edit on the screen, holds like a real thermostat (until the next change, 2 or 4 hours, permanent, Resume), Away from who's home, room sensors per profile, smart recovery that learns how fast the house warms up, run-time charts, a filter reminder and voice commands. Comes with a reusable **house mode** (home / night / away / vacation) with a manual override. |
 | **Alerts** (`echo-notify`) | A severity-sorted inbox with a bordered popup over every page for National Weather Service warnings, Home Assistant notifications, or your own automations. |
-| **Settings** (`echo-show-common`) | The gear button on every page opens one settings panel: microphone, camera, brightness, volume, screensaver and wake word for the display (from the Kiosk Satellite app), plus weather, timer, media and alert options and a screen-cleaning mode. While a timer runs, a countdown strip stays visible on the other pages. |
+| **Settings** (`echo-show-settings`) | The gear button on every page opens the Settings page for microphone, camera, brightness, volume, screensaver and wake word for the display (from the Kiosk Satellite app), plus weather, timer, media and alert options and a screen-cleaning mode. While a timer runs, a countdown strip stays visible on the other pages. |
 
 Every page has the same navigation buttons at the top right. A countdown strip reserves space for up to three timers on Weather, Media and Climate. Tap the strip to open Timers when a timer navigation path is configured.
 
@@ -121,10 +121,10 @@ It uses the display's existing Home Assistant sign-in. A different dashboard: `/
 
 One dashboard serves every display, and a new display works on its own with nothing to configure. Each display finds everything from its Kiosk Satellite name ("Kitchen Echo Show 5" → `kitchen_echo_show_5`):
 
-- **Device controls** in the settings panel: its own `switch.kitchen_echo_show_5_*`, `number.*`, … entities.
+- **Device controls** in the Settings page: its own `switch.kitchen_echo_show_5_*`, `number.*`, … entities.
 - **Timers**: its own Kiosk Satellite timers, through `esphome.<node>_vs_*`. The ESPHome node is found from the name too (the same name, else the one sharing the most words, so `ks_samsung_s20` goes with "Samsung S20 Kiosk"); set `node:` under `echo_show: devices:` when it isn't.
 - **Voice**: a timer set by voice belongs to the display that heard it, and the Timer finished automation wakes that display.
-- **Media**: starts on the speaker in the display's Home Assistant area (when exactly one of the card's `players` is in that area), until a room is picked in the settings panel.
+- **Media**: starts on the speaker in the display's Home Assistant area (when exactly one of the card's `players` is in that area), until a room is picked in the Settings page.
 - **Alerts**: everywhere, unless sent to one display (see echo-notify).
 
 Each card also takes a `devices:` list of overrides for when the defaults aren't right, matched against the Kiosk Satellite device name (case-insensitive, part of the name is enough):
@@ -145,11 +145,15 @@ Testing in a desktop browser? Add `?echo_display=office` to the URL to pretend t
 
 All cards also accept `buttons` (the top-right navigation), `devices` (per-display overrides), `block_swipe` (default `true`: stops the kiosk's swipe-between-views gesture inside the card) and `tap_sound`.
 
-**Buttons:** each entry takes `icon`, and one of `navigation_path`, `url` or `action: settings` (opens the settings panel). Add `active: true` on the current page's button. A button with `timers: true` supplies the countdown strip’s navigation path and shows a compact countdown when the strip is turned off, and `open_on_done` / `open_on_start: true` jump to its page when a timer finishes or starts. (A list of timer entities, from before 1.16, works the same as `true`.) A button with `climate: climate.x` shows a dot while that thermostat is running: orange while heating, blue while cooling, none when idle.
+**Buttons:** each entry takes `icon`, and either `navigation_path` or `url`. Add `active: true` on the current page's button. A button with `timers: true` supplies the countdown strip’s navigation path and shows a compact countdown when the strip is turned off, and `open_on_done` / `open_on_start: true` jump to its page when a timer finishes or starts. (A list of timer entities, from before 1.16, works the same as `true`.) A button with `climate: climate.x` shows a dot while that thermostat is running: orange while heating, blue while cooling, none when idle.
 
-### Settings panel and this display
+### Settings page and this display
 
-The gear button (`action: settings`) works the same on every page. Quick controls, **Voice & privacy** and **Display** control the tablet through the entities the [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) app creates in Home Assistant (`switch.<display>_mute`, `switch.<display>_camera_enabled`, `light.<display>_screen`, `number.<display>_volume`, …); only the controls a display actually has are shown. The display is found from its Kiosk Satellite name (e.g. "Kitchen Echo Show 8" → `kitchen_echo_show_8`). If that doesn't match, set it at the top level of the dashboard's raw config. `device` is only used by displays whose name finds no entities and that no `devices` entry matches:
+Settings is a fifth panel view. Copy the Settings view from [the example dashboard](homeassistant/dashboards/echo-show.yaml) into your dashboard's `views`, keeping your own navigation paths and thermostat entity. Point the gear on every page to `navigation_path: /echo-show/settings`. Only the Settings view marks the gear as active. Tapping the selected gear returns to Quick controls.
+
+The standalone kiosk page also accepts `#settings`. It creates the routed view for dashboards that still use `action: settings`. In Home Assistant itself the view must be present in the dashboard configuration.
+
+Quick controls, **Voice & privacy** and **Display** control the tablet through the entities the [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) app creates in Home Assistant (`switch.<display>_mute`, `switch.<display>_camera_enabled`, `light.<display>_screen`, `number.<display>_volume`, …); only the controls a display actually has are shown. The display is found from its Kiosk Satellite name (e.g. "Kitchen Echo Show 8" → `kitchen_echo_show_8`). If that doesn't match, set it at the top level of the dashboard's raw config. `device` is only used by displays whose name finds no entities and that no `devices` entry matches:
 
 ```yaml
 echo_show:
@@ -211,7 +215,7 @@ Tells you on the displays and in Home Assistant when a Kiosk Satellite device (E
 
 #### Alarm settings and tones (optional)
 
-The settings panel's **Alarms** tab sets the tablet's own Kiosk Satellite alarm settings: alarm volume, tone, snooze length, how long an alarm rings, ease-in, sunrise length and the spoken phrase. It can also add 11 alarm tones made for this dashboard to the tablet. Home Assistant does this through a small script, because a dashboard page can't call the tablet's Remote API itself. One-time setup:
+The Settings page's **Alarms** tab sets the tablet's own Kiosk Satellite alarm settings: alarm volume, tone, snooze length, how long an alarm rings, ease-in, sunrise length and the spoken phrase. It can also add 11 alarm tones made for this dashboard to the tablet. Home Assistant does this through a small script, because a dashboard page can't call the tablet's Remote API itself. One-time setup:
 
 1. Copy [`homeassistant/custom_templates/echo_kiosk.py`](homeassistant/custom_templates/echo_kiosk.py) to `<config>/custom_templates/` and [`homeassistant/packages/echo_kiosk.yaml`](homeassistant/packages/echo_kiosk.yaml) to `<config>/packages/`.
 2. In each tablet's Kiosk Satellite, **Settings › Remote Administration**: turn on Remote management and set an admin password.
@@ -229,7 +233,7 @@ The settings panel's **Alarms** tab sets the tablet's own Kiosk Satellite alarm 
 
 #### Microphone
 
-The **Microphone** tile on the settings panel's Voice & privacy page sets Kiosk Satellite's own **Mute microphone**, which stops the wake word and closes the microphone. It uses the display's **VS Mute** switch (`switch.<device>_vs_mute`), so it works on any display with **Expose kiosk entities** turned on under **Settings › ESPHome** in Kiosk Satellite, with no other setup. On a display without that switch, the alarm-settings helper above sets `voice.mute` over the Remote API instead, and without either the tile falls back to the older `switch.<device>_mute`.
+The **Microphone** tile on the Settings page's Voice & privacy page sets Kiosk Satellite's own **Mute microphone**, which stops the wake word and closes the microphone. It uses the display's **VS Mute** switch (`switch.<device>_vs_mute`), so it works on any display with **Expose kiosk entities** turned on under **Settings › ESPHome** in Kiosk Satellite, with no other setup. On a display without that switch, the alarm-settings helper above sets `voice.mute` over the Remote API instead, and without either the tile falls back to the older `switch.<device>_mute`.
 
 The token stays in `secrets.yaml`; the script never prints it, and only `alarms.*` settings and `voice.mute` can be changed through it.
 
@@ -248,7 +252,7 @@ When multiple timers finish, use **Stop**, **+1 min** or **Stop all finished**. 
 | Option | Default | |
 |---|---|---|
 | `players` | **required** | List of `{name, entity, ma_entity, icon}`. `entity` is the Sonos player, `ma_entity` its Music Assistant player. |
-| `default_player` | the player in this display's area, else the first | The room this display controls. A display uses the one player in its own Home Assistant area before this; a `default_player` under `devices` or a room picked in the settings panel wins over both. When it's quiet and another room is playing, the card shows that room, unless that room has its own display online. `follow_playing: false` never switches rooms; `follow_all: true` also follows rooms with their own display. |
+| `default_player` | the player in this display's area, else the first | The room this display controls. A display uses the one player in its own Home Assistant area before this; a `default_player` under `devices` or a room picked in the Settings page wins over both. When it's quiet and another room is playing, the card shows that room, unless that room has its own display online. `follow_playing: false` never switches rooms; `follow_all: true` also follows rooms with their own display. |
 | `local_player` / `local_name` | `true` / | Also offers this display's own player (`media_player.<display>`, the Music Assistant player Kiosk Satellite registers) as a room, so music can play on the Echo Show itself. Only the display the page is open on is listed, never the other Echo Shows, and it is never grouped with the Sonos speakers: its row has no group button, and Group all / Ungroup all leave it out. It is also a choice under Settings › Media. `local_player: false` turns it off. |
 | `local_volume` | `device` | What the volume slider does for the display's own player. `device` moves the tablet's **Device volume** (`number.<display>_volume`), the one its volume buttons change, so the slider and the buttons stay in step. `media` uses the player's own level (Kiosk Satellite's separate **Media volume**). Each display can override it in Settings › Media. |
 | `ma_config_entry` | | Music Assistant config entry id, needed for the library and Spotify tabs. |

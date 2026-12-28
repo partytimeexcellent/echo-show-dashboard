@@ -22,7 +22,7 @@ window.addEventListener("error", function (e) { errors.push(String(e.message)); 
 <script>
 var VIEW = location.hash.slice(1) || "weather";
 var TAB = null;
-if (/^settings/.test(VIEW)) { TAB = VIEW.split("-")[1] || "general"; VIEW = "weather"; }
+if (/^settings/.test(VIEW)) { TAB = VIEW.split("-")[1] || "quick"; VIEW = "settings"; }
 // #clock-alarms, #clock-stopwatch, #clock-timers open the Clock card on that tab.
 var CLOCK_TAB = null;
 if (/^clock/.test(VIEW)) { CLOCK_TAB = VIEW.split("-")[1] || "alarms"; VIEW = "timers"; }
@@ -416,7 +416,7 @@ var hass = {
     addEventListener: function () {},
   },
 };
-var buttons = [{ icon: "mdi:weather-partly-cloudy", navigation_path: "#weather" }, { icon: "mdi:clock-outline", navigation_path: "#timers", timers: true }, { icon: "mdi:speaker-multiple", navigation_path: "#media" }, { icon: "mdi:thermostat", navigation_path: "#climate", climate: "climate.thermostat" }, { icon: "mdi:cog", action: "settings" }];
+var buttons = [{ icon: "mdi:weather-partly-cloudy", navigation_path: "#weather" }, { icon: "mdi:clock-outline", navigation_path: "#timers", timers: true }, { icon: "mdi:speaker-multiple", navigation_path: "#media" }, { icon: "mdi:thermostat", navigation_path: "#climate", climate: "climate.thermostat" }, { icon: "mdi:cog", navigation_path: "#settings" }];
 var CONFIGS = {
   weather: ["echo-weather-card", { sources: [{ entity: "weather.home", name: "Home" }], sunrise: "sensor.sun_next_rising", sunset: "sensor.sun_next_setting", animations: false, buttons: buttons }],
   timers: ["echo-clock-card", { default_tab: CLOCK_TAB, buttons: buttons, presets: [{ name: "Pasta", minutes: 10 }, 1, 3, 5, 10, 15, 20, 30, 60] }],
@@ -432,6 +432,7 @@ if (/[?&]focus/.test(location.search)) {
   Object.keys(CONFIGS).forEach((key,i)=>CONFIGS[key][1].buttons=CONFIGS[key][1].buttons.map((b,j)=>Object.assign({},b,{active:j===[0,1,3,2][i]})));
 }
 if (/[?&]radio/.test(location.search)) Object.assign(CONFIGS.media[1], { ma_config_entry: "ma", quick_favorites: 8 });
+CONFIGS.settings = ["echo-show-settings", { buttons: buttons.map((b,i)=>Object.assign({},b,{active:i===4})) }];
 var DASH = { echo_notify: { sound: true, sources: { nws: { enabled: false } } }, views: Object.keys(CONFIGS).map(function (k) { return { type: "panel", cards: [Object.assign({ type: "custom:" + CONFIGS[k][0] }, CONFIGS[k][1])] }; }) };
 DASH.views[0].cards[0].sources.push({ name: "Backyard", temperature: "sensor.backyard" });
 put(S("sensor.backyard", "57.2"));
@@ -451,8 +452,8 @@ if (VIEW === "notify") {
   if (CLIMATE_TAB === "house") setTimeout(function () { card._openHouse(); }, 300);
   if (CLIMATE_TAB === "day") setTimeout(function () { card._openDay("fri"); }, 300);
   if (TAB) setTimeout(function () {
-    card._buttonTap(buttons[4]);
-    setTimeout(function () { var p = document.querySelector("echo-show-settings"); var t = p && p.shadowRoot.querySelector('.tab[data-t="' + TAB + '"]'); if (t) t.click(); }, 300);
+
+    var p = document.querySelector("echo-show-settings"); var t = p && p.shadowRoot.querySelector('.tab[data-t="' + TAB + '"]'); if (t) t.click();
   }, 300);
 }
 </script></body></html>

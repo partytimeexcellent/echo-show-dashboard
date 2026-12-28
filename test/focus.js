@@ -22,6 +22,12 @@ const { pathToFileURL } = require("node:url");
     const shot = (name) =>
       page.screenshot({ path: path.join(__dirname, "screenshots", "focus-" + name + ".png") });
     await open("weather", "&notimers");
+    assert.equal(await page.locator(".now .place").count(), 0);
+    await click("button.temp");
+    await click('.pop .row[data-i="1"]');
+    assert.equal(await page.evaluate(()=>card._sourceIndex), 1);
+    await click("button.temp");
+    await click('.pop .row[data-i="0"]');
     for (const theme of ["ocean", "ember", "vapor", "midnight"]) {
       await page.evaluate((theme) => EchoShow.prefs.set("theme", theme), theme);
       assert.equal(await page.locator(".facts .item").count(), 6);
@@ -57,7 +63,11 @@ const { pathToFileURL } = require("node:url");
     await shot("themes");
     await click('echo-show-settings .back');
     await click('.tab[data-t="timers"]');
+    await click('[data-a="editNames"]');
     await page.locator(".timerNames input").first().fill("Soup");
+    await click('[data-a="moveDown"]');
+    assert.equal(await page.locator(".timerNames input").nth(1).inputValue(), "Soup");
+    await page.locator('[data-a="moveUp"]').nth(1).click();
     await click('[data-a="saveNames"]');
     assert.equal(await page.evaluate(() => EchoShow.prefs.get("timer_names")[0]), "Soup");
     await open("timers", "&notimers");
@@ -129,6 +139,26 @@ const { pathToFileURL } = require("node:url");
     await page.waitForSelector(".snooze");
     await shot("snooze");
     await open("media", "&radio");
+    async function checkPlayerAlignment() {
+      const play = await page.locator(".np .tb.big").boundingBox();
+      for (const selector of [".src", ".ttl", ".by", ".alb"]) {
+        const line = page.locator(".np .meta " + selector);
+        if (!await line.isVisible()) continue;
+        const box = await line.boundingBox();
+        assert.ok(Math.abs(box.x + box.width / 2 - play.x - play.width / 2) < 1, selector);
+        assert.equal(await line.evaluate(el => getComputedStyle(el).textAlign), "center");
+      }
+      assert.equal(await page.locator(".np .art").evaluate(el => getComputedStyle(el, "::before").content), "none");
+    }
+    await checkPlayerAlignment();
+    await page.evaluate(() => {
+      const st = states["media_player.kitchen"];
+      Object.assign(st.attributes, { media_title: "KEXP", media_artist: "90.3 FM", media_album_name: "",
+        media_content_type: "radio", media_duration: null, supported_features: 12 });
+      card._paint();
+    });
+    await page.waitForSelector(".np.liveRadio");
+    await checkPlayerAlignment();
     await click('.mediaTools [data-act="browse"]');
     await page.waitForSelector(".browse .tile");
     assert.equal(await page.locator(".browse .tile .more").count(), 0);

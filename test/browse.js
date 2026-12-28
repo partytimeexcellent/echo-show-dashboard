@@ -79,8 +79,8 @@ const path = require("path");
   pm = await p.evaluate(() => calls.filter((c) => c[1] === "play_media").map((c) => c[0] + ":" + c[2].media_type + ":" + c[2].media_id).join());
   check(/music_assistant:radio:library:\/\/radio\/KRVM-FM1/.test(pm), "tapping a station plays it via Music Assistant (" + pm + ")");
   const fx = await p.evaluate(() => { const f = customElements.get("echo-media-card")._fixImg, L = { protocol: "https:", origin: "https://ha.example.com" };
-    return [f("http://192.168.1.211:8123/local/resources/radio-logos/KLCC-logo.png", L), f("http://192.168.1.211:8123/local/a.png", { protocol: "http:", origin: "http://x" }), f("https://i.scdn.co/x", L), f("http://example.com/logo.png", L), f("", L)]; });
-  check(fx[0] === "https://ha.example.com/local/resources/radio-logos/KLCC-logo.png" && fx[1] === "http://192.168.1.211:8123/local/a.png" && fx[2] === "https://i.scdn.co/x" && fx[3] === "http://example.com/logo.png" && fx[4] === "", "http logos on an https dashboard use the page's own origin (" + fx[0] + ")");
+    return [f("http://192.168.1.211:8123/local/resources/radio-logos/KLCC-logo.png", L), f("http://192.168.1.211:8123/local/a.png", { protocol: "http:", origin: "http://x" }), f("https://i.scdn.co/x", L), f("http://example.com/logo.png", L), f("", L), f("https://old.example/local/logo.jpg?v=2", { protocol:"http:" })]; });
+  check(fx[0] === "/local/resources/radio-logos/KLCC-logo.png" && fx[1] === "/local/a.png" && fx[5] === "/local/logo.jpg?v=2" && fx[2] === "https://i.scdn.co/x" && fx[3] === "http://example.com/logo.png" && fx[4] === "", "HA uploads on both HTTP and HTTPS use the page's own origin (" + fx[0] + ")");
   // Radio from Music Assistant: the station logo from the library goes after MA's own picture,
   // and a picture that doesn't load moves on to it.
   await p.evaluate(() => card._withLogo({ attributes: { media_content_id: "library://radio/KRVM-FM1" } }, []));

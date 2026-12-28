@@ -6,7 +6,7 @@
 # 2. Open it, ⋮ -> Edit dashboard -> ⋮ -> Raw configuration editor, paste this file.
 # 3. Replace every entity marked  # <-- yours  with your own.
 #
-# Every view is a "panel" view, so each card fills the whole 1280x800 screen. The bottom
+# Every view is a "panel" view, so each card fills the whole 1280x800 screen. The top-right
 # row of buttons is the same on every view; the `active: true` button marks the page
 # you're on.
 #
@@ -16,7 +16,7 @@
 # `devices:` list of per-display overrides (matched against the Kiosk Satellite device
 # name, case-insensitive substring) for when a default isn't right.
 
-# Which Kiosk Satellite device each display is (for the settings panel's device
+# Which Kiosk Satellite device each display is (for the Settings page's device
 # controls). Usually found automatically from the display's name; set it if not.
 # echo_show:
 #   device: kitchen_echo_show_8
@@ -48,7 +48,7 @@ views:
     type: panel
     cards:
       - type: custom:echo-weather-card
-        # Tap the source name on the card to switch between sources. At least one must
+        # Tap the large temperature on the card to switch between sources. At least one must
         # be a weather.* entity (it also supplies the forecast).
         sources:
           - entity: weather.home                                   # <-- yours
@@ -80,7 +80,7 @@ views:
             navigation_path: /echo-show/climate
             climate: climate.thermostat  # <-- yours: dot while heating (orange) or cooling (blue)
           - icon: mdi:cog
-            action: settings
+            navigation_path: /echo-show/settings
 
   - title: Clock
     path: timers
@@ -104,7 +104,7 @@ views:
             navigation_path: /echo-show/climate
             climate: climate.thermostat  # <-- yours
           - icon: mdi:cog
-            action: settings            # the settings panel (same on every page)
+            navigation_path: /echo-show/settings
 
   - title: Climate
     path: climate
@@ -133,7 +133,7 @@ views:
             climate: climate.thermostat  # <-- yours
             active: true
           - icon: mdi:cog
-            action: settings
+            navigation_path: /echo-show/settings
 
   - title: Media
     path: media
@@ -177,5 +177,27 @@ views:
             navigation_path: /echo-show/climate
             climate: climate.thermostat  # <-- yours
           - icon: mdi:cog
-            action: settings
-            default_player: null          # follow whatever is playing
+            navigation_path: /echo-show/settings
+
+  - title: Settings
+    path: settings
+    icon: mdi:cog
+    type: panel
+    cards:
+      - type: custom:echo-show-settings
+        buttons:
+          - icon: mdi:weather-partly-cloudy
+            navigation_path: /echo-show/weather
+          - icon: mdi:clock-outline
+            navigation_path: /echo-show/timers
+            timers: true
+            open_on_done: true
+            open_on_start: true
+          - icon: mdi:speaker-multiple
+            navigation_path: /echo-show/media
+          - icon: mdi:home-thermometer-outline
+            navigation_path: /echo-show/climate
+            climate: climate.thermostat  # <-- yours
+          - icon: mdi:cog
+            navigation_path: /echo-show/settings
+            active: true

@@ -1,7 +1,7 @@
 /*!
- * Echo Show Dashboard 2.1.0
+ * Echo Show Dashboard 2.2.0
  * https://github.com/partytimeexcellent/echo-show-dashboard
- * echo-focus 1.1.0, echo-show-common 3.1.0, echo-weather-card 2.1.0, echo-clock-card 4.1.0, echo-media-card 2.1.0, echo-climate-card 2.1.0, echo-notify 2.0.0
+ * echo-focus 1.2.0, echo-show-common 3.2.0, echo-weather-card 2.2.0, echo-clock-card 4.2.0, echo-media-card 2.2.0, echo-climate-card 2.2.0, echo-notify 2.0.0
  * License: MIT
  * Built from src/ by build.js. Edit the files in src/, not this one.
  */
@@ -10,8 +10,8 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.1.0";
-  const css = {"base":":host {\n  --accent: var(--es-acc, #ffda97);\n  --ink: var(--es-on-acc, #111d2c);\n  --glass: rgba(5, 14, 29, 0.68);\n  --line: 1px solid #ffffff24;\n  color: #fffaf5;\n  font-family: var(--es-font, Roboto, \"Helvetica Neue\", Arial, sans-serif);\n}\n.root {\n  background: var(--es-bg, #101d2e);\n  letter-spacing: -0.035vh;\n}\n.root .content {\n  padding: 3vh 2.8vw 2.5vh;\n}\n.focusSky {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.root .btns,\n.root .seg {\n  display: flex;\n  gap: 0.45vh;\n  background: var(--glass);\n  border: var(--line);\n  border-radius: 6vh;\n  padding: 0.6vh;\n  box-sizing: border-box;\n  height: 8.4vh;\n  align-items: center;\n}\n.root .btns {\n  position: absolute;\n  right: 2.8vw;\n  top: 3vh;\n  z-index: 3;\n  margin: 0;\n  max-width: 32vw;\n}\n.root .btns .btn,\n.root .seg .sg {\n  min-width: 0;\n  height: 7vh;\n  border-radius: 5vh;\n  padding: 0 1.7vh;\n  flex: auto;\n  white-space: nowrap;\n  background: transparent;\n  color: #fff;\n  font-size: 2.9vh;\n}\n.root .btns .btn ha-icon {\n  width: 4.2vh;\n  height: 4.2vh;\n  --mdc-icon-size: 4.2vh;\n  color: inherit;\n}\n.root .btns .bdg {\n  display: none;\n}\n.root .btns .active {\n  background: rgba(var(--es-acc-rgb), 0.18);\n  color: var(--accent);\n}\n.root .seg .sg.sel,\n.root .focusPrimary {\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n}\n.root .top {\n  justify-content: flex-start;\n}\n.root button {\n  font: inherit;\n  border: 0;\n  cursor: pointer;\n}\n.root [role=\"button\"]:active,\n.root button:active {\n  filter: brightness(1.25);\n}\n@media (prefers-reduced-motion: no-preference) {\n  .moving .breeze {\n    animation: drifting 38s ease-in-out infinite alternate;\n  }\n  .moving .showers {\n    animation: falling 1.65s linear infinite;\n  }\n  .moving .flakes {\n    animation: falling 14s linear infinite;\n  }\n  @keyframes drifting {\n    to {\n      transform: translateX(58px);\n    }\n  }\n  @keyframes falling {\n    to {\n      transform: translateY(420px);\n    }\n  }\n}\n.root.withStrip .content {\n  padding-bottom: 10vh;\n}\n.root.stripTop .content {\n  padding-bottom: 2vh;\n}\n.root.stripTop .top {\n  margin-bottom: 10vh;\n}\n.root.weather.stripTop .top {\n  height: 46vh;\n  grid-template-rows: 8vh 29vh 8vh;\n}\n.root.weather.stripTop .hero {\n  margin-top: 8vh;\n}\n.root.media.stripTop .main {\n  margin-top: 9vh;\n}\n.root.media.stripTop .np .hdr {\n  top: -9vh;\n}\n.root.media.stripTop .idle .hdr {\n  transform: translateY(-9vh);\n}\n.root .seg .sg {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn,\n.root .btns .btn ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn.active {\n  color: var(--accent);\n}\n/* When the strip is disabled, keep the configured navigation countdown. */\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) {\n  padding: 0 1vh;\n  flex-direction: column;\n}\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) ha-icon {\n  --mdc-icon-size: 3vh;\n  height: 3vh;\n}\n.root:not(.withStrip) .btns .bdg:not(:empty) {\n  display: block;\n  margin: 0;\n  font-size: 2.5vh;\n  line-height: 1;\n}\n/* Keep the five frequent targets at least 80px square on the Show 8. */\n.root .btns {\n  top: 1.7vh;\n  right: 2.2vw;\n  max-width: 36vw;\n  height: 11.3vh;\n  gap: 0.45vh;\n  padding: 0.45vh;\n  border-radius: 6vh;\n}\n.root .btns .btn {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 10.5vh;\n  height: 10vh;\n  padding: 0;\n  box-sizing: border-box;\n  touch-action: manipulation;\n}\n.root .btns .btn svg,\n.root .btns .btn ha-icon {\n  width: 5.45vh;\n  height: 5.45vh;\n  --mdc-icon-size: 5.45vh;\n  pointer-events: none;\n}\n.root .btns .esrun {\n  top: 1vh !important;\n  left: 73% !important;\n  width: 1.7vh !important;\n  height: 1.7vh !important;\n}\n","weather":".weather .top {\n  height: 38vh;\n  flex: none;\n  border: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: auto 1fr auto;\n  grid-template-rows: 8.4vh 21.5vh 8vh;\n  margin: 0;\n}\n.weather .now {\n  flex-direction: row;\n  gap: 2vh;\n  grid-column: 1/3;\n  justify-content: start;\n  font-size: 3.35vh;\n}\n.now .place {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-width: 19vw;\n  background: #07142466;\n  padding: 1.6vh 2.6vh;\n  border-radius: 5vh;\n  border: var(--line);\n}\n.now time {\n  font-variant-numeric: tabular-nums;\n}\n.weather .seg {\n  position: absolute;\n  top: 3vh;\n  right: 34vw;\n}\n.weather .temp {\n  font-size: 21.5vh;\n  letter-spacing: -1.3vh;\n  font-weight: 400;\n  line-height: 1;\n}\n.weather .hero {\n  grid-column: 1/4;\n  display: flex;\n  align-items: center;\n  gap: 4vh;\n}\n.hero strong {\n  display: block;\n  font-size: 6.3vh;\n  line-height: 1.12;\n  letter-spacing: -0.22vh;\n}\n.hero small {\n  display: block;\n  color: var(--accent);\n  font-size: 4.35vh;\n  margin-top: 1vh;\n}\n.weather .facts {\n  display: flex;\n  justify-content: space-between;\n  grid-column: 1/4;\n  align-items: center;\n}\n.weather .item {\n  font-size: clamp(2.9vh, 2.52vw, 4.1vh);\n  font-weight: 550;\n  gap: 0.7vh;\n}\n.weather .item svg {\n  width: 5.4vh;\n  height: 5.4vh;\n}\n.weather .fc {\n  margin: 1vh -0.9vw 0;\n  border: var(--line);\n  border-radius: 3.7vh;\n  background:\n    linear-gradient(120deg, #ffffff09, #0001), rgba(var(--es-shade-rgb), 0.65);\n  overflow: hidden;\n}\n.weather .scroller {\n  inset: 1.6vh 0.7vw 1.4vh;\n}\n.weather .empty {\n  font-size: 4vh;\n  text-align: center;\n  margin-top: 16vh;\n}\n.weather echo-timer-overlay {\n  --focus-offset: 12vh;\n}\n.weather .seg {\n  right: 39vw;\n}\n.weather .seg .sg {\n  padding: 0 1.4vh;\n  font-size: 2.8vh;\n}\n.weather .now {\n  gap: 1.3vh;\n}\n.weather .now .place {\n  max-width: 15vw;\n  box-sizing: border-box;\n}\n.weather .seg .sg {\n  font-size: 3.2vh;\n  padding: 0 2.1vh;\n}\n.weather .now .place {\n  max-width: 22vw;\n}\n","clock":".timepage .focusSky {\n  height: 119%;\n  opacity: 0.54;\n}\n.timepage.resting .focusSky,\n.timepage[data-tab=\"alarms\"] .focusSky {\n  opacity: 1;\n}\n.timepage[data-tab=\"stopwatch\"] .focusSky {\n  display: none;\n}\n.timepage .top {\n  width: 64vw;\n}\n.timepage .seg {\n  background: none;\n  border: 0;\n  padding: 0;\n  gap: 1vh;\n}\n.timepage .seg .sg {\n  background: #09152680;\n  padding: 0 1.8vh;\n  font-size: 3vh;\n  height: 7.8vh;\n}\n.timepage .sg .bdg {\n  top: 0.35vh;\n  right: 1vh;\n}\n.timepage .tbl {\n  left: auto;\n  right: 9vh;\n}\n.timepage .focusTimers {\n  flex-direction: column;\n  gap: 0;\n}\n.focusTimers button {\n  background: none;\n  color: inherit;\n}\n.running,\n.idleClock {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  gap: 4%;\n}\n.timerFace {\n  width: 43%;\n  position: relative;\n  display: grid;\n  place-items: center;\n  max-height: 100%;\n  aspect-ratio: 1;\n}\n.timerFace svg {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  color: #ffffff70;\n}\n.wallTime {\n  font-size: 10vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.wallTime small {\n  font-size: 3.4vh;\n  display: block;\n  text-align: center;\n  color: var(--accent);\n  letter-spacing: 0.12em;\n}\n.liveList,\n.historyList {\n  overflow: auto;\n  min-height: 0;\n  max-height: 100%;\n  flex: 1;\n  scrollbar-width: none;\n}\n.liveList,\n.liveList *,\n.historyList,\n.historyList * {\n  touch-action: pan-y !important;\n}\n.tcol {\n  padding: 1.25vh 0.8vh 1.65vh;\n}\n.rowTop,\n.rowControls,\n.fastRow,\n.quick,\n.alarmJump,\n.nextSummary,\n.shortcuts > div,\n.entryTitle,\n.nudges,\n.lengths,\n.units {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.rowTop {\n  font-size: 4.1vh;\n  font-weight: 600;\n  gap: 1vh;\n}\n.rowTop .nm {\n  color: var(--tone);\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.rowTop .nm:before {\n  content: \"• \";\n  font-size: 0.85em;\n}\n.rowTop .sub,\n.main.many .rowTop .sub {\n  font-size: 2.75vh;\n  margin: 0;\n  font-weight: 400;\n  opacity: 0.9;\n}\n.rowControls {\n  margin: 1.1vh 0 1.6vh;\n}\n.rowControls .ring {\n  width: auto;\n  height: auto;\n}\n.rowControls .clock,\n.main.many .rowControls .clock {\n  font-size: 8.3vh;\n  font-weight: 550;\n  letter-spacing: -0.4vh;\n}\n.rowControls .clock.long,\n.main.many .rowControls .clock.long {\n  font-size: 5.8vh;\n}\n.timepage .rowControls .ctl {\n  flex-direction: row-reverse;\n  gap: 1vh;\n}\n.timepage .rowControls .rb {\n  height: 7.5vh;\n  width: 7.5vh;\n  border-radius: 6vh;\n  background: #ffffff0d;\n}\n.rowControls .rb ha-icon {\n  width: 3.6vh;\n  height: 3.6vh;\n  --mdc-icon-size: 3.6vh;\n}\n.rowControls .ctl .minute {\n  width: 13vh;\n  font-size: 2.8vh;\n}\n.rowControls .ctl .pause,\n.rowControls .ctl .play {\n  color: var(--ink);\n  background: var(--tone);\n}\n.progress {\n  background: #ffffff21;\n  border-radius: 1vh;\n  overflow: hidden;\n}\n.progress div {\n  height: 0.85vh;\n  background: var(--tone);\n  border-radius: inherit;\n}\n.fastRow {\n  height: 11.5vh;\n  flex: none;\n  border-top: var(--line);\n  border-bottom: var(--line);\n  gap: 1vh;\n}\n.quick,\n.lengths {\n  overflow: auto;\n  scrollbar-width: none;\n  flex: 1;\n}\n.quick,\n.quick *,\n.lengths,\n.lengths * {\n  touch-action: pan-x !important;\n}\n.quick button,\n.lengths button {\n  flex: 1;\n  min-width: 14vh;\n  white-space: nowrap;\n  font-size: 3vh;\n  height: 7vh;\n  border-right: var(--line);\n}\n.fastRow .plus {\n  position: static;\n  width: 26vh;\n  height: 7.8vh;\n  border-radius: 6vh;\n  font-size: 3.4vh;\n  box-shadow: none;\n}\n.focusTimers .alarmJump {\n  height: 8.2vh;\n  font-size: 2.9vh;\n  gap: 2vh;\n}\n.alarmJump b,\n.shortcuts strong,\n.historyList h2,\n.ends {\n  color: var(--accent);\n}\n.nextSummary {\n  gap: 1.5vh;\n}\n.idleClock {\n  flex-direction: column;\n  justify-content: center;\n  align-items: start;\n  font-size: 4vh;\n  margin-left: 2vh;\n}\n.idleClock .wallTime {\n  font-size: 18.5vh;\n  letter-spacing: -1vh;\n  line-height: 1;\n}\n.idleClock small {\n  display: inline;\n  font-size: 6vh;\n  letter-spacing: 0;\n  margin-left: 1.5vh;\n}\n.shortcuts {\n  padding: 1vh 2vh 3vh;\n}\n.shortcuts strong,\n.historyList h2 {\n  font-size: 2.7vh;\n  letter-spacing: 0.12em;\n  text-transform: uppercase;\n}\n.shortcuts > div,\n.historyList > div {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  margin-top: 2vh;\n  gap: 2vh;\n}\n.shortcuts button,\n.historyList button {\n  min-width: 0;\n  position: relative;\n  text-align: left;\n  font-size: 3.7vh;\n  border-right: var(--line);\n  padding-right: 11vh;\n}\n.shortcuts span,\n.historyList span {\n  display: block;\n  text-overflow: ellipsis;\n  overflow: hidden;\n  white-space: nowrap;\n}\n.shortcuts b,\n.historyList b {\n  display: block;\n  font-size: 6vh;\n  letter-spacing: -0.25vh;\n}\n.shortcuts i,\n.historyList i {\n  position: absolute;\n  right: 4vh;\n  top: 3vh;\n  background: #ffffff12;\n  color: var(--accent);\n  border-radius: 50%;\n  font-style: normal;\n  padding: 1.3vh;\n  font-size: 3vh;\n}\n.historyList {\n  background: var(--glass);\n  border-radius: 4vh;\n  padding: 3vh;\n  font-size: 3.6vh;\n}\n.timepage .focusTimers .tile.add {\n  display: grid;\n  grid-template-columns: 54% 42%;\n  background: none;\n  box-shadow: none;\n  border: 0;\n  padding: 1vh;\n  align-items: stretch;\n}\n.entry,\n.pad {\n  min-width: 0;\n  min-height: 0;\n}\n.entry {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 1vh;\n}\n.entryTitle {\n  font-size: 4.3vh;\n  font-weight: bold;\n}\n.entryTitle button {\n  width: 7vh;\n  height: 7vh;\n  border-radius: 50%;\n  background: #ffffff1a;\n}\n.digits {\n  text-align: center;\n  font-size: 11vh;\n  font-weight: 600;\n  letter-spacing: -0.4vh;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.units,\n.ends {\n  justify-content: space-around;\n  text-align: center;\n  font-size: 3vh;\n}\n.nudges button,\n.names button,\n.entry .tname,\n.pad button {\n  background: #ffffff12;\n  border-radius: 2vh;\n  font-size: 3vh;\n  color: white;\n  height: 7.2vh;\n}\n.nudges button {\n  width: 24%;\n}\n.entry .tname {\n  box-sizing: border-box;\n  width: 100%;\n  margin: 0;\n  border: var(--line);\n}\n.lengths {\n  flex: none;\n  height: 6vh;\n}\n.lengths button {\n  height: 6vh;\n  min-width: 12vh;\n  font-size: 2.5vh;\n}\n.entry .chip.sel {\n  background: rgba(var(--es-acc-rgb), 0.19);\n  color: var(--accent);\n  border-color: var(--accent);\n}\n.names,\n.pad {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.3vh;\n}\n.names button {\n  overflow: hidden;\n  display: block;\n  text-overflow: ellipsis;\n}\n.pad {\n  background: var(--glass);\n  padding: 3vh;\n  border: var(--line);\n  border-radius: 4vh;\n  grid-template-rows: repeat(5, 1fr);\n}\n.pad button {\n  font-size: 5.5vh;\n  height: auto;\n  font-weight: 550;\n}\n.pad button:nth-child(10),\n.pad button:nth-child(12) {\n  font-size: 3.4vh;\n  color: var(--accent);\n}\n.pad .go {\n  grid-column: 1/4;\n  width: auto;\n  font-size: 4vh;\n  margin: 0;\n}\n.pad .go:disabled {\n  opacity: 0.45;\n}\n.timepage .p-sw {\n  display: none;\n  position: relative;\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  display: grid;\n  grid-template-columns: 51% 46%;\n  grid-template-rows: 39% 61%;\n  gap: 0 3%;\n}\n.timepage .swl {\n  align-items: start;\n  gap: 3vh;\n}\n.timepage .swd {\n  font-size: 13.6vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.timepage .swd.long {\n  font-size: 10.7vh;\n}\n.timepage .swb {\n  flex-direction: row-reverse;\n  width: 100%;\n  justify-content: end;\n  gap: 2vh;\n}\n.swb .circ {\n  height: 9vh;\n  width: 28vh;\n  border-radius: 6vh;\n  font-size: 3.9vh;\n}\n.swb .circ.green {\n  background: var(--accent);\n  color: var(--ink);\n}\n.timepage .swr {\n  grid-row: 2;\n  background: none;\n  border: none;\n  border-top: var(--line);\n  border-radius: 0;\n}\n.dialWatch {\n  grid-area: 1/2/3/3;\n  align-self: center;\n  width: 100%;\n  color: #132c43;\n  fill: currentColor;\n  text-anchor: middle;\n  font: bold 12px Arial;\n  filter: drop-shadow(0 1vh 2vh #0006);\n}\n.timepage .anext {\n  height: 21vh;\n  gap: 6vh;\n  color: white;\n  font-size: 5.4vh;\n}\n.anext strong {\n  font-size: 15vh;\n  letter-spacing: -0.8vh;\n}\n.anext strong span {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n}\n.anext small,\n.anext div span {\n  display: block;\n  font-size: 3.3vh;\n}\n.anext small {\n  text-transform: uppercase;\n  letter-spacing: 0.12em;\n  color: var(--accent);\n}\n.timepage .alist {\n  grid-template-columns: 1fr;\n  gap: 0;\n  background: rgba(var(--es-shade-rgb), 0.8);\n  border-radius: 2.5vh;\n}\n.timepage .aw,\n.timepage .aw .arow {\n  border-radius: 0;\n  border: 0;\n  border-bottom: var(--line);\n}\n.timepage .aw .arow {\n  background: var(--es-base);\n  padding: 2.1vh 2.6vh;\n}\n.arow .ab {\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n}\n.timepage .alist .arow .tm {\n  font-size: 6.5vh;\n  min-width: 29vh;\n  font-weight: 500;\n}\n.timepage .alist .arow .lb {\n  font-size: 3.7vh;\n}\n.timepage .arow .sw.on {\n  background: var(--accent);\n}\n.timepage .avol {\n  order: 4;\n  margin: 2vh 0;\n}\n.timepage .afoot {\n  order: 5;\n}\n.anext strong {\n  white-space: nowrap;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.anext strong span {\n  display: inline !important;\n}\n.timepage .alarmJump {\n  justify-content: space-between;\n}\n.timepage .main:has(.add) + .others {\n  display: none;\n}\n.timepage .main:has(.add) .entry {\n  overflow: auto;\n}\n.timepage .main:has(.add) .entry > * {\n  flex-shrink: 0;\n}\n.timepage .main:has(.add) .entry .lengths {\n  display: flex;\n}\n.anext strong small {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n  margin-left: 1vh;\n}\n.timepage[data-tab=\"timers\"]:not(.resting) .focusSky {\n  opacity: 0.33;\n}\n.timepage .entry .tname {\n  font: inherit;\n  font-size: 3.1vh;\n}\n.timepage .liveList .ring {\n  display: flex;\n  align-items: center;\n}\n.timepage .main:has(.add) {\n  min-height: 0;\n}\n.timepage .rowControls .rb ha-icon {\n  align-items: center;\n  justify-content: center;\n  display: flex;\n}\n.timepage .top {\n  width: 57vw;\n}\n.timepage .seg .sg {\n  padding: 0 1.55vh;\n}\n.timepage .alarmTools {\n  display: flex;\n  order: 4;\n  gap: 5vh;\n  align-items: center;\n  margin: 2vh 0;\n}\n.timepage .alarmTools .avol {\n  order: 0;\n  flex: 1;\n  margin: 0;\n}\n.timepage .add-alarm {\n  margin-left: auto;\n  height: 9vh;\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n  font-size: 3.6vh;\n  border-radius: 5vh;\n  padding: 0 5.5vh;\n}\n.timepage .avol .vtrack {\n  background: none;\n  border: none;\n  overflow: visible;\n  margin: 0 11vh 0 2vh;\n  height: 7vh;\n}\n.timepage .avol .vtrack:before,\n.timepage .avol .vfill {\n  content: \"\";\n  position: absolute;\n  inset: calc(50% - 0.5vh) 0 auto;\n  height: 1vh;\n  border-radius: 1vh;\n  background: #ffffff33;\n}\n.timepage .avol .vfill {\n  background: var(--accent);\n}\n.timepage .avol .vv {\n  right: -10vh;\n  font-size: 3vh;\n}\n.timepage .avol .vl {\n  font-size: 3.35vh;\n  color: white;\n}\n.timepage .alist {\n  background: none;\n  border-radius: 0;\n}\n.timepage .alist .aw .arow {\n  background: var(--es-base);\n  padding: 2.6vh 1vh;\n}\n.timepage .alist .arow .lb {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.weekdays {\n  display: flex;\n  gap: 0.7vh;\n  margin-right: 4vh;\n  font-size: 2.8vh;\n}\n.weekdays span {\n  width: 5.7vh;\n  height: 5.7vh;\n  display: grid;\n  place-items: center;\n  border-radius: 50%;\n  background: #ffffff0a;\n  color: #ffffff87;\n}\n.weekdays .chosen {\n  color: var(--accent);\n  background: rgba(var(--es-acc-rgb), 0.15);\n}\n.timepage .arow.off .weekdays {\n  opacity: 0.55;\n}\n.timepage .arow .sw.on:after {\n  background: var(--ink);\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  grid-template-rows: 45% 55%;\n}\n.timepage .swl {\n  gap: 2vh;\n  justify-content: center;\n}\n.timepage .swd {\n  font-size: 16vh;\n  font-weight: 550;\n}\n.timepage .swd span,\n.swStatus,\n.timepage .lap.best {\n  color: #82e6d7;\n}\n.swStatus {\n  font-size: 3.4vh;\n  white-space: pre;\n}\n.timepage .swb .circ {\n  border: 0;\n  box-shadow: none;\n  background: #ffffff15;\n  color: white;\n}\n.timepage .swb [data-sw=\"right\"] {\n  color: #102739;\n  background: #82e6d7;\n}\n.timepage .swb .circ:after {\n  display: none;\n}\n.timepage .swr .lh,\n.timepage .lap {\n  display: grid;\n  grid-template-columns: 23% 30% 19% 28%;\n  text-transform: none;\n  letter-spacing: 0;\n  font-size: 3vh;\n  padding-left: 0;\n  padding-right: 0;\n}\n.timepage .swr .lh {\n  opacity: 0.8;\n}\n.timepage .swr .laps {\n  padding: 0;\n}\n.timepage .swr .lh span:last-child,\n.timepage .lap span:last-child {\n  text-align: right;\n}\n.timepage .lap.worst {\n  color: #ffa27d;\n}\n.timepage .dialWatch {\n  width: 97%;\n  justify-self: end;\n}\n.timepage .main:has(.add) .digits {\n  font-size: 13vh;\n  line-height: 1.07;\n}\n.timepage .lengths {\n  overflow-x: auto;\n  justify-content: start;\n}\n.timepage .alarmTools .edit-alarms {\n  position: static;\n  height: 8vh;\n  color: var(--accent);\n  border-radius: 5vh;\n}\n.timepage .timerFace svg {\n  color: #fffc;\n  overflow: visible;\n}\n.timepage .alarmTools {\n  gap: 2.5vh;\n}\n.timepage .swb {\n  justify-content: flex-end;\n}\n.timepage .anext {\n  padding-top: 1.5vh;\n}\n.timepage .entry .lengths button {\n  flex: 1 0 max-content;\n  min-width: 12vh;\n  padding: 0 1.5vh;\n}\n/* Between timers the horizon stays open, with one-tap durations below. */\n.timepage.resting .idleClock {\n  margin: 0 1.5vh;\n  gap: 1.2vh;\n  align-items: flex-start;\n  justify-content: center;\n}\n.todayDate {\n  font-size: 3.9vh;\n  font-weight: 480;\n  color: #fffef5;\n  letter-spacing: -0.05vh;\n}\n.timepage.resting .wallTime {\n  font-size: clamp(13vh, 13.5vw, 22vh);\n  font-weight: 500;\n  letter-spacing: -1.3vh;\n  line-height: 1;\n}\n.timepage.resting:has(.others:not(:empty)) .wallTime {\n  font-size: 15vh;\n}\n.idleClock .alarmJump {\n  height: 6.6vh;\n  border: none;\n  justify-content: start;\n  font-size: 3.1vh;\n  padding: 0;\n  gap: 1.2vh;\n}\n.idleClock .alarmJump .nextSummary:not(:empty) + b {\n  font-size: 0;\n}\n.idleClock .alarmJump .nextSummary:not(:empty) + b:after {\n  content: \"›\";\n  font-size: 4vh;\n}\n.startLine {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  margin: 1vh 1.5vh 2vh;\n}\n.startLine h2 {\n  font-size: 4.6vh;\n  font-weight: 550;\n  margin: 0;\n  letter-spacing: -0.11vh;\n}\n.startLine .corner.plus,\n.timepage .createAlarm {\n  position: static;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 1.5vh;\n  background: var(--accent);\n  color: var(--ink);\n  border: 0;\n  border-radius: 6vh;\n  width: 34vh;\n  height: 9.8vh;\n  font-size: 3.9vh;\n  font-weight: 600;\n}\n.durationKeys,\n.repeatLine {\n  display: flex;\n  gap: 1.5vh;\n  margin: 0 1.5vh;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n.durationKeys,\n.durationKeys *,\n.repeatLine,\n.repeatLine * {\n  touch-action: pan-x !important;\n}\n.durationKeys button {\n  flex: 1 0 15vh;\n  display: grid;\n  place-content: center;\n  gap: 0.7vh;\n  min-height: 16.8vh;\n  border-radius: 3.4vh;\n  box-sizing: border-box;\n  background: linear-gradient(155deg, rgba(var(--es-acc-rgb), 0.14), #ffffff08);\n  box-shadow: inset 0 0 0 1px #ffffff1f;\n}\n.durationKeys b {\n  font-size: 7.1vh;\n  line-height: 1;\n  font-weight: 550;\n  letter-spacing: -0.35vh;\n}\n.durationKeys span {\n  font-size: 2.9vh;\n  color: var(--accent);\n}\n.repeatLine {\n  border-top: var(--line);\n  gap: 2.6vh;\n  padding: 1.4vh 0 0;\n  margin-top: 2.8vh;\n}\n.repeatLine button {\n  display: flex;\n  align-items: center;\n  gap: 1.6vh;\n  font-size: 3.5vh;\n  min-width: 0;\n  flex: 0 1 33%;\n  height: 9.6vh;\n  padding: 0 1vh;\n  color: var(--accent);\n}\n.repeatLine button:nth-child(2) {\n  color: #83e4d4;\n}\n.repeatLine button:nth-child(3) {\n  color: #c3b4ff;\n}\n.repeatLine button span {\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\n.repeatLine button b {\n  color: #fff;\n  font-weight: 550;\n  font-variant-numeric: tabular-nums;\n}\n.repeatLine button svg {\n  border-radius: 50%;\n  background: #ffffff12;\n  padding: 1.9vh;\n  flex: none;\n}\n.timepage .p-alarms:has(.quiet) :is(.anext, .add-alarm, .afoot) {\n  display: none;\n}\n.timepage .alist.quiet {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  justify-content: center;\n  padding: 0 1vw;\n  gap: 5vh;\n  overflow: auto;\n}\n.quietMorning {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2.6vh;\n}\n.quietMorning h2 {\n  margin: 0;\n  font-size: 9.1vh;\n  line-height: 1.12;\n  font-weight: 550;\n  letter-spacing: -0.33vh;\n}\n.alarmNow {\n  font-size: 4.8vh;\n  color: var(--accent);\n  font-weight: 550;\n}\n.alarmNow small,\n.alarmPresets small {\n  margin-left: 1vh;\n  font-size: 0.6em;\n}\n.alarmPresets {\n  display: flex;\n  gap: 2.4vh;\n  padding-top: 3vh;\n  border-top: var(--line);\n}\n.alarmPresets button {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: center;\n  text-align: left;\n  gap: 1.3vh;\n  flex: 1;\n  color: white;\n  background: linear-gradient(140deg, #ffffff13, #ffffff05);\n  border-radius: 3vh;\n  padding: 2.6vh 3.2vh;\n}\n.alarmPresets span {\n  font-size: 3.2vh;\n  color: var(--accent);\n}\n.alarmPresets b {\n  font-size: 6vh;\n  line-height: 1;\n  letter-spacing: -0.1vh;\n}\n.alarmPresets svg {\n  grid-column: 2;\n  grid-row: 1/3;\n  opacity: 0.7;\n}\n.timepage .p-alarms:has(.quiet) .alarmTools {\n  margin: 0 1vw 1vh;\n}\n","climate":".climate:not([data-tab=\"now\"]) .focusSky {\n  display: none;\n}\n.climate .top {\n  width: 64vw;\n  gap: 1.3vh;\n}\n.climate .house {\n  position: static;\n  max-width: 19vh;\n  background: var(--glass);\n}\n.climate .seg .sg {\n  padding: 0 1.45vh;\n  font-size: 2.75vh;\n}\n.climate.dirty .house,\n.climate.dirty .sg ha-icon {\n  display: none;\n}\n.climate.dirty .tright {\n  right: auto;\n  position: static;\n}\n.climate .p-now {\n  flex-direction: column;\n  gap: 0;\n}\n.climate .dialw,\n.climate .dial,\n.climate .mid,\n.climate .side {\n  display: contents;\n}\n.climate .dial .glow {\n  display: none;\n}\n.climate .big {\n  position: absolute;\n  left: 1vw;\n  top: 2vh;\n  font-size: 20vh;\n  font-weight: 500;\n  letter-spacing: -1.2vh;\n}\n.climate .big sup {\n  font-size: 9vh;\n  top: 0;\n}\n.climate .act,\n.climate .roomlbl,\n.climate .status {\n  position: absolute;\n  left: 22vw;\n  top: 3vh;\n  font-size: 4.5vh;\n  letter-spacing: 0;\n  text-transform: capitalize;\n  font-weight: 600;\n  opacity: 1;\n}\n.climate .roomlbl {\n  top: 9vh;\n  font-size: 3.3vh;\n  font-weight: 400;\n}\n.climate .status {\n  top: 14.5vh;\n  max-width: 44vw;\n  font-weight: 400;\n  padding: 0;\n  background: none;\n  border: 0;\n  text-transform: none;\n}\n.climate .status .si {\n  display: none;\n}\n.climate .status .t1 {\n  font-size: 3vh;\n}\n.climate .status .t2 {\n  font-size: 2.5vh;\n}\n.climate .rooms {\n  position: absolute;\n  top: 2vh;\n  right: 0;\n  width: 26vw;\n  max-height: 22vh;\n  overflow: auto;\n  display: block;\n  border-radius: 3vh;\n  background: var(--glass);\n}\n.climate .rooms .room {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1vh;\n  background: none;\n  padding: 0.9vh 2.4vh;\n  border-radius: 0;\n  border: none;\n  border-bottom: var(--line);\n}\n.climate .rooms .rn {\n  font-size: 2.8vh;\n}\n.climate .rooms .rv {\n  font-size: 3.8vh;\n  margin: 0;\n}\n.climate .rooms .dead .rv {\n  font-size: 2.1vh;\n}\n.climate .sps,\n.climate .offmsg {\n  position: absolute;\n  top: 26vh;\n  margin: 0;\n  left: 0;\n  width: 100%;\n  justify-content: center;\n  gap: 5vh;\n  font-size: 3vh;\n  text-align: center;\n}\n.climate .sp {\n  font-size: 5vh;\n  height: 8vh;\n  gap: 2vh;\n  font-weight: 600;\n  padding: 0 4vh;\n  border-radius: 5vh;\n}\n.climate .sp small {\n  font-size: 2.8vh;\n}\n.climate .pm {\n  width: 8vh;\n  height: 8vh;\n  top: 26vh;\n  bottom: auto;\n}\n.climate .pm.minus {\n  left: 18%;\n}\n.climate .pm.plus {\n  right: 18%;\n}\n.climate .dial > svg {\n  top: 35vh;\n  left: 2%;\n  width: 96%;\n  height: 14vh;\n  touch-action: none !important;\n}\n.climate .p-now:before {\n  content: \"\";\n  position: absolute;\n  top: 24.8vh;\n  height: 25.3vh;\n  left: 0;\n  right: 0;\n  border-radius: 3vh;\n  background: rgba(var(--es-shade-rgb), 0.84);\n  border: var(--line);\n  pointer-events: none;\n}\n.climate .p-now .side {\n  display: grid;\n  position: absolute;\n  top: 51.5vh;\n  bottom: 0;\n  width: 100%;\n  grid-template-columns: 1fr 1fr;\n  gap: 1vh 2vh;\n  overflow: auto;\n  align-content: start;\n}\n.climate .side .row {\n  min-width: 0;\n}\n.climate .side .row .lbl {\n  min-width: 11vh;\n  width: 11vh;\n  font-size: 2.1vh;\n}\n.climate .side .row .chip {\n  height: 6.4vh;\n  padding: 0 0.4vh;\n  font-size: 2.4vh;\n}\n.climate .side .row .chip ha-icon {\n  display: none;\n}\n.climate .today {\n  grid-column: 1/-1;\n  padding: 0.6vh 1.3vh;\n}\n.climate .today .lbl {\n  display: none;\n}\n.climate .tbar {\n  height: 4.1vh;\n}\n.climate .side,\n.climate .rooms,\n.climate .rooms * {\n  touch-action: pan-y !important;\n}\n.climate .p-sched .sbar,\n.climate .pcard,\n.climate .panel {\n  border-radius: 2.1vh;\n}\n\n.climate .pm,\n.climate .pm ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.climate .status {\n  max-height: 9vh;\n}\n.climate .roomlbl {\n  max-width: 42vw;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.climate .p-now .side * {\n  touch-action: pan-y !important;\n}\n.climate .dial > svg * {\n  touch-action: none !important;\n}\n.climate .rooms:empty {\n  display: none;\n}\n.climate .readouts .rooms {\n  background: rgba(4, 14, 28, 0.8);\n}\n.climate[data-tab=\"now\"] .top {\n  position: static;\n}\n.climate[data-tab=\"now\"] .seg {\n  position: absolute;\n  bottom: 2.5vh;\n  left: 3vw;\n  right: 3vw;\n  z-index: 2;\n  background: none;\n  border: 0;\n  border-radius: 0;\n  border-top: var(--line);\n  justify-content: space-between;\n  padding: 1.6vh 0 0;\n}\n.climate[data-tab=\"now\"] .sg[data-tab=\"now\"] {\n  display: none;\n}\n.climate[data-tab=\"now\"] .seg .sg {\n  flex: 1;\n  font-size: 3.45vh;\n  gap: 1vh;\n}\n.climate[data-tab=\"now\"] .seg .sg:first-of-type + .sg {\n  background: #ffffff10;\n  color: var(--accent);\n}\n.climate .p-now .big {\n  top: 4vh;\n  font-size: 24vh;\n  left: 0;\n}\n.climate .p-now .act,\n.climate .p-now .roomlbl,\n.climate .p-now .status {\n  left: 26vw;\n}\n.climate .p-now .act {\n  top: 5vh;\n  font-size: 5vh;\n}\n.climate .p-now .roomlbl {\n  top: 12vh;\n  font-size: 3.45vh;\n}\n.climate .p-now .status {\n  top: 18vh;\n  max-width: 40vw;\n}\n.climate .rooms {\n  top: 4vh;\n  max-height: 25vh;\n}\n.climate .rooms .room {\n  padding: 1.3vh 2.6vh;\n}\n.climate .rooms .rn {\n  font-size: 3.35vh;\n}\n.climate .rooms .rv {\n  font-size: 4.3vh;\n}\n.climate .p-now:before {\n  top: 31vh;\n  height: 33vh;\n}\n.climate .sps {\n  top: 33vh;\n  justify-content: space-between;\n  pointer-events: none;\n}\n.climate .target {\n  width: 25%;\n  text-align: center;\n  pointer-events: auto;\n}\n.climate .target.heat {\n  color: #ffa472;\n}\n.climate .target.cool {\n  color: #90d5ff;\n  margin-left: auto;\n}\n.climate .target small {\n  font-size: 3.4vh;\n  font-weight: 550;\n}\n.climate .steps {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 2vh;\n}\n.climate .target .sp {\n  color: inherit;\n  background: none;\n  border: 0;\n  padding: 0;\n  font-size: 7vh;\n  line-height: 1.1;\n  height: 10vh;\n}\n.climate .steps .pm {\n  position: static;\n  width: 8vh;\n  height: 8vh;\n  font-size: 5vh;\n  line-height: 1;\n  color: inherit;\n}\n.climate .dial > svg {\n  top: 48vh;\n  height: 15vh;\n}\n.climate .offmsg {\n  top: 28vh;\n  display: none;\n}\n.climate .p-now .side {\n  inset: 0;\n  overflow: visible;\n  display: block;\n  pointer-events: none;\n}\n.horizonTools {\n  display: flex;\n  justify-content: center;\n  gap: 1vh;\n  position: absolute;\n  left: 25%;\n  right: 25%;\n  top: 36.7vh;\n}\n.climate .side button {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 0.65vh;\n  background: #ffffff14;\n  color: white;\n  border-radius: 6vh;\n  padding: 0 1.65vh;\n  min-height: 8vh;\n  font-size: 2.95vh;\n  white-space: nowrap;\n  pointer-events: auto;\n}\n.horizonTools svg {\n  width: 3.25vh;\n  height: 3.25vh;\n}\n.climate .side .row[hidden] {\n  display: none;\n}\n.climate .side .row:not([hidden]) {\n  position: absolute;\n  bottom: 54vh;\n  left: 8%;\n  right: 8%;\n  background: var(--es-base);\n  border: 1px solid #ffffff45;\n  box-shadow: 0 2vh 8vh #0009;\n  z-index: 5;\n  display: flex;\n  gap: 2vh;\n  border-radius: 3vh;\n  align-items: center;\n  padding: 3vh;\n  pointer-events: auto;\n}\n.climate .side .row .lbl {\n  width: auto;\n  font-size: 3vh;\n  color: var(--accent);\n}\n.climate .side .row .chip {\n  font-size: 3.1vh;\n  height: 9vh;\n  padding: 0 1.4vh;\n}\n.climate .side .row button {\n  width: 8vh;\n  font-size: 4.5vh;\n}\n.climate .side .today {\n  position: absolute;\n  top: 65.6vh;\n  left: 1%;\n  width: 98%;\n  padding: 0;\n  background: none;\n  border: none;\n  pointer-events: auto;\n}\n.climate .side .tbar {\n  height: 3.6vh;\n}\n.climate .sedit {\n  width: 12vh;\n  flex-basis: 12vh;\n  color: var(--accent);\n  font-size: 2.8vh;\n  gap: 0.65vh;\n}\n.climate:not([data-tab=\"now\"]) .top {\n  width: 58vw;\n}\n.climate:not([data-tab=\"now\"]) .seg .sg {\n  padding: 0 1vh;\n}\n.climate.withStrip:not(.stripTop)[data-tab=\"now\"] .seg {\n  bottom: 10.5vh;\n}\n.climate.withStrip .side .today {\n  display: none;\n}\n.climate .side .row:not([hidden]) {\n  top: 8vh;\n  bottom: auto;\n}\n.climate .side .row .chips {\n  display: flex;\n  gap: 1vh;\n  flex-wrap: wrap;\n}\n.climate .side .row .chip {\n  min-width: 13vh;\n}\n.climate .side .horizonTools button {\n  font-size: 2.8vh;\n}\n.climate .side .horizonTools button[data-v=\"fan\"] svg {\n  display: none;\n}\n.climate .srow .sedit {\n  opacity: 1;\n}\n","media":".media .np {\n  padding: 10vh 1.4vh 13vh;\n  gap: 11vw;\n}\n.media .art {\n  width: 35vw;\n  height: 35vw;\n  margin: 0;\n  border-radius: 1.3vh;\n  overflow: visible;\n  isolation: isolate;\n}\n.media.withStrip .art {\n  width: 32vw;\n  height: 32vw;\n  margin-right: 3vw;\n}\n.media .art img {\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n}\n.media .art:before {\n  content: \"\";\n  position: absolute;\n  inset: 3% -22% 3% 28%;\n  border-radius: 50%;\n  background:\n    repeating-radial-gradient(#ffffff10 0 1px, transparent 1px 3px),\n    conic-gradient(\n      #11121b,\n      #4e515d,\n      #0d0e12,\n      #2c2e35,\n      #12131c,\n      #505463,\n      #101118\n    );\n  box-shadow: 1vh 1vh 3vh #0006;\n}\n.media .np .hdr {\n  position: absolute;\n  left: 0;\n  top: 0.4vh;\n  width: 60vw;\n}\n.media .np .hdr .ib {\n  display: none;\n}\n.media .info {\n  justify-content: center;\n  gap: 3.4vh;\n}\n.media .meta {\n  align-items: start;\n  text-align: left;\n}\n.media .src {\n  color: var(--accent);\n  font-size: 2.5vh;\n  font-weight: 650;\n  opacity: 1;\n}\n.media .ttl {\n  font-size: 7.3vh;\n  font-weight: 650;\n  letter-spacing: -0.25vh;\n  line-height: 1.08;\n}\n.media .by {\n  font-size: 4.5vh;\n  margin-top: 1.4vh;\n}\n.media .alb {\n  font-size: 3.3vh;\n}\n.media .tb.big {\n  background: var(--accent);\n  height: 13vh;\n  width: 13vh;\n}\n.media .np .vol,\n.mediaTools {\n  position: absolute;\n  bottom: 1.4vh;\n  right: 1vh;\n  width: 43%;\n  height: 8vh;\n}\n.mediaTools {\n  left: 1vh;\n  right: auto;\n  display: flex;\n  align-items: center;\n  gap: 1.3vh;\n  width: 54%;\n}\n.mediaTools > div {\n  font-size: 3vh;\n  display: flex;\n  gap: 1.2vh;\n  align-items: center;\n  background: #ffffff12;\n  border-radius: 6vh;\n  padding: 2vh 2.6vh;\n  cursor: pointer;\n}\n.mediaTools ha-icon {\n  width: 3.8vh;\n  height: 3.8vh;\n  --mdc-icon-size: 3.8vh;\n}\n.mediaTools > div:first-child {\n  background: rgba(var(--es-acc-rgb), 0.14);\n  color: var(--accent);\n}\n.media .np:after {\n  content: \"\";\n  position: absolute;\n  bottom: 11vh;\n  left: 0;\n  right: 0;\n  border-top: var(--line);\n}\n.media .idle .hdr {\n  width: 63vw;\n}\n.media .ov {\n  background: var(--es-bg);\n  z-index: 8;\n  border-radius: 3.2vh;\n}\n.media .grid {\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 3vh;\n}\n.media .tile .tt {\n  font-size: 2.95vh;\n  font-weight: 550;\n}\n.media .tile .ts {\n  font-size: 2.4vh;\n}\n.media .sh {\n  font-size: 3.7vh;\n  text-transform: none;\n  letter-spacing: 0;\n  opacity: 1;\n  font-weight: 600;\n}\n.media .tile.round .ti {\n  border-radius: 50%;\n  background: #ffffff15;\n}\n.media .tile.round img {\n  object-fit: contain;\n}\n.media .tile .more {\n  background: #09121bea;\n}\n.media .trow {\n  border-bottom: var(--line);\n}\n.mini:not(:empty) {\n  display: flex;\n  align-items: center;\n  gap: 1.4vh;\n  margin-top: 1.4vh;\n  padding: 1vh 2vh;\n  border-radius: 2vh;\n  background: rgba(var(--es-acc-rgb), 0.12);\n  font-size: 2.9vh;\n}\n.mini [data-act=\"close\"] {\n  flex: 1;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.mini b {\n  margin-right: 2vh;\n}\n.mini button {\n  border-radius: 50%;\n  width: 7vh;\n  height: 7vh;\n  color: var(--accent);\n  background: #ffffff15;\n  display: grid;\n  place-items: center;\n}\n.mini ha-icon {\n  --mdc-icon-size: 4vh;\n}\n.media .np .prog.hide {\n  display: none;\n}\n.media.withStrip .info {\n  gap: 2vh;\n}\n.media.withStrip .ttl {\n  font-size: 6.4vh;\n}\n.media .idle .hdr {\n  width: 55vw;\n}\n.media .idle {\n  padding: 0 1vh;\n  background: radial-gradient(\n    ellipse at 6% 10%,\n    rgba(var(--es-acc-rgb), 0.19),\n    transparent 65%\n  );\n}\n.media .idle .ibody {\n  padding: 0;\n  gap: 4vw;\n}\n.media .idle .hero {\n  align-items: flex-start;\n  text-align: left;\n  width: 39vw;\n  gap: 2.7vh;\n}\n.media .idle .hn {\n  font-size: 8.6vh;\n  font-weight: 600;\n  max-width: 100%;\n  letter-spacing: -0.32vh;\n}\n.media .idle .sub {\n  opacity: 0.87;\n  font-size: 3.25vh;\n  max-width: 100%;\n}\n.media .idle .kick {\n  color: var(--accent);\n  font-weight: 600;\n}\n.media .idle .acts,\n.media .idle .vol {\n  margin: 0;\n  width: 100%;\n}\n.media .idle .go:not(.alt) {\n  flex: 1;\n  padding: 0;\n  font-weight: 600;\n  background: var(--accent);\n  color: var(--ink);\n  box-shadow: none;\n}\n.media .idle .qf {\n  width: 49vw;\n  position: relative;\n  padding-bottom: 10vh;\n}\n.media .qh .sh {\n  font-size: 5vh;\n  letter-spacing: -0.15vh;\n}\n.media .qh .all {\n  position: absolute;\n  bottom: 0;\n  left: 0;\n  right: 0;\n  justify-content: center;\n  font-size: 3vh;\n  opacity: 1;\n  background: #ffffff10;\n  border-radius: 6vh;\n  height: 8vh;\n  padding: 0;\n}\n.media .qfg {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 1.8vh;\n}\n.media .qfg .tile,\n.media .grid .station {\n  display: grid;\n  grid-template-columns: 8vh 1fr;\n  grid-template-rows: 1fr 1fr;\n  column-gap: 2vh;\n  height: 14vh;\n  box-sizing: border-box;\n  align-items: center;\n  border: 1px solid #ffffff0d;\n  padding: 1.5vh 2vh;\n  border-radius: 2.4vh;\n  background: linear-gradient(\n    125deg,\n    color-mix(in srgb, var(--tone, #ffb16c) 28%, transparent),\n    #ffffff08\n  );\n}\n.media .tile:nth-child(6n + 2) {\n  --tone: #b297fc;\n}\n.media .tile:nth-child(6n + 3) {\n  --tone: #ff786d;\n}\n.media .tile:nth-child(6n + 4) {\n  --tone: #61d4ff;\n}\n.media .tile:nth-child(6n + 5) {\n  --tone: #89e3b3;\n}\n.media .tile:nth-child(6n) {\n  --tone: #ef80ae;\n}\n.media :is(.qfg .tile, .grid .station) .ti {\n  grid-row: 1/3;\n  width: 8vh;\n  height: 8vh;\n  padding: 0;\n  box-shadow: none;\n  border-radius: 1.8vh;\n  background: var(--tone, #ffb16c);\n  color: #12263c;\n}\n.media :is(.qfg .tile, .grid .station) .ti ha-icon {\n  opacity: 1;\n}\n.media .qf .ti:before,\n.media .qf .ti:after {\n  display: none;\n}\n.media :is(.qfg .tile, .grid .station) :is(.tt, .ts) {\n  display: block;\n  text-align: left;\n  margin: 0;\n  align-self: end;\n  font-size: 3.25vh;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\n.media :is(.qfg .tile, .grid .station) .ts {\n  align-self: start;\n  font-size: 2.5vh;\n  opacity: 0.8;\n}\n.media .grid:has(.station) {\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.8vh;\n}\n.media .vtrack,\n.media .slist .vtrack {\n  border: 0;\n  background: transparent;\n  overflow: visible;\n  margin: 0 12vh 0 2vh;\n  height: 7vh;\n}\n.media .vtrack:before,\n.media .vtrack .vfill {\n  content: \"\";\n  position: absolute;\n  inset: calc(50% - 0.48vh) 0 auto;\n  height: 0.96vh;\n  border-radius: 2vh;\n  background: #ffffff35;\n}\n.media .vtrack .vfill {\n  background: var(--accent);\n}\n.media .vtrack .vv {\n  right: -11vh;\n  font-size: 3vh;\n}\n.media .vtrack .vlab {\n  top: -1vh;\n  bottom: auto;\n}\n.media .np.liveRadio .tp .dis {\n  display: none;\n}\n.media .ov {\n  border: 0;\n  border-radius: 0;\n  background:\n    linear-gradient(140deg, rgba(var(--es-acc-rgb), 0.13), transparent 60%),\n    var(--es-bg);\n}\n.media .browse .tab {\n  background: none;\n  border: none;\n  border-radius: 0;\n  font-size: 3.6vh;\n  padding: 0 2vh;\n}\n.media .browse .tab.sel {\n  background: none;\n  color: var(--accent);\n  box-shadow: inset 0 -0.5vh var(--accent);\n}\n.media .mini {\n  border-top: var(--line);\n  background: none;\n  border-radius: 0;\n}\n.media .mini .toQueue {\n  width: auto;\n  padding: 0 3vh;\n  border-radius: 5vh;\n  color: white;\n}\n.media.withStrip .idle .qfg .tile {\n  height: 12.7vh;\n}\n.media .idle {\n  background: none;\n}\n.media .main.isidle:before {\n  position: absolute;\n  content: \"\";\n  inset: -15vh -10vw;\n  background: radial-gradient(\n    ellipse at 4% 18%,\n    rgba(var(--es-acc-rgb), 0.19),\n    transparent 60%\n  );\n  pointer-events: none;\n}\n.media:has(.ov:not(.hidden)) .btns {\n  visibility: hidden;\n}\n.media .ovh > .ib[data-act=\"close\"] {\n  order: -1;\n  margin: 0 2vh 0 0;\n}\n.media .ovh h2 {\n  font-weight: 600;\n  font-size: 4.6vh;\n}\n.media .ovh .tab ha-icon {\n  display: none;\n}\n.media .np.noart .art img {\n  display: none;\n}\n.media .np.noart .art:after {\n  content: attr(data-initial);\n  position: absolute;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n  background:\n    radial-gradient(circle at 48% 130%, var(--es-base) 48%, transparent 48.3%),\n    radial-gradient(circle at 70% 36%, var(--accent) 24%, transparent 24.3%),\n    linear-gradient(145deg, #182238, rgba(var(--es-acc-rgb), 0.45)),\n    var(--es-base);\n  font-size: 27vh;\n  font-weight: 650;\n  color: #fff9;\n}\n","settings":".panel {\n  height: 100vh;\n  width: 100vw;\n  border-radius: 0;\n  border: none;\n  background: var(--es-bg);\n  flex-direction: row-reverse;\n}\n.rail {\n  background: #0611203d;\n  padding: 3.5vh 2vh;\n  border-left: 1px solid #ffffff19;\n}\n.rail h1 {\n  font-weight: 600;\n  margin-bottom: 2.5vh;\n}\n.tab {\n  border-radius: 5vh;\n  height: 7.5vh;\n  font-size: 3.25vh;\n}\n.tab.sel,\n.chip.sel {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n  font-weight: 600;\n}\n.hd h2 {\n  font-size: 5.2vh;\n  letter-spacing: -0.16vh;\n  font-weight: 550;\n}\n.side {\n  min-width: 0;\n}\n.body,\n.hd {\n  padding-left: 4vh;\n  padding-right: 4vh;\n}\n.row {\n  background: none;\n  border-bottom: 1px solid #ffffff1c;\n  border-radius: 0;\n  padding: 0 1vh;\n}\n.row .t {\n  font-size: 3.25vh;\n}\n.row .t small,\n.note {\n  font-size: 2.55vh;\n  opacity: 0.78;\n}\n.sec {\n  font-size: 2.5vh;\n  opacity: 1;\n  color: var(--es-acc);\n  font-weight: 550;\n}\n.sw.on:after {\n  background: var(--es-on-acc);\n}\n.themes {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\n.th {\n  height: 24vh;\n  background: var(--es-base);\n}\n.th.sel {\n  border-color: var(--es-acc);\n}\n.th .pill,\n.th .bar {\n  display: none;\n}\n.th .pv {\n  bottom: 10vh;\n}\n.th .pv svg {\n  width: 100%;\n  height: 100%;\n}\n.th .nm {\n  font-weight: 600;\n  font-size: 3.3vh;\n}\n.th .nm small {\n  font-weight: 400;\n  font-size: 2.25vh;\n}\n.th .ck {\n  bottom: 5vh;\n  color: var(--es-acc);\n}\n.timerNames {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.2vh;\n  margin: 1.5vh 0;\n}\n.timerNames input {\n  min-width: 0;\n  background: #ffffff0d;\n  color: white;\n  border: 1px solid #ffffff28;\n  padding: 1.6vh;\n  font: inherit;\n  font-size: 3vh;\n  border-radius: 1.4vh;\n}\n.panel {\n  background:\n    radial-gradient(\n      ellipse at 84% 5%,\n      rgba(var(--es-acc-rgb), 0.13),\n      transparent 56%\n    ),\n    var(--es-bg);\n}\n.panel .rail {\n  display: none;\n}\n.panel.quick .rail {\n  display: flex;\n  flex-basis: 49%;\n  margin: 16vh 2vw 4vh 0;\n  padding: 0 2.6vw 0 4vw;\n  background: none;\n  border-right: none;\n}\n.rail h1,\n.quick .back {\n  display: none;\n}\n.quick .hd {\n  position: absolute;\n  top: 0;\n  left: 0;\n  right: 0;\n  padding: 3vh 3.6vw;\n}\n.quick .body {\n  margin-top: 16vh;\n  padding: 0 3.6vw;\n}\n.quick .tab {\n  color: white;\n  border-bottom: 1px solid #ffffff24;\n  border-radius: 0;\n  height: 8.6vh;\n  font-size: 3.6vh;\n  padding: 0;\n}\n.quick .tab + .tab {\n  margin: 0;\n}\n.quick .tab:after {\n  content: \"›\";\n  margin-left: auto;\n  opacity: 0.65;\n}\n.quick .tab:last-child {\n  border: none;\n}\n.quick .tab ha-icon {\n  color: var(--es-acc);\n  margin-right: 2.5vh;\n}\n.quick .tab:nth-child(3n + 1) ha-icon {\n  color: #83dacc;\n}\n.quick .tab:nth-child(3n) ha-icon {\n  color: #b7abed;\n}\n.deviceName {\n  font-size: 2.6vh;\n  text-transform: uppercase;\n  color: var(--es-acc);\n  letter-spacing: 0.1em;\n  font-weight: 600;\n}\n.quick h3 {\n  font-size: 6vh;\n  letter-spacing: -0.2vh;\n  margin: 1vh 0 3vh;\n}\n.shortcuts {\n  display: flex;\n  gap: 1vh;\n  margin-bottom: 2vh;\n}\n.shortcuts .tl {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: start;\n  text-align: center;\n  border: none;\n  background: none;\n  padding: 0;\n  gap: 0.6vh;\n  min-width: 0;\n}\n.shortcuts .tl ha-icon {\n  padding: 2.5vh;\n  border-radius: 50%;\n  background: #ffffff19;\n  margin: 0;\n  width: 4.8vh;\n  height: 4.8vh;\n  --mdc-icon-size: 4.8vh;\n}\n.shortcuts .tl.on ha-icon {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n}\n.shortcuts .tl .n {\n  font-size: 3.1vh;\n  white-space: normal;\n}\n.shortcuts .tl .s {\n  font-size: 2.45vh;\n  white-space: normal;\n}\n.quick .sl {\n  flex-wrap: wrap;\n  margin: 2vh 0;\n}\n.quick .sl .lb {\n  width: auto;\n  font-size: 3.4vh;\n}\n.quick .track {\n  flex: 0 0 100%;\n  margin-top: 1vh;\n  overflow: visible;\n  height: 4vh;\n}\n.quick .track .fill {\n  border-radius: 4vh;\n}\n.quick .track .v {\n  top: -5vh;\n  bottom: auto;\n  right: 0;\n  font-size: 3.4vh;\n  color: var(--es-acc);\n}\n.quick [data-a=\"clean\"] {\n  margin-top: 4vh;\n  border: none;\n  border-top: 1px solid #ffffff27;\n  background: none;\n  border-radius: 0;\n}\n.quick [data-a=\"clean\"] .n {\n  font-size: 3.4vh;\n}\n.back {\n  cursor: pointer;\n  display: grid;\n  place-items: center;\n  background: #ffffff16;\n  width: 8vh;\n  height: 8vh;\n  border-radius: 50%;\n  margin-right: 2vh;\n}\n.panel:not(.quick) .body {\n  padding: 0 4vw 4vh;\n}\n.panel:not(.quick) .hd {\n  padding: 3vh 4vw;\n}\n.panel:not(.quick) .themes {\n  gap: 2vh;\n}\n.panel:not(.quick) .th {\n  height: 29vh;\n}\n.panel:not(.quick) .th .pv {\n  bottom: 11vh;\n}\n.quick .sl .lb {\n  flex-basis: auto;\n}\n.quick .sl {\n  margin-top: 3.6vh;\n}\n.quick .shortcuts {\n  margin-bottom: 3vh;\n}\n.quick .body .tl[data-a=\"clean\"] {\n  display: flex;\n  flex-direction: row;\n  gap: 2vh;\n  align-items: center;\n}\n.hd .btns {\n  display: flex;\n  align-items: center;\n  gap: 0.45vh;\n  background: #071222bb;\n  border-radius: 6vh;\n  padding: 0.45vh;\n  border: 1px solid #ffffff24;\n}\n.hd .btn {\n  display: grid;\n  place-items: center;\n  position: relative;\n  width: 10.5vh;\n  height: 10vh;\n  border-radius: 5vh;\n  cursor: pointer;\n}\n.hd .btn.active {\n  background: rgba(var(--es-acc-rgb), 0.16);\n  color: var(--es-acc);\n}\n.hd .btn svg,\n.hd .btn ha-icon {\n  width: 5.45vh;\n  height: 5.45vh;\n  --mdc-icon-size: 5.45vh;\n}\n.hd .done {\n  margin-right: 2vh;\n  font-size: 3vh;\n}\n.quick .hd {\n  padding: 1.7vh 2.2vw 1.7vh 3.6vw;\n}\n.panel:not(.quick) .hd {\n  padding: 1.7vh 2.2vw 2vh 4vw;\n}\n.quick .body .tl[data-a=\"clean\"] {\n  justify-content: flex-start;\n  text-align: left;\n}\n.quick .tab svg {\n  width: 3.9vh;\n  height: 3.9vh;\n  margin-right: 2.6vh;\n  color: var(--es-acc);\n}\n.quick .tab:nth-child(3n + 1) svg {\n  color: #83dacc;\n}\n.quick .tab:nth-child(3n) svg {\n  color: #b7abed;\n}\n","alerts":":host(:not(.finished)) {\n  top: auto;\n  bottom: 1vh;\n  left: 2.8vw;\n  right: 2.8vw;\n}\n:host(:not(.finished)) .box {\n  max-width: none;\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n  padding: 0 2vh;\n  box-shadow: none;\n  border-radius: 2vh;\n  background: #051123d9;\n  font-size: 3vh;\n}\n.box .t {\n  flex: 1;\n  gap: 1.6vh;\n  min-width: 0;\n  position: relative;\n  border: none !important;\n  height: 6.4vh;\n  padding: 0.5vh 0;\n  color: var(--es-acc);\n}\n.box .t:nth-child(2) {\n  color: #79e1d4;\n}\n.box .t:nth-child(3) {\n  color: #bba2ff;\n}\n.box .nm {\n  font-size: 3vh;\n  font-weight: 550;\n  opacity: 1;\n  flex: 1;\n}\n.box .tm {\n  font-size: 4.6vh;\n  color: white;\n  letter-spacing: -0.15vh;\n  font-weight: 550;\n}\n.box i {\n  position: absolute;\n  bottom: 0;\n  height: 0.5vh;\n  background: currentColor;\n  border-radius: 1vh;\n}\n:host(.finished) {\n  position: fixed;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  background: #020817b5;\n  backdrop-filter: blur(8px);\n  z-index: 900;\n}\n:host(.finished) .box {\n  width: 74vw;\n  max-width: none;\n  padding: 4vh;\n  border: 2px solid var(--es-acc);\n  font-size: 4vh;\n  cursor: default;\n}\n.finishTitle {\n  font-size: 4.4vh;\n  color: var(--es-acc);\n  margin-bottom: 3vh;\n}\n.doneList {\n  overflow: auto;\n  max-height: 53vh;\n}\n.doneList,\n.doneList * {\n  touch-action: pan-y !important;\n}\n.finishedRow {\n  display: flex;\n  gap: 2vh;\n  align-items: center;\n  border-top: 1px solid #ffffff26;\n  padding: 3vh 0;\n}\n.finishedRow strong {\n  flex: 1;\n  font-size: 6.4vh;\n  overflow-wrap: anywhere;\n}\n.box button {\n  font: inherit;\n  padding: 2vh 4vh;\n  border-radius: 6vh;\n  border: 0;\n  background: #ffffff18;\n  color: white;\n}\n.box button:last-child {\n  color: var(--es-on-acc);\n  background: var(--es-acc);\n}\n.box > button {\n  width: 100%;\n}\n.snooze {\n  display: flex;\n  align-items: center;\n  gap: 2vh;\n  height: 7.4vh;\n}\n.snooze button {\n  font-size: 2.8vh;\n  padding: 1vh 2.5vh;\n}\n:host(.custom.top-right:not(.finished)),\n:host(.custom.top-left:not(.finished)) {\n  top: 12vh;\n  bottom: auto;\n}\n:host(.custom:not(.finished)) .box {\n  width: fit-content;\n  min-width: 36vw;\n  max-width: 100%;\n}\n:host(.custom.top-right) .box,\n:host(.custom.bottom-right) .box {\n  margin-left: auto;\n}\n.wrap .panel {\n  flex-direction: row;\n  border: 2px solid var(--c);\n  background: radial-gradient(ellipse at top right, var(--c22), transparent 64%), var(--es-base, #101d2e);\n  max-height: 87vh;\n}\n.beacon {\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  min-width: 0;\n  padding: 2vh;\n}\n.beacon .bar {\n  display: none;\n}\n.beacon .ic {\n  border-radius: 50%;\n  width: 10vh;\n  height: 10vh;\n  background: var(--c14);\n  box-shadow: 0 0 0 1.1vh var(--c14);\n}\n.beacon .hd {\n  gap: 3vh;\n}\n.beacon .title {\n  font-size: 5.3vh;\n  letter-spacing: -0.1vh;\n  font-weight: 600;\n}\n.beacon .kick {\n  font-size: 2.7vh;\n}\n.beacon .body {\n  font-size: 3.45vh;\n  overflow-wrap: anywhere;\n}\n.wrap nav {\n  width: 26vw;\n  flex: none;\n  overflow: auto;\n  max-height: 80vh;\n  padding: 2.4vh;\n  background: #02081355;\n  border-right: 1px solid #ffffff26;\n}\n.wrap nav,\n.wrap nav * {\n  touch-action: pan-y !important;\n}\n.wrap nav button {\n  display: block;\n  text-align: left;\n  border: 1px solid transparent;\n  border-radius: 2vh;\n  background: none;\n  color: white;\n  font: 500 3.1vh/1.28 inherit;\n  font-family: inherit;\n  font-size: 3.1vh;\n  padding: 2vh;\n  width: 100%;\n  cursor: pointer;\n}\n.wrap nav button.picked {\n  border-color: var(--tone);\n  background: #ffffff0d;\n}\n.wrap nav small {\n  display: block;\n  color: var(--tone);\n  text-transform: uppercase;\n  letter-spacing: 0.1em;\n  font-size: 2.3vh;\n  margin-bottom: 1vh;\n}\n"};
+  var VERSION = "1.2.0";
+  const css = {"base":":host {\n  --accent: var(--es-acc, #ffda97);\n  --ink: var(--es-on-acc, #111d2c);\n  --glass: rgba(5, 14, 29, 0.68);\n  --line: 1px solid #ffffff24;\n  color: #fffaf5;\n  font-family: var(--es-font, Roboto, \"Helvetica Neue\", Arial, sans-serif);\n}\n.root {\n  background: var(--es-bg, #101d2e);\n  letter-spacing: -0.035vh;\n}\n.root .content {\n  padding: 3vh 2.8vw 2.5vh;\n}\n.focusSky {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.root .btns,\n.root .seg {\n  display: flex;\n  gap: 0.45vh;\n  background: var(--glass);\n  border: var(--line);\n  border-radius: 6vh;\n  padding: 0.6vh;\n  box-sizing: border-box;\n  height: 8.4vh;\n  align-items: center;\n}\n.root .btns {\n  position: absolute;\n  right: 2.8vw;\n  top: 3vh;\n  z-index: 3;\n  margin: 0;\n  max-width: 32vw;\n}\n.root .btns .btn,\n.root .seg .sg {\n  min-width: 0;\n  height: 7vh;\n  border-radius: 5vh;\n  padding: 0 1.7vh;\n  flex: auto;\n  white-space: nowrap;\n  background: transparent;\n  color: #fff;\n  font-size: 2.9vh;\n}\n.root .btns .btn ha-icon {\n  width: 4.2vh;\n  height: 4.2vh;\n  --mdc-icon-size: 4.2vh;\n  color: inherit;\n}\n.root .btns .bdg {\n  display: none;\n}\n.root .btns .active {\n  background: rgba(var(--es-acc-rgb), 0.18);\n  color: var(--accent);\n}\n.root .seg .sg.sel,\n.root .focusPrimary {\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n}\n.root .top {\n  justify-content: flex-start;\n}\n.root button {\n  font: inherit;\n  border: 0;\n  cursor: pointer;\n}\n.root [role=\"button\"]:active,\n.root button:active {\n  filter: brightness(1.25);\n}\n@media (prefers-reduced-motion: no-preference) {\n  .moving .breeze {\n    animation: drifting 38s ease-in-out infinite alternate;\n  }\n  .moving .showers {\n    animation: falling 1.65s linear infinite;\n  }\n  .moving .flakes {\n    animation: falling 14s linear infinite;\n  }\n  @keyframes drifting {\n    to {\n      transform: translateX(58px);\n    }\n  }\n  @keyframes falling {\n    to {\n      transform: translateY(420px);\n    }\n  }\n}\n.root.withStrip .content {\n  padding-bottom: 10vh;\n}\n.root.stripTop .content {\n  padding-bottom: 2vh;\n}\n.root.stripTop .top {\n  margin-bottom: 10vh;\n}\n.root.weather.stripTop .top {\n  height: 46vh;\n  grid-template-rows: 8vh 29vh 8vh;\n}\n.root.weather.stripTop .hero {\n  margin-top: 8vh;\n}\n.root.media.stripTop .main {\n  margin-top: 9vh;\n}\n.root.media.stripTop .np .hdr {\n  top: -9vh;\n}\n.root.media.stripTop .idle .hdr {\n  transform: translateY(-9vh);\n}\n.root .seg .sg {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn,\n.root .btns .btn ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn.active {\n  color: var(--accent);\n}\n/* When the strip is disabled, keep the configured navigation countdown. */\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) {\n  padding: 0 1vh;\n  flex-direction: column;\n}\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) ha-icon {\n  --mdc-icon-size: 3vh;\n  height: 3vh;\n}\n.root:not(.withStrip) .btns .bdg:not(:empty) {\n  display: block;\n  margin: 0;\n  font-size: 2.5vh;\n  line-height: 1;\n}\n/* Keep the five frequent targets at least 80px square on the Show 8. */\n.root .btns {\n  top: 1.7vh;\n  right: 2.2vw;\n  max-width: 36vw;\n  height: 11.3vh;\n  gap: 0.45vh;\n  padding: 0.45vh;\n  border-radius: 6vh;\n}\n.root .btns .btn {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 10.5vh;\n  height: 10vh;\n  padding: 0;\n  box-sizing: border-box;\n  touch-action: manipulation;\n}\n.root .btns .btn svg,\n.root .btns .btn ha-icon {\n  width: 5.45vh;\n  height: 5.45vh;\n  --mdc-icon-size: 5.45vh;\n  pointer-events: none;\n}\n.root .btns .esrun {\n  top: 1vh !important;\n  left: 73% !important;\n  width: 1.7vh !important;\n  height: 1.7vh !important;\n}\n","weather":".weather .top {\n  height: 38vh;\n  flex: none;\n  border: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: auto 1fr auto;\n  grid-template-rows: 8.4vh 21.5vh 8vh;\n  margin: 0;\n}\n.weather .now {\n  flex-direction: row;\n  gap: 2vh;\n  align-items: center;\n  grid-column: 1/4;\n  justify-content: center;\n  padding-right: 11vw;\n  font-size: 3.35vh;\n}\n.now time {\n  font-variant-numeric: tabular-nums;\n}\n.weather .seg {\n  position: absolute;\n  top: 3vh;\n  left: 2.8vw;\n}\n.root.weather button.temp {\n  background: none;\n  border: 0;\n  padding: 0;\n  color: inherit;\n  font-family: inherit;\n  cursor: pointer;\n  font-size: 21.5vh;\n  letter-spacing: -1.3vh;\n  font-weight: 400;\n  line-height: 1;\n}\n.weather .hero {\n  grid-column: 1/4;\n  display: flex;\n  align-items: center;\n  gap: 4vh;\n}\n.hero strong {\n  display: block;\n  font-size: 6.3vh;\n  line-height: 1.12;\n  letter-spacing: -0.22vh;\n}\n.hero small {\n  display: block;\n  color: var(--accent);\n  font-size: 4.35vh;\n  margin-top: 1vh;\n}\n.weather .facts {\n  display: flex;\n  justify-content: space-between;\n  grid-column: 1/4;\n  align-items: center;\n}\n.weather .item {\n  font-size: clamp(2.9vh, 2.52vw, 4.1vh);\n  font-weight: 550;\n  gap: 0.7vh;\n}\n.weather .item svg {\n  width: 5.4vh;\n  height: 5.4vh;\n}\n.weather .fc {\n  margin: 1vh -0.9vw 0;\n  border: var(--line);\n  border-radius: 3.7vh;\n  background:\n    linear-gradient(120deg, #ffffff09, #0001), rgba(var(--es-shade-rgb), 0.65);\n  overflow: hidden;\n}\n.weather .scroller {\n  inset: 1.6vh 0.7vw 1.4vh;\n}\n.weather .empty {\n  font-size: 4vh;\n  text-align: center;\n  margin-top: 16vh;\n}\n.weather echo-timer-overlay {\n  --focus-offset: 12vh;\n}\n.weather .seg .sg {\n  font-size: 3.2vh;\n  padding: 0 2.1vh;\n}\n\n.weather .now,\n.root.weather button.temp:disabled {\n  cursor: default;\n  opacity: 1;\n}\n.weather .now time {\n  font-size: 5.1vh;\n  font-weight: 550;\n  letter-spacing: -0.15vh;\n}\n.weather .now span {\n  font-size: 3.2vh;\n  opacity: 0.83;\n  border-left: 1px solid #ffffff59;\n  padding-left: 2vh;\n  white-space: nowrap;\n}\n.weather .pop .panel {\n  background: var(--es-bg);\n  border: 1px solid #ffffff40;\n  border-radius: 4vh;\n  padding: 3vh 4vh;\n}\n.weather .pop h2 {\n  font-size: 4.5vh;\n  font-weight: 550;\n}\n.weather .pop .row {\n  min-height: 11vh;\n}\n.weather .pop .sel {\n  color: var(--es-acc);\n  background: rgba(var(--es-acc-rgb), 0.12);\n}\n","clock":".timepage .focusSky {\n  height: 119%;\n  opacity: 0.54;\n}\n.timepage.resting .focusSky,\n.timepage[data-tab=\"alarms\"] .focusSky {\n  opacity: 1;\n}\n.timepage[data-tab=\"stopwatch\"] .focusSky {\n  display: none;\n}\n.timepage .top {\n  width: 64vw;\n}\n.timepage .seg {\n  background: none;\n  border: 0;\n  padding: 0;\n  gap: 1vh;\n}\n.timepage .seg .sg {\n  background: #09152680;\n  padding: 0 1.8vh;\n  font-size: 3vh;\n  height: 7.8vh;\n}\n.timepage .sg .bdg {\n  top: 0.35vh;\n  right: 1vh;\n}\n.timepage .tbl {\n  left: auto;\n  right: 9vh;\n}\n.timepage .focusTimers {\n  flex-direction: column;\n  gap: 0;\n}\n.focusTimers button {\n  background: none;\n  color: inherit;\n}\n.running,\n.idleClock {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  gap: 4%;\n}\n.timerFace {\n  width: 43%;\n  position: relative;\n  display: grid;\n  place-items: center;\n  max-height: 100%;\n  aspect-ratio: 1;\n}\n.timerFace svg {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  color: #ffffff70;\n}\n.wallTime {\n  font-size: 10vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.wallTime small {\n  font-size: 3.4vh;\n  display: block;\n  text-align: center;\n  color: var(--accent);\n  letter-spacing: 0.12em;\n}\n.liveList,\n.historyList {\n  overflow: auto;\n  min-height: 0;\n  max-height: 100%;\n  flex: 1;\n  scrollbar-width: none;\n}\n.liveList,\n.liveList *,\n.historyList,\n.historyList * {\n  touch-action: pan-y !important;\n}\n.tcol {\n  padding: 1.25vh 0.8vh 1.65vh;\n}\n.rowTop,\n.rowControls,\n.fastRow,\n.quick,\n.alarmJump,\n.nextSummary,\n.shortcuts > div,\n.entryTitle,\n.nudges,\n.lengths,\n.units {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.rowTop {\n  font-size: 4.1vh;\n  font-weight: 600;\n  gap: 1vh;\n}\n.rowTop .nm {\n  color: var(--tone);\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.rowTop .nm:before {\n  content: \"• \";\n  font-size: 0.85em;\n}\n.rowTop .sub,\n.main.many .rowTop .sub {\n  font-size: 2.75vh;\n  margin: 0;\n  font-weight: 400;\n  opacity: 0.9;\n}\n.rowControls {\n  margin: 1.1vh 0 1.6vh;\n}\n.rowControls .ring {\n  width: auto;\n  height: auto;\n}\n.rowControls .clock,\n.main.many .rowControls .clock {\n  font-size: 8.3vh;\n  font-weight: 550;\n  letter-spacing: -0.4vh;\n}\n.rowControls .clock.long,\n.main.many .rowControls .clock.long {\n  font-size: 5.8vh;\n}\n.timepage .rowControls .ctl {\n  flex-direction: row-reverse;\n  gap: 1vh;\n}\n.timepage .rowControls .rb {\n  height: 7.5vh;\n  width: 7.5vh;\n  border-radius: 6vh;\n  background: #ffffff0d;\n}\n.rowControls .rb ha-icon {\n  width: 3.6vh;\n  height: 3.6vh;\n  --mdc-icon-size: 3.6vh;\n}\n.rowControls .ctl .minute {\n  width: 13vh;\n  font-size: 2.8vh;\n}\n.rowControls .ctl .pause,\n.rowControls .ctl .play {\n  color: var(--ink);\n  background: var(--tone);\n}\n.progress {\n  background: #ffffff21;\n  border-radius: 1vh;\n  overflow: hidden;\n}\n.progress div {\n  height: 0.85vh;\n  background: var(--tone);\n  border-radius: inherit;\n}\n.fastRow {\n  height: 11.5vh;\n  flex: none;\n  border-top: var(--line);\n  border-bottom: var(--line);\n  gap: 1vh;\n}\n.quick,\n.lengths {\n  overflow: auto;\n  scrollbar-width: none;\n  flex: 1;\n}\n.quick,\n.quick *,\n.lengths,\n.lengths * {\n  touch-action: pan-x !important;\n}\n.quick button,\n.lengths button {\n  flex: 1;\n  min-width: 14vh;\n  white-space: nowrap;\n  font-size: 3vh;\n  height: 7vh;\n  border-right: var(--line);\n}\n.fastRow .plus {\n  position: static;\n  width: 26vh;\n  height: 7.8vh;\n  border-radius: 6vh;\n  font-size: 3.4vh;\n  box-shadow: none;\n}\n.focusTimers .alarmJump {\n  height: 8.2vh;\n  font-size: 2.9vh;\n  gap: 2vh;\n}\n.alarmJump b,\n.shortcuts strong,\n.historyList h2,\n.ends {\n  color: var(--accent);\n}\n.nextSummary {\n  gap: 1.5vh;\n}\n.idleClock {\n  flex-direction: column;\n  justify-content: center;\n  align-items: start;\n  font-size: 4vh;\n  margin-left: 2vh;\n}\n.idleClock .wallTime {\n  font-size: 18.5vh;\n  letter-spacing: -1vh;\n  line-height: 1;\n}\n.idleClock small {\n  display: inline;\n  font-size: 6vh;\n  letter-spacing: 0;\n  margin-left: 1.5vh;\n}\n.shortcuts {\n  padding: 1vh 2vh 3vh;\n}\n.shortcuts strong,\n.historyList h2 {\n  font-size: 2.7vh;\n  letter-spacing: 0.12em;\n  text-transform: uppercase;\n}\n.shortcuts > div,\n.historyList > div {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  margin-top: 2vh;\n  gap: 2vh;\n}\n.shortcuts button,\n.historyList button {\n  min-width: 0;\n  position: relative;\n  text-align: left;\n  font-size: 3.7vh;\n  border-right: var(--line);\n  padding-right: 11vh;\n}\n.shortcuts span,\n.historyList span {\n  display: block;\n  text-overflow: ellipsis;\n  overflow: hidden;\n  white-space: nowrap;\n}\n.shortcuts b,\n.historyList b {\n  display: block;\n  font-size: 6vh;\n  letter-spacing: -0.25vh;\n}\n.shortcuts i,\n.historyList i {\n  position: absolute;\n  right: 4vh;\n  top: 3vh;\n  background: #ffffff12;\n  color: var(--accent);\n  border-radius: 50%;\n  font-style: normal;\n  padding: 1.3vh;\n  font-size: 3vh;\n}\n.historyList {\n  background: var(--glass);\n  border-radius: 4vh;\n  padding: 3vh;\n  font-size: 3.6vh;\n}\n.timepage .focusTimers .tile.add {\n  display: grid;\n  grid-template-columns: 54% 42%;\n  background: none;\n  box-shadow: none;\n  border: 0;\n  padding: 1vh;\n  align-items: stretch;\n}\n.entry,\n.pad {\n  min-width: 0;\n  min-height: 0;\n}\n.entry {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 1vh;\n}\n.entryTitle {\n  font-size: 4.3vh;\n  font-weight: bold;\n}\n.entryTitle button {\n  width: 7vh;\n  height: 7vh;\n  border-radius: 50%;\n  background: #ffffff1a;\n}\n.digits {\n  text-align: center;\n  font-size: 11vh;\n  font-weight: 600;\n  letter-spacing: -0.4vh;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.units,\n.ends {\n  justify-content: space-around;\n  text-align: center;\n  font-size: 3vh;\n}\n.nudges button,\n.names button,\n.entry .tname,\n.pad button {\n  background: #ffffff12;\n  border-radius: 2vh;\n  font-size: 3vh;\n  color: white;\n  height: 7.2vh;\n}\n.nudges button {\n  width: 24%;\n}\n.entry .tname {\n  box-sizing: border-box;\n  width: 100%;\n  margin: 0;\n  border: var(--line);\n}\n.lengths {\n  flex: none;\n  height: 6vh;\n}\n.lengths button {\n  height: 6vh;\n  min-width: 12vh;\n  font-size: 2.5vh;\n}\n.entry .chip.sel {\n  background: rgba(var(--es-acc-rgb), 0.19);\n  color: var(--accent);\n  border-color: var(--accent);\n}\n.names,\n.pad {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.3vh;\n}\n.names button {\n  overflow: hidden;\n  display: block;\n  text-overflow: ellipsis;\n}\n.pad {\n  background: var(--glass);\n  padding: 3vh;\n  border: var(--line);\n  border-radius: 4vh;\n  grid-template-rows: repeat(5, 1fr);\n}\n.pad button {\n  font-size: 5.5vh;\n  height: auto;\n  font-weight: 550;\n}\n.pad button:nth-child(10),\n.pad button:nth-child(12) {\n  font-size: 3.4vh;\n  color: var(--accent);\n}\n.pad .go {\n  grid-column: 1/4;\n  width: auto;\n  font-size: 4vh;\n  margin: 0;\n}\n.pad .go:disabled {\n  opacity: 0.45;\n}\n.timepage .p-sw {\n  display: none;\n  position: relative;\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  display: grid;\n  grid-template-columns: 51% 46%;\n  grid-template-rows: 39% 61%;\n  gap: 0 3%;\n}\n.timepage .swl {\n  align-items: start;\n  gap: 3vh;\n}\n.timepage .swd {\n  font-size: 13.6vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.timepage .swd.long {\n  font-size: 10.7vh;\n}\n.timepage .swb {\n  flex-direction: row-reverse;\n  width: 100%;\n  justify-content: end;\n  gap: 2vh;\n}\n.swb .circ {\n  height: 9vh;\n  width: 28vh;\n  border-radius: 6vh;\n  font-size: 3.9vh;\n}\n.swb .circ.green {\n  background: var(--accent);\n  color: var(--ink);\n}\n.timepage .swr {\n  grid-row: 2;\n  background: none;\n  border: none;\n  border-top: var(--line);\n  border-radius: 0;\n}\n.dialWatch {\n  grid-area: 1/2/3/3;\n  align-self: center;\n  width: 100%;\n  color: #132c43;\n  fill: currentColor;\n  text-anchor: middle;\n  font: bold 12px Arial;\n  filter: drop-shadow(0 1vh 2vh #0006);\n}\n.timepage .anext {\n  height: 21vh;\n  gap: 6vh;\n  color: white;\n  font-size: 5.4vh;\n}\n.anext strong {\n  font-size: 15vh;\n  letter-spacing: -0.8vh;\n}\n.anext strong span {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n}\n.anext small,\n.anext div span {\n  display: block;\n  font-size: 3.3vh;\n}\n.anext small {\n  text-transform: uppercase;\n  letter-spacing: 0.12em;\n  color: var(--accent);\n}\n.timepage .alist {\n  grid-template-columns: 1fr;\n  gap: 0;\n  background: rgba(var(--es-shade-rgb), 0.8);\n  border-radius: 2.5vh;\n}\n.timepage .aw,\n.timepage .aw .arow {\n  border-radius: 0;\n  border: 0;\n  border-bottom: var(--line);\n}\n.timepage .aw .arow {\n  background: var(--es-base);\n  padding: 2.1vh 2.6vh;\n}\n.arow .ab {\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n}\n.timepage .alist .arow .tm {\n  font-size: 6.5vh;\n  min-width: 29vh;\n  font-weight: 500;\n}\n.timepage .alist .arow .lb {\n  font-size: 3.7vh;\n}\n.timepage .arow .sw.on {\n  background: var(--accent);\n}\n.timepage .avol {\n  order: 4;\n  margin: 2vh 0;\n}\n.timepage .afoot {\n  order: 5;\n}\n.anext strong {\n  white-space: nowrap;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.anext strong span {\n  display: inline !important;\n}\n.timepage .alarmJump {\n  justify-content: space-between;\n}\n.timepage .main:has(.add) + .others {\n  display: none;\n}\n.timepage .main:has(.add) .entry {\n  overflow: auto;\n}\n.timepage .main:has(.add) .entry > * {\n  flex-shrink: 0;\n}\n.timepage .main:has(.add) .entry .lengths {\n  display: flex;\n}\n.anext strong small {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n  margin-left: 1vh;\n}\n.timepage[data-tab=\"timers\"]:not(.resting) .focusSky {\n  opacity: 0.33;\n}\n.timepage .entry .tname {\n  font: inherit;\n  font-size: 3.1vh;\n}\n.timepage .liveList .ring {\n  display: flex;\n  align-items: center;\n}\n.timepage .main:has(.add) {\n  min-height: 0;\n}\n.timepage .rowControls .rb ha-icon {\n  align-items: center;\n  justify-content: center;\n  display: flex;\n}\n.timepage .top {\n  width: 57vw;\n}\n.timepage .seg .sg {\n  padding: 0 1.55vh;\n}\n.timepage .alarmTools {\n  display: flex;\n  order: 4;\n  gap: 5vh;\n  align-items: center;\n  margin: 2vh 0;\n}\n.timepage .alarmTools .avol {\n  order: 0;\n  flex: 1;\n  margin: 0;\n}\n.timepage .add-alarm {\n  margin-left: auto;\n  height: 9vh;\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n  font-size: 3.6vh;\n  border-radius: 5vh;\n  padding: 0 5.5vh;\n}\n.timepage .avol .vtrack {\n  background: none;\n  border: none;\n  overflow: visible;\n  margin: 0 11vh 0 2vh;\n  height: 7vh;\n}\n.timepage .avol .vtrack:before,\n.timepage .avol .vfill {\n  content: \"\";\n  position: absolute;\n  inset: calc(50% - 0.5vh) 0 auto;\n  height: 1vh;\n  border-radius: 1vh;\n  background: #ffffff33;\n}\n.timepage .avol .vfill {\n  background: var(--accent);\n}\n.timepage .avol .vv {\n  right: -10vh;\n  font-size: 3vh;\n}\n.timepage .avol .vl {\n  font-size: 3.35vh;\n  color: white;\n}\n.timepage .alist {\n  background: none;\n  border-radius: 0;\n}\n.timepage .alist .aw .arow {\n  background: var(--es-base);\n  padding: 2.6vh 1vh;\n}\n.timepage .alist .arow .lb {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.weekdays {\n  display: flex;\n  gap: 0.7vh;\n  margin-right: 4vh;\n  font-size: 2.8vh;\n}\n.weekdays span {\n  width: 5.7vh;\n  height: 5.7vh;\n  display: grid;\n  place-items: center;\n  border-radius: 50%;\n  background: #ffffff0a;\n  color: #ffffff87;\n}\n.weekdays .chosen {\n  color: var(--accent);\n  background: rgba(var(--es-acc-rgb), 0.15);\n}\n.timepage .arow.off .weekdays {\n  opacity: 0.55;\n}\n.timepage .arow .sw.on:after {\n  background: var(--ink);\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  grid-template-rows: 45% 55%;\n}\n.timepage .swl {\n  gap: 2vh;\n  justify-content: center;\n}\n.timepage .swd {\n  font-size: 16vh;\n  font-weight: 550;\n}\n.timepage .swd span,\n.swStatus,\n.timepage .lap.best {\n  color: #82e6d7;\n}\n.swStatus {\n  font-size: 3.4vh;\n  white-space: pre;\n}\n.timepage .swb .circ {\n  border: 0;\n  box-shadow: none;\n  background: #ffffff15;\n  color: white;\n}\n.timepage .swb [data-sw=\"right\"] {\n  color: #102739;\n  background: #82e6d7;\n}\n.timepage .swb .circ:after {\n  display: none;\n}\n.timepage .swr .lh,\n.timepage .lap {\n  display: grid;\n  grid-template-columns: 23% 30% 19% 28%;\n  text-transform: none;\n  letter-spacing: 0;\n  font-size: 3vh;\n  padding-left: 0;\n  padding-right: 0;\n}\n.timepage .swr .lh {\n  opacity: 0.8;\n}\n.timepage .swr .laps {\n  padding: 0;\n}\n.timepage .swr .lh span:last-child,\n.timepage .lap span:last-child {\n  text-align: right;\n}\n.timepage .lap.worst {\n  color: #ffa27d;\n}\n.timepage .dialWatch {\n  width: 97%;\n  justify-self: end;\n}\n.timepage .main:has(.add) .digits {\n  font-size: 13vh;\n  line-height: 1.07;\n}\n.timepage .lengths {\n  overflow-x: auto;\n  justify-content: start;\n}\n.timepage .alarmTools .edit-alarms {\n  position: static;\n  height: 8vh;\n  color: var(--accent);\n  border-radius: 5vh;\n}\n.timepage .timerFace svg {\n  color: #fffc;\n  overflow: visible;\n}\n.timepage .alarmTools {\n  gap: 2.5vh;\n}\n.timepage .swb {\n  justify-content: flex-end;\n}\n.timepage .anext {\n  padding-top: 1.5vh;\n}\n.timepage .entry .lengths button {\n  flex: 1 0 max-content;\n  min-width: 12vh;\n  padding: 0 1.5vh;\n}\n/* Between timers the horizon stays open, with one-tap durations below. */\n.timepage.resting .idleClock {\n  margin: 0 1.5vh;\n  gap: 1.2vh;\n  align-items: flex-start;\n  justify-content: center;\n}\n.todayDate {\n  font-size: 3.9vh;\n  font-weight: 480;\n  color: #fffef5;\n  letter-spacing: -0.05vh;\n}\n.timepage.resting .wallTime {\n  font-size: clamp(13vh, 13.5vw, 22vh);\n  font-weight: 500;\n  letter-spacing: -1.3vh;\n  line-height: 1;\n}\n.timepage.resting:has(.others:not(:empty)) .wallTime {\n  font-size: 15vh;\n}\n.idleClock .alarmJump {\n  height: 6.6vh;\n  border: none;\n  justify-content: start;\n  font-size: 3.1vh;\n  padding: 0;\n  gap: 1.2vh;\n}\n.idleClock .alarmJump .nextSummary:not(:empty) + b {\n  font-size: 0;\n}\n.idleClock .alarmJump .nextSummary:not(:empty) + b:after {\n  content: \"›\";\n  font-size: 4vh;\n}\n.startLine {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  margin: 1vh 1.5vh 2vh;\n}\n.startLine h2 {\n  font-size: 4.6vh;\n  font-weight: 550;\n  margin: 0;\n  letter-spacing: -0.11vh;\n}\n.startLine .corner.plus,\n.timepage .createAlarm {\n  position: static;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 1.5vh;\n  background: var(--accent);\n  color: var(--ink);\n  border: 0;\n  border-radius: 6vh;\n  width: 34vh;\n  height: 9.8vh;\n  font-size: 3.9vh;\n  font-weight: 600;\n}\n.durationKeys,\n.repeatLine {\n  display: flex;\n  gap: 1.5vh;\n  margin: 0 1.5vh;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n.durationKeys,\n.durationKeys *,\n.repeatLine,\n.repeatLine * {\n  touch-action: pan-x !important;\n}\n.durationKeys button {\n  flex: 1 0 15vh;\n  display: grid;\n  place-content: center;\n  gap: 0.7vh;\n  min-height: 16.8vh;\n  border-radius: 3.4vh;\n  box-sizing: border-box;\n  background: linear-gradient(155deg, rgba(var(--es-acc-rgb), 0.14), #ffffff08);\n  box-shadow: inset 0 0 0 1px #ffffff1f;\n}\n.durationKeys b {\n  font-size: 7.1vh;\n  line-height: 1;\n  font-weight: 550;\n  letter-spacing: -0.35vh;\n}\n.durationKeys span {\n  font-size: 2.9vh;\n  color: var(--accent);\n}\n.repeatLine {\n  border-top: var(--line);\n  gap: 2.6vh;\n  padding: 1.4vh 0 0;\n  margin-top: 2.8vh;\n}\n.repeatLine button {\n  display: flex;\n  align-items: center;\n  gap: 1.6vh;\n  font-size: 3.5vh;\n  min-width: 0;\n  flex: 0 1 33%;\n  height: 9.6vh;\n  padding: 0 1vh;\n  color: var(--accent);\n}\n.repeatLine button:nth-child(2) {\n  color: #83e4d4;\n}\n.repeatLine button:nth-child(3) {\n  color: #c3b4ff;\n}\n.repeatLine button span {\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\n.repeatLine button b {\n  color: #fff;\n  font-weight: 550;\n  font-variant-numeric: tabular-nums;\n}\n.repeatLine button svg {\n  border-radius: 50%;\n  background: #ffffff12;\n  padding: 1.9vh;\n  flex: none;\n}\n.timepage .p-alarms:has(.quiet) :is(.anext, .add-alarm, .afoot) {\n  display: none;\n}\n.timepage .alist.quiet {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  justify-content: center;\n  padding: 0 1vw;\n  gap: 5vh;\n  overflow: auto;\n}\n.quietMorning {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2.6vh;\n}\n.quietMorning h2 {\n  margin: 0;\n  font-size: 9.1vh;\n  line-height: 1.12;\n  font-weight: 550;\n  letter-spacing: -0.33vh;\n}\n.alarmNow {\n  font-size: 4.8vh;\n  color: var(--accent);\n  font-weight: 550;\n}\n.alarmNow small,\n.alarmPresets small {\n  margin-left: 1vh;\n  font-size: 0.6em;\n}\n.alarmPresets {\n  display: flex;\n  gap: 2.4vh;\n  padding-top: 3vh;\n  border-top: var(--line);\n}\n.alarmPresets button {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: center;\n  text-align: left;\n  gap: 1.3vh;\n  flex: 1;\n  color: white;\n  background: linear-gradient(140deg, #ffffff13, #ffffff05);\n  border-radius: 3vh;\n  padding: 2.6vh 3.2vh;\n}\n.alarmPresets span {\n  font-size: 3.2vh;\n  color: var(--accent);\n}\n.alarmPresets b {\n  font-size: 6vh;\n  line-height: 1;\n  letter-spacing: -0.1vh;\n}\n.alarmPresets svg {\n  grid-column: 2;\n  grid-row: 1/3;\n  opacity: 0.7;\n}\n.timepage .p-alarms:has(.quiet) .alarmTools {\n  margin: 0 1vw 1vh;\n}\n","climate":".climate:not([data-tab=\"now\"]) .focusSky {\n  display: none;\n}\n.climate .top {\n  width: 64vw;\n  gap: 1.3vh;\n}\n.climate .house {\n  position: static;\n  max-width: 19vh;\n  background: var(--glass);\n}\n.climate .seg .sg {\n  padding: 0 1.45vh;\n  font-size: 2.75vh;\n}\n.climate.dirty .house,\n.climate.dirty .sg ha-icon {\n  display: none;\n}\n.climate.dirty .tright {\n  right: auto;\n  position: static;\n}\n.climate .p-now {\n  flex-direction: column;\n  gap: 0;\n}\n.climate .dialw,\n.climate .dial,\n.climate .mid,\n.climate .side {\n  display: contents;\n}\n.climate .dial .glow {\n  display: none;\n}\n.climate .big {\n  position: absolute;\n  left: 1vw;\n  top: 2vh;\n  font-size: 20vh;\n  font-weight: 500;\n  letter-spacing: -1.2vh;\n}\n.climate .big sup {\n  font-size: 9vh;\n  top: 0;\n}\n.climate .act,\n.climate .roomlbl,\n.climate .status {\n  position: absolute;\n  left: 22vw;\n  top: 3vh;\n  font-size: 4.5vh;\n  letter-spacing: 0;\n  text-transform: capitalize;\n  font-weight: 600;\n  opacity: 1;\n}\n.climate .roomlbl {\n  top: 9vh;\n  font-size: 3.3vh;\n  font-weight: 400;\n}\n.climate .status {\n  top: 14.5vh;\n  max-width: 44vw;\n  font-weight: 400;\n  padding: 0;\n  background: none;\n  border: 0;\n  text-transform: none;\n}\n.climate .status .si {\n  display: none;\n}\n.climate .status .t1 {\n  font-size: 3vh;\n}\n.climate .status .t2 {\n  font-size: 2.5vh;\n}\n.climate .rooms {\n  position: absolute;\n  top: 2vh;\n  right: 0;\n  width: 26vw;\n  max-height: 22vh;\n  overflow: auto;\n  display: block;\n  border-radius: 3vh;\n  background: var(--glass);\n}\n.climate .rooms .room {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1vh;\n  background: none;\n  padding: 0.9vh 2.4vh;\n  border-radius: 0;\n  border: none;\n  border-bottom: var(--line);\n}\n.climate .rooms .rn {\n  font-size: 2.8vh;\n}\n.climate .rooms .rv {\n  font-size: 3.8vh;\n  margin: 0;\n}\n.climate .rooms .dead .rv {\n  font-size: 2.1vh;\n}\n.climate .sps,\n.climate .offmsg {\n  position: absolute;\n  top: 26vh;\n  margin: 0;\n  left: 0;\n  width: 100%;\n  justify-content: center;\n  gap: 5vh;\n  font-size: 3vh;\n  text-align: center;\n}\n.climate .sp {\n  font-size: 5vh;\n  height: 8vh;\n  gap: 2vh;\n  font-weight: 600;\n  padding: 0 4vh;\n  border-radius: 5vh;\n}\n.climate .sp small {\n  font-size: 2.8vh;\n}\n.climate .pm {\n  width: 8vh;\n  height: 8vh;\n  top: 26vh;\n  bottom: auto;\n}\n.climate .pm.minus {\n  left: 18%;\n}\n.climate .pm.plus {\n  right: 18%;\n}\n.climate .dial > svg {\n  top: 35vh;\n  left: 2%;\n  width: 96%;\n  height: 14vh;\n  touch-action: none !important;\n}\n.climate .p-now:before {\n  content: \"\";\n  position: absolute;\n  top: 24.8vh;\n  height: 25.3vh;\n  left: 0;\n  right: 0;\n  border-radius: 3vh;\n  background: rgba(var(--es-shade-rgb), 0.84);\n  border: var(--line);\n  pointer-events: none;\n}\n.climate .p-now .side {\n  display: grid;\n  position: absolute;\n  top: 51.5vh;\n  bottom: 0;\n  width: 100%;\n  grid-template-columns: 1fr 1fr;\n  gap: 1vh 2vh;\n  overflow: auto;\n  align-content: start;\n}\n.climate .side .row {\n  min-width: 0;\n}\n.climate .side .row .lbl {\n  min-width: 11vh;\n  width: 11vh;\n  font-size: 2.1vh;\n}\n.climate .side .row .chip {\n  height: 6.4vh;\n  padding: 0 0.4vh;\n  font-size: 2.4vh;\n}\n.climate .side .row .chip ha-icon {\n  display: none;\n}\n.climate .today {\n  grid-column: 1/-1;\n  padding: 0.6vh 1.3vh;\n}\n.climate .today .lbl {\n  display: none;\n}\n.climate .tbar {\n  height: 4.1vh;\n}\n.climate .side,\n.climate .rooms,\n.climate .rooms * {\n  touch-action: pan-y !important;\n}\n.climate .p-sched .sbar,\n.climate .pcard,\n.climate .panel {\n  border-radius: 2.1vh;\n}\n\n.climate .pm,\n.climate .pm ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.climate .status {\n  max-height: 9vh;\n}\n.climate .roomlbl {\n  max-width: 42vw;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.climate .p-now .side * {\n  touch-action: pan-y !important;\n}\n.climate .dial > svg * {\n  touch-action: none !important;\n}\n.climate .rooms:empty {\n  display: none;\n}\n.climate .readouts .rooms {\n  background: rgba(4, 14, 28, 0.8);\n}\n.climate[data-tab=\"now\"] .top {\n  position: static;\n}\n.climate[data-tab=\"now\"] .seg {\n  position: absolute;\n  bottom: 2.5vh;\n  left: 3vw;\n  right: 3vw;\n  z-index: 2;\n  background: none;\n  border: 0;\n  border-radius: 0;\n  border-top: var(--line);\n  justify-content: space-between;\n  padding: 1.6vh 0 0;\n}\n.climate[data-tab=\"now\"] .sg[data-tab=\"now\"] {\n  display: none;\n}\n.climate[data-tab=\"now\"] .seg .sg {\n  flex: 1;\n  font-size: 3.45vh;\n  gap: 1vh;\n}\n.climate[data-tab=\"now\"] .seg .sg:first-of-type + .sg {\n  background: #ffffff10;\n  color: var(--accent);\n}\n.climate .p-now .big {\n  top: 4vh;\n  font-size: 24vh;\n  left: 0;\n}\n.climate .p-now .act,\n.climate .p-now .roomlbl,\n.climate .p-now .status {\n  left: 26vw;\n}\n.climate .p-now .act {\n  top: 5vh;\n  font-size: 5vh;\n}\n.climate .p-now .roomlbl {\n  top: 12vh;\n  font-size: 3.45vh;\n}\n.climate .p-now .status {\n  top: 18vh;\n  max-width: 40vw;\n}\n.climate .rooms {\n  top: 4vh;\n  max-height: 25vh;\n}\n.climate .rooms .room {\n  padding: 1.3vh 2.6vh;\n}\n.climate .rooms .rn {\n  font-size: 3.35vh;\n}\n.climate .rooms .rv {\n  font-size: 4.3vh;\n}\n.climate .p-now:before {\n  top: 31vh;\n  height: 33vh;\n}\n.climate .sps {\n  top: 33vh;\n  justify-content: space-between;\n  pointer-events: none;\n}\n.climate .target {\n  width: 25%;\n  text-align: center;\n  pointer-events: auto;\n}\n.climate .target.heat {\n  color: #ffa472;\n}\n.climate .target.cool {\n  color: #90d5ff;\n  margin-left: auto;\n}\n.climate .target small {\n  font-size: 3.4vh;\n  font-weight: 550;\n}\n.climate .steps {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 2vh;\n}\n.climate .target .sp {\n  color: inherit;\n  background: none;\n  border: 0;\n  padding: 0;\n  font-size: 7vh;\n  line-height: 1.1;\n  height: 10vh;\n}\n.climate .steps .pm {\n  position: static;\n  width: 8vh;\n  height: 8vh;\n  font-size: 5vh;\n  line-height: 1;\n  color: inherit;\n}\n.climate .dial > svg {\n  top: 48vh;\n  height: 15vh;\n}\n.climate .offmsg {\n  top: 28vh;\n  display: none;\n}\n.climate .p-now .side {\n  inset: 0;\n  overflow: visible;\n  display: block;\n  pointer-events: none;\n}\n.horizonTools {\n  display: flex;\n  justify-content: center;\n  gap: 1vh;\n  position: absolute;\n  left: 25%;\n  right: 25%;\n  top: 36.7vh;\n}\n.climate .side button {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 0.65vh;\n  background: #ffffff14;\n  color: white;\n  border-radius: 6vh;\n  padding: 0 1.65vh;\n  min-height: 8vh;\n  font-size: 2.95vh;\n  white-space: nowrap;\n  pointer-events: auto;\n}\n.horizonTools svg {\n  width: 3.25vh;\n  height: 3.25vh;\n}\n.climate .side .row[hidden] {\n  display: none;\n}\n.climate .side .row:not([hidden]) {\n  position: absolute;\n  bottom: 54vh;\n  left: 8%;\n  right: 8%;\n  background: var(--es-base);\n  border: 1px solid #ffffff45;\n  box-shadow: 0 2vh 8vh #0009;\n  z-index: 5;\n  display: flex;\n  gap: 2vh;\n  border-radius: 3vh;\n  align-items: center;\n  padding: 3vh;\n  pointer-events: auto;\n}\n.climate .side .row .lbl {\n  width: auto;\n  font-size: 3vh;\n  color: var(--accent);\n}\n.climate .side .row .chip {\n  font-size: 3.1vh;\n  height: 9vh;\n  padding: 0 1.4vh;\n}\n.climate .side .row button {\n  width: 8vh;\n  font-size: 4.5vh;\n}\n.climate .side .today {\n  position: absolute;\n  top: 65.6vh;\n  left: 1%;\n  width: 98%;\n  padding: 0;\n  background: none;\n  border: none;\n  pointer-events: auto;\n}\n.climate .side .tbar {\n  height: 3.6vh;\n}\n.climate .sedit {\n  width: 12vh;\n  flex-basis: 12vh;\n  color: var(--accent);\n  font-size: 2.8vh;\n  gap: 0.65vh;\n}\n.climate:not([data-tab=\"now\"]) .top {\n  width: 58vw;\n}\n.climate:not([data-tab=\"now\"]) .seg .sg {\n  padding: 0 1vh;\n}\n.climate.withStrip:not(.stripTop)[data-tab=\"now\"] .seg {\n  bottom: 10.5vh;\n}\n.climate.withStrip .side .today {\n  display: none;\n}\n.climate .side .row:not([hidden]) {\n  top: 8vh;\n  bottom: auto;\n}\n.climate .side .row .chips {\n  display: flex;\n  gap: 1vh;\n  flex-wrap: wrap;\n}\n.climate .side .row .chip {\n  min-width: 13vh;\n}\n.climate .side .horizonTools button {\n  font-size: 2.8vh;\n}\n.climate .side .horizonTools button[data-v=\"fan\"] svg {\n  display: none;\n}\n.climate .srow .sedit {\n  opacity: 1;\n}\n/* Horizon detail pages */\n.climate[data-tab=\"now\"] :is(.sectionBack, .sectionTitle),\n.climate:not([data-tab=\"now\"]) .top :is(.house, .seg) {\n  display: none !important;\n}\n.climate .sectionBack {\n  display: grid;\n  place-items: center;\n  border-radius: 50%;\n  background: #ffffff13;\n  color: white;\n  width: 8vh;\n  height: 8vh;\n}\n.climate .sectionTitle {\n  font-size: 4.7vh;\n  letter-spacing: -0.15vh;\n  margin-left: 1vh;\n}\n.climate.dirty .sectionTitle {\n  font-size: 4vh;\n}\n.climate .tright {\n  margin-left: auto;\n}\n.climate .save,\n.climate .sbtn.ok,\n.climate .tg.on {\n  background: var(--accent);\n  color: var(--ink);\n}\n.climate .tg.on:after {\n  background: var(--ink);\n}\n.climate .side .row:not([hidden]) {\n  position: fixed;\n  inset: 50% auto auto 50%;\n  transform: translate(-50%, -50%);\n  width: 67vw;\n  flex-direction: column;\n  align-items: stretch;\n  padding: 4vh;\n  gap: 4vh;\n  box-shadow: 0 0 0 150vmax #020918ab;\n  z-index: 16;\n}\n.climate .side .row .lbl {\n  font-size: 3.8vh;\n  text-transform: none;\n  letter-spacing: 0;\n  color: white;\n  opacity: 1;\n  font-weight: 550;\n}\n.climate .side .row button {\n  position: absolute;\n  right: 2vh;\n  top: 2vh;\n  border-radius: 50%;\n}\n.climate .side .row .chips .chip {\n  flex: 1;\n  min-width: 14vh;\n}\n.climate .p-sched .dl {\n  width: 10vh;\n  font-size: 3.4vh;\n  font-weight: 550;\n}\n.climate .p-sched .ax {\n  font-size: 2.35vh;\n  opacity: 0.84;\n}\n.climate .p-sched .sbar {\n  height: 91%;\n}\n.climate .sseg b {\n  font-size: 2.7vh;\n}\n.climate .sseg i {\n  font-size: 2.2vh;\n  opacity: 0.9;\n}\n.climate .legend {\n  font-size: 2.5vh;\n  justify-content: space-between;\n  opacity: 1;\n  flex-wrap: wrap;\n}\n.climate .legend i {\n  border-radius: 50%;\n}\n.climate .sheet .sbox {\n  width: 100%;\n  height: 100%;\n  max-height: none;\n  border: 0;\n  border-radius: 0;\n  background: var(--es-bg);\n  padding: 1vh 2vw;\n}\n.climate .shd {\n  display: flex;\n  gap: 2vh;\n  padding: 2vh 1vh 3vh;\n}\n.climate .shd h2 {\n  order: -1;\n  flex: 1;\n  font-size: 4.8vh;\n  font-weight: 550;\n}\n.climate .shd .sbtn {\n  padding: 2vh 3vh;\n}\n.climate .shd .sbtn:not(.ok) {\n  background: #ffffff16;\n  color: white;\n}\n.climate .sbody {\n  height: 56vh;\n  padding: 0 1vh;\n  gap: 3.5vh;\n}\n.climate .plist {\n  gap: 1.5vh;\n}\n.climate .pitem {\n  box-sizing: border-box;\n  padding: 0.5vh 1.2vh;\n  flex-shrink: 0;\n  min-height: 8.6vh;\n}\n.climate .pitem .pt {\n  font-size: 3.55vh;\n  font-weight: 500;\n}\n.climate .pitem .pp {\n  font-size: 2.9vh;\n}\n.climate .padd {\n  margin-top: auto;\n  flex: none;\n  height: 8vh;\n  color: var(--accent);\n  background: rgba(var(--es-acc-rgb), 0.1);\n  font-size: 3vh;\n}\n.climate .pedit {\n  background: #ffffff08;\n  border: var(--line);\n  border-radius: 3vh;\n  padding: 2.2vh 3vh;\n  gap: 1.2vh;\n  overflow: auto;\n}\n.climate .pedit .wheels {\n  --wrow: 6vh;\n  --ww: 17vh;\n  --wfs: 5.3vh;\n}\n.climate .pchips .chip {\n  flex: 1;\n  min-width: 12vh;\n  font-size: 2.85vh;\n  height: 8vh;\n  padding: 0;\n}\n.climate .pchips ha-icon {\n  display: none;\n}\n.climate .dayCopy {\n  border-top: var(--line);\n  padding-top: 3vh;\n  margin: 3vh 1vh 0;\n}\n.climate .copy {\n  display: grid;\n  grid-template-columns: repeat(7, 1fr);\n  gap: 2vh;\n}\n.climate .copy strong {\n  grid-column: 1 / 5;\n  grid-row: 1;\n  font-size: 3.8vh;\n}\n.climate .copy .chip {\n  grid-row: 1;\n  height: 7vh;\n  font-size: 2.8vh;\n}\n.climate .copy .dchip {\n  grid-row: 2;\n  width: 100%;\n  height: 8vh;\n  border-radius: 2vh;\n  font-size: 3vh;\n}\n.climate .hb {\n  flex: 1;\n  min-height: 0;\n  padding: 1vh;\n  gap: 5vh;\n}\n.climate .hcol {\n  gap: 2.5vh;\n  overflow: auto;\n  touch-action: pan-y !important;\n}\n.climate .hcol:first-child {\n  flex: 0 0 39vh;\n  border: var(--line);\n  background: #ffffff09;\n  border-radius: 3vh;\n  padding: 3vh;\n}\n.climate .hnow {\n  align-items: flex-start;\n  flex-direction: column;\n  margin-bottom: 3vh;\n}\n.climate .hnow b {\n  font-size: 5.5vh;\n  font-weight: 550;\n}\n.climate .hcol .chip,\n.climate .opt .chips .chip {\n  height: 8vh;\n  font-size: 3vh;\n  flex: 1;\n}\n.climate .hrow,\n.climate .opts .opt {\n  padding: 2.4vh 0;\n  border: none;\n  border-bottom: var(--line);\n  border-radius: 0;\n  background: none;\n}\n.climate :is(.hrow, .opts) .o1 {\n  font-size: 3.5vh;\n}\n.climate :is(.hrow, .opts) .o2,\n.climate .hnote {\n  font-size: 2.55vh;\n  opacity: 0.78;\n}\n.climate .opts {\n  flex-direction: column;\n  grid-column: 1/-1;\n  grid-row: 1/-1;\n  gap: 0;\n  padding: 0 3vh;\n}\n.climate .opts .opt.wide {\n  flex: 1.55;\n  border: none;\n}\n.climate .opts .chips {\n  padding-top: 2vh;\n}\n.climate[data-tab=\"comfort\"] .p-comfort {\n  display: grid;\n  grid-template-columns: 39vh 1fr;\n  grid-template-rows: minmax(0, 1fr) 9vh;\n  gap: 2.2vh 4vh;\n}\n.climate .profileList,\n.climate .profileDetail {\n  display: flex;\n  flex-direction: column;\n  gap: 2vh;\n  overflow: auto;\n  touch-action: pan-y !important;\n}\n.climate .p-comfort button {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 1vh;\n  min-height: 8vh;\n  background: #ffffff10;\n  color: white;\n  border-radius: 2vh;\n  font-size: 3vh;\n  padding: 0 2.4vh;\n}\n.climate .profileList button {\n  flex: 1;\n  justify-content: start;\n  padding: 0 2vh;\n}\n.climate .profileList span {\n  margin-left: auto;\n  font-size: 2.8vh;\n}\n.climate .p-comfort [aria-pressed=\"true\"],\n.climate .profileHeading button {\n  background: rgba(var(--es-acc-rgb), 0.16);\n  color: var(--accent);\n}\n.climate .profileDetail {\n  background: #ffffff08;\n  border: var(--line);\n  border-radius: 3vh;\n  padding: 3vh 4vh;\n  justify-content: space-between;\n}\n.climate .profileHeading,\n.climate .profileFoot {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.climate .profileHeading,\n.climate .profileDetail strong {\n  font-size: 3.9vh;\n  font-weight: 550;\n}\n.climate .targets,\n.climate .sensors {\n  display: flex;\n  gap: 1.6vh;\n}\n.climate .sensors {\n  flex-wrap: wrap;\n}\n.climate .sensors button {\n  flex: 1;\n}\n.climate .adjust {\n  display: grid;\n  flex: 1;\n  grid-template-columns: 9vh 18vh 9vh;\n  text-align: center;\n  justify-content: center;\n  align-items: center;\n  gap: 1vh;\n  color: #ffab82;\n}\n.climate .adjust span {\n  grid-column: 1/-1;\n  font-size: 3.3vh;\n}\n.climate .adjust b {\n  font-size: 7vh;\n}\n.climate .adjust.high {\n  color: #98d3ff;\n}\n.climate .adjust button {\n  font-size: 4.6vh;\n}\n.climate .profileDetail p,\n.climate .profileFoot {\n  font-size: 2.8vh;\n  color: #ffffffcc;\n  margin: 0;\n}\n.climate .profileFoot {\n  grid-column: 1/-1;\n}\n.climate[data-tab=\"insights\"] .p-ins {\n  display: grid;\n  grid-template-columns: 1.5fr 1fr;\n  grid-template-rows: 60% 1fr;\n  gap: 2.3vh;\n}\n.climate .icol {\n  display: contents;\n}\n.climate .p-ins .panel {\n  padding: 2.4vh 3vh;\n  background: #ffffff09;\n  min-height: 0;\n  overflow: auto;\n}\n.climate :is(.p-ins, .hcol, .pedit) .lbl {\n  font-size: 3.45vh;\n  letter-spacing: -0.05vh;\n  text-transform: none;\n  font-weight: 550;\n  color: white;\n  opacity: 1;\n}\n.climate .chart .ch {\n  display: contents;\n}\n.climate .p-ins .chart {\n  display: grid;\n  grid-template-columns: repeat(5, auto);\n  grid-template-rows: auto minmax(0, 1fr) auto;\n  gap: 0.6vh;\n}\n.climate .chart .lbl,\n.climate .chart svg,\n.climate .chart .loading {\n  grid-column: 1/-1;\n}\n.climate .chart svg,\n.climate .chart .loading {\n  grid-row: 2;\n  height: 100%;\n  margin: 0;\n}\n.climate .key {\n  grid-row: 3;\n  font-size: 2.1vh;\n  opacity: 0.9;\n}\n.climate .bars {\n  height: 23vh;\n  margin: 3vh 0 1vh;\n}\n.climate .bar .bl,\n.climate .bar .bv {\n  font-size: 2.45vh;\n  opacity: 0.9;\n}\n.climate .ist {\n  margin-top: 2vh;\n}\n.climate .ist span,\n.climate .frow {\n  font-size: 2.55vh;\n  opacity: 0.86;\n}\n.climate .fbar {\n  height: 1.6vh;\n  margin: 2.4vh 0;\n}\n.climate .fbar div {\n  background: var(--accent);\n}\n.climate .fdone {\n  height: 7.8vh;\n  font-size: 2.7vh;\n}\n\n.climate .chart svg text {\n  font-size: 16px !important;\n  fill: #ffffffbf !important;\n}\n.climate .side.choosing:before {\n  content: \"\";\n  position: fixed;\n  inset: 0;\n  z-index: 15;\n  pointer-events: auto;\n}\n.climate .p-comfort .profileList *,\n.climate .profileDetail *,\n.climate .hcol * {\n  touch-action: pan-y !important;\n}\n.climate .p-comfort .loading {\n  grid-column: 1/-1;\n}\n","media":".media .np {\n  padding: 10vh 1.4vh 13vh;\n  gap: 6vw;\n}\n.media .art {\n  width: 35vw;\n  height: 35vw;\n  margin: 0;\n  border-radius: 1.3vh;\n  overflow: visible;\n  isolation: isolate;\n}\n.media.withStrip .art {\n  width: 32vw;\n  height: 32vw;\n}\n.media .art img {\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n}\n.media .np .hdr {\n  position: absolute;\n  left: 0;\n  top: 0.4vh;\n  width: 60vw;\n}\n.media .np .hdr .ib {\n  display: none;\n}\n.media .info {\n  justify-content: center;\n  gap: 3.4vh;\n}\n.media .meta {\n  align-items: center;\n  text-align: center;\n  flex: none;\n}\n.media .src {\n  color: var(--accent);\n  font-size: 2.5vh;\n  font-weight: 650;\n  opacity: 1;\n}\n.media .ttl {\n  font-size: 6.9vh;\n  text-wrap: balance;\n  max-width: 100%;\n  font-weight: 650;\n  letter-spacing: -0.25vh;\n  line-height: 1.08;\n}\n.media .by {\n  font-size: 4.5vh;\n  margin-top: 1.4vh;\n}\n.media .alb {\n  opacity: 0.76;\n  font-size: 3.3vh;\n}\n.media .tb.big {\n  background: var(--accent);\n  height: 13vh;\n  width: 13vh;\n}\n.media .np .vol,\n.mediaTools {\n  position: absolute;\n  bottom: 1.4vh;\n  right: 1vh;\n  width: 43%;\n  height: 8vh;\n}\n.mediaTools {\n  left: 1vh;\n  right: auto;\n  display: flex;\n  align-items: center;\n  gap: 1.3vh;\n  width: 54%;\n}\n.mediaTools > div {\n  font-size: 3vh;\n  display: flex;\n  gap: 1.2vh;\n  align-items: center;\n  background: #ffffff12;\n  border-radius: 6vh;\n  padding: 2vh 2.6vh;\n  cursor: pointer;\n}\n.mediaTools ha-icon {\n  width: 3.8vh;\n  height: 3.8vh;\n  --mdc-icon-size: 3.8vh;\n}\n.mediaTools > div:first-child {\n  background: rgba(var(--es-acc-rgb), 0.14);\n  color: var(--accent);\n}\n.media .np:after {\n  content: \"\";\n  position: absolute;\n  bottom: 11vh;\n  left: 0;\n  right: 0;\n  border-top: var(--line);\n}\n.media .idle .hdr {\n  width: 63vw;\n}\n.media .ov {\n  background: var(--es-bg);\n  z-index: 8;\n  border-radius: 3.2vh;\n}\n.media .grid {\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 3vh;\n}\n.media .tile .tt {\n  font-size: 2.95vh;\n  font-weight: 550;\n}\n.media .tile .ts {\n  font-size: 2.4vh;\n}\n.media .sh {\n  font-size: 3.7vh;\n  text-transform: none;\n  letter-spacing: 0;\n  opacity: 1;\n  font-weight: 600;\n}\n.media .tile.round .ti {\n  border-radius: 50%;\n  background: #ffffff15;\n}\n.media .tile.round img {\n  object-fit: contain;\n}\n.media .tile .more {\n  background: #09121bea;\n}\n.media .trow {\n  border-bottom: var(--line);\n}\n.mini:not(:empty) {\n  display: flex;\n  align-items: center;\n  gap: 1.4vh;\n  margin-top: 1.4vh;\n  padding: 1vh 2vh;\n  border-radius: 2vh;\n  background: rgba(var(--es-acc-rgb), 0.12);\n  font-size: 2.9vh;\n}\n.mini [data-act=\"close\"] {\n  flex: 1;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.mini b {\n  margin-right: 2vh;\n}\n.mini button {\n  border-radius: 50%;\n  width: 7vh;\n  height: 7vh;\n  color: var(--accent);\n  background: #ffffff15;\n  display: grid;\n  place-items: center;\n}\n.mini ha-icon {\n  --mdc-icon-size: 4vh;\n}\n.media .np .prog.hide {\n  display: none;\n}\n.media.withStrip .info {\n  gap: 2vh;\n}\n.media.withStrip .ttl {\n  font-size: 6.4vh;\n}\n.media .idle .hdr {\n  width: 55vw;\n}\n.media .idle {\n  padding: 0 1vh;\n  background: radial-gradient(\n    ellipse at 6% 10%,\n    rgba(var(--es-acc-rgb), 0.19),\n    transparent 65%\n  );\n}\n.media .idle .ibody {\n  padding: 0;\n  gap: 4vw;\n}\n.media .idle .hero {\n  align-items: flex-start;\n  text-align: left;\n  width: 39vw;\n  gap: 2.7vh;\n}\n.media .idle .hn {\n  font-weight: 600;\n  max-width: 100%;\n  letter-spacing: -0.32vh;\n}\n.media .idle .sub {\n  opacity: 0.87;\n  font-size: 3.25vh;\n  max-width: 100%;\n}\n.media .idle .kick {\n  color: var(--accent);\n  font-weight: 600;\n}\n.media .idle .acts,\n.media .idle .vol {\n  margin: 0;\n  width: 100%;\n}\n.media .idle .go:not(.alt) {\n  flex: 1;\n  padding: 0;\n  font-weight: 600;\n  background: var(--accent);\n  color: var(--ink);\n  box-shadow: none;\n}\n.media .idle .qf {\n  width: 49vw;\n  position: relative;\n  padding-bottom: 10vh;\n}\n.media .qh .sh {\n  font-size: 5vh;\n  letter-spacing: -0.15vh;\n}\n.media .qh .all {\n  position: absolute;\n  bottom: 0;\n  left: 0;\n  right: 0;\n  justify-content: center;\n  font-size: 3vh;\n  opacity: 1;\n  background: #ffffff10;\n  border-radius: 6vh;\n  height: 8vh;\n  padding: 0;\n}\n\n.media .idle .hn {\n  white-space: normal;\n  overflow-wrap: anywhere;\n  text-wrap: balance;\n  font-size: min(8.6vh, 5vw);\n}\n.media .chip {\n  max-width: 90%;\n}\n.media .qfg {\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.8vh 2.5vh;\n}\n.media .qfg .tile {\n  min-width: 0;\n}\n.media .station .ti img {\n  object-fit: contain;\n}\n.media .qf .ti:before,\n.media .qf .ti:after {\n  display: none;\n}\n.media .qfg .ti {\n  width: 21vh;\n  height: 21vh;\n  padding: 0;\n  margin: auto;\n  box-shadow: 0 0.8vh 2vh #0003;\n}\n.media .qfg .tt,\n.media .qfg .ts {\n  display: block;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n  text-align: center;\n  font-size: 3vh;\n  margin: 0.7vh 0 0;\n}\n.media .qfg .ts {\n  font-size: 2.35vh;\n  opacity: 0.78;\n  margin: 0;\n}\n.media.withStrip .qfg .ti {\n  width: 16vh;\n  height: 16vh;\n}\n.media .vtrack,\n.media .slist .vtrack {\n  border: 0;\n  background: transparent;\n  overflow: visible;\n  margin: 0 12vh 0 2vh;\n  height: 7vh;\n}\n.media .vtrack:before,\n.media .vtrack .vfill {\n  content: \"\";\n  position: absolute;\n  inset: calc(50% - 0.48vh) 0 auto;\n  height: 0.96vh;\n  border-radius: 2vh;\n  background: #ffffff35;\n}\n.media .vtrack .vfill {\n  background: var(--accent);\n}\n.media .vtrack .vv {\n  right: -11vh;\n  font-size: 3vh;\n}\n.media .vtrack .vlab {\n  top: -1vh;\n  bottom: auto;\n}\n.media .np.liveRadio .tp {\n  justify-content: center;\n  gap: 3.4vh;\n}\n.media .np.liveRadio .tp .dis {\n  display: none;\n}\n.media .ov {\n  border: 0;\n  border-radius: 0;\n  background:\n    linear-gradient(140deg, rgba(var(--es-acc-rgb), 0.13), transparent 60%),\n    var(--es-bg);\n}\n.media .browse .tab {\n  background: none;\n  border: none;\n  border-radius: 0;\n  font-size: 3.6vh;\n  padding: 0 2vh;\n}\n.media .browse .tab.sel {\n  background: none;\n  color: var(--accent);\n  box-shadow: inset 0 -0.5vh var(--accent);\n}\n.media .mini {\n  border-top: var(--line);\n  background: none;\n  border-radius: 0;\n}\n.media .mini .toQueue {\n  width: auto;\n  padding: 0 3vh;\n  border-radius: 5vh;\n  color: white;\n}\n\n.media .idle {\n  background: none;\n}\n.media .main.isidle:before {\n  position: absolute;\n  content: \"\";\n  inset: -15vh -10vw;\n  background: radial-gradient(\n    ellipse at 4% 18%,\n    rgba(var(--es-acc-rgb), 0.19),\n    transparent 60%\n  );\n  pointer-events: none;\n}\n.media:has(.ov:not(.hidden)) .btns {\n  visibility: hidden;\n}\n.media .ovh > .ib[data-act=\"close\"] {\n  order: -1;\n  margin: 0 2vh 0 0;\n}\n.media .ovh h2 {\n  font-weight: 600;\n  font-size: 4.6vh;\n}\n.media .ovh .tab ha-icon {\n  display: none;\n}\n.media .np.noart .art img {\n  display: none;\n}\n.media .np.noart .art:after {\n  content: attr(data-initial);\n  position: absolute;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n  background:\n    radial-gradient(circle at 48% 130%, var(--es-base) 48%, transparent 48.3%),\n    radial-gradient(circle at 70% 36%, var(--accent) 24%, transparent 24.3%),\n    linear-gradient(145deg, #182238, rgba(var(--es-acc-rgb), 0.45)),\n    var(--es-base);\n  font-size: 27vh;\n  font-weight: 650;\n  color: #fff9;\n}\n\n.media .np .bar .pf {\n  background: var(--accent);\n}\n.media .np .times {\n  opacity: 0.82;\n  font-size: 2.65vh;\n}\n.media .liveRadio .art img {\n  object-fit: contain;\n  background: var(--es-base);\n}\n.media .grid.stationShelf {\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  grid-template-rows: repeat(2, minmax(0, 1fr));\n  align-content: center;\n  gap: 1.6vh 3vw;\n  padding: 0 9vw;\n}\n.media .stationShelf .station {\n  text-align: center;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  flex-direction: column;\n}\n.media .stationShelf .ti {\n  padding: 0;\n  height: calc(100% - 8.7vh);\n  aspect-ratio: 1;\n  border-radius: 2vh;\n  box-shadow: 0 0.6vh 1.8vh #0003;\n}\n.media .stationShelf .tt,\n.media .stationShelf .ts {\n  max-width: 100%;\n  white-space: nowrap;\n  display: block;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.media .stationShelf .tt {\n  font-size: 3.15vh;\n  margin-top: 0.8vh;\n}\n.media .stationShelf .ts {\n  opacity: 0.82;\n  font-size: 2.5vh;\n  margin: 0;\n}\n","settings":".panel {\n  height: 100vh;\n  width: 100vw;\n  border-radius: 0;\n  border: none;\n  background: var(--es-bg);\n  flex-direction: row-reverse;\n}\n.rail {\n  background: #0611203d;\n  padding: 3.5vh 2vh;\n  border-left: 1px solid #ffffff19;\n}\n.rail h1 {\n  font-weight: 600;\n  margin-bottom: 2.5vh;\n}\n.tab {\n  border-radius: 5vh;\n  height: 7.5vh;\n  font-size: 3.25vh;\n}\n.tab.sel,\n.chip.sel {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n  font-weight: 600;\n}\n.hd h2 {\n  font-size: 5.2vh;\n  letter-spacing: -0.16vh;\n  font-weight: 550;\n}\n.side {\n  min-width: 0;\n}\n.body,\n.hd {\n  padding-left: 4vh;\n  padding-right: 4vh;\n}\n.row {\n  background: none;\n  border-bottom: 1px solid #ffffff1c;\n  border-radius: 0;\n  padding: 0 1vh;\n}\n.row .t {\n  font-size: 3.25vh;\n}\n.row .t small,\n.note {\n  font-size: 2.55vh;\n  opacity: 0.78;\n}\n.sec {\n  font-size: 2.5vh;\n  opacity: 1;\n  color: var(--es-acc);\n  font-weight: 550;\n}\n.sw.on:after {\n  background: var(--es-on-acc);\n}\n.themes {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\n.th {\n  height: 24vh;\n  background: var(--es-base);\n}\n.th.sel {\n  border-color: var(--es-acc);\n}\n.th .pill,\n.th .bar {\n  display: none;\n}\n.th .pv {\n  bottom: 10vh;\n}\n.th .pv svg {\n  width: 100%;\n  height: 100%;\n}\n.th .nm {\n  font-weight: 600;\n  font-size: 3.3vh;\n}\n.th .nm small {\n  font-weight: 400;\n  font-size: 2.25vh;\n}\n.th .ck {\n  bottom: 5vh;\n  color: var(--es-acc);\n}\n.panel {\n  background:\n    radial-gradient(\n      ellipse at 84% 5%,\n      rgba(var(--es-acc-rgb), 0.13),\n      transparent 56%\n    ),\n    var(--es-bg);\n}\n.panel .rail {\n  display: none;\n}\n.panel.quick .rail {\n  display: flex;\n  flex-basis: 49%;\n  margin: 16vh 2vw 4vh 0;\n  padding: 0 2.6vw 0 4vw;\n  background: none;\n  border-right: none;\n}\n.rail h1,\n.quick .back {\n  display: none;\n}\n.quick .hd {\n  position: absolute;\n  top: 0;\n  left: 0;\n  right: 0;\n  padding: 3vh 3.6vw;\n}\n.quick .body {\n  margin-top: 16vh;\n  padding: 0 3.6vw;\n}\n.quick .tab {\n  color: white;\n  border-bottom: 1px solid #ffffff24;\n  border-radius: 0;\n  height: 8.6vh;\n  font-size: 3.6vh;\n  padding: 0;\n}\n.quick .tab + .tab {\n  margin: 0;\n}\n.quick .tab:after {\n  content: \"›\";\n  margin-left: auto;\n  opacity: 0.65;\n}\n.quick .tab:last-child {\n  border: none;\n}\n.quick .tab ha-icon {\n  color: var(--es-acc);\n  margin-right: 2.5vh;\n}\n.quick .tab:nth-child(3n + 1) ha-icon {\n  color: #83dacc;\n}\n.quick .tab:nth-child(3n) ha-icon {\n  color: #b7abed;\n}\n.deviceName {\n  font-size: 2.6vh;\n  text-transform: uppercase;\n  color: var(--es-acc);\n  letter-spacing: 0.1em;\n  font-weight: 600;\n}\n.quick h3 {\n  font-size: 6vh;\n  letter-spacing: -0.2vh;\n  margin: 1vh 0 3vh;\n}\n.shortcuts {\n  display: flex;\n  gap: 1vh;\n  margin-bottom: 2vh;\n}\n.shortcuts .tl {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: start;\n  text-align: center;\n  border: none;\n  background: none;\n  padding: 0;\n  gap: 0.6vh;\n  min-width: 0;\n}\n.shortcuts .tl .n {\n  font-size: 3.1vh;\n  white-space: normal;\n}\n.shortcuts .tl .s {\n  font-size: 2.45vh;\n  white-space: normal;\n}\n.quick [data-a=\"clean\"] {\n  margin-top: 4vh;\n  border: none;\n  border-top: 1px solid #ffffff27;\n  background: none;\n  border-radius: 0;\n}\n.quick [data-a=\"clean\"] .n {\n  font-size: 3.4vh;\n}\n.back {\n  cursor: pointer;\n  display: grid;\n  place-items: center;\n  background: #ffffff16;\n  width: 8vh;\n  height: 8vh;\n  border-radius: 50%;\n  margin-right: 2vh;\n}\n.panel:not(.quick) .body {\n  padding: 0 4vw 4vh;\n}\n.panel:not(.quick) .hd {\n  padding: 3vh 4vw;\n}\n.panel:not(.quick) .themes {\n  gap: 2vh;\n}\n.panel:not(.quick) .th {\n  height: 29vh;\n}\n.panel:not(.quick) .th .pv {\n  bottom: 11vh;\n}\n.quick .body .tl[data-a=\"clean\"] {\n  display: flex;\n  flex-direction: row;\n  gap: 2vh;\n  align-items: center;\n}\n.hd .btns {\n  display: flex;\n  align-items: center;\n  gap: 0.45vh;\n  background: #071222bb;\n  border-radius: 6vh;\n  padding: 0.45vh;\n  border: 1px solid #ffffff24;\n}\n.hd .btn {\n  display: grid;\n  place-items: center;\n  position: relative;\n  width: 10.5vh;\n  height: 10vh;\n  border-radius: 5vh;\n  cursor: pointer;\n}\n.hd .btn.active {\n  background: rgba(var(--es-acc-rgb), 0.16);\n  color: var(--es-acc);\n}\n.hd .btn svg,\n.hd .btn ha-icon {\n  width: 5.45vh;\n  height: 5.45vh;\n  --mdc-icon-size: 5.45vh;\n}\n.quick .hd {\n  padding: 1.7vh 2.2vw 1.7vh 3.6vw;\n}\n.panel:not(.quick) .hd {\n  padding: 1.7vh 2.2vw 2vh 4vw;\n}\n.quick .body .tl[data-a=\"clean\"] {\n  justify-content: flex-start;\n  text-align: left;\n}\n.quick .tab svg {\n  width: 3.9vh;\n  height: 3.9vh;\n  margin-right: 2.6vh;\n  color: var(--es-acc);\n}\n.quick .tab:nth-child(3n + 1) svg {\n  color: #83dacc;\n}\n.quick .tab:nth-child(3n) svg {\n  color: #b7abed;\n}\n.panel {\n  background:\n    radial-gradient(\n      ellipse at 0 0,\n      rgba(var(--es-acc-rgb), 0.15),\n      transparent 57%\n    ),\n    var(--es-bg);\n}\n.panel button {\n  font: inherit;\n  cursor: pointer;\n  border: 0;\n  color: inherit;\n}\n.panel button:disabled {\n  opacity: 0.35;\n  cursor: default;\n}\n.quick .fallbackClose {\n  display: grid;\n}\n.shortcuts .tl {\n  height: auto;\n  color: white;\n  font: inherit;\n}\n.shortcuts .disc {\n  display: grid;\n  place-items: center;\n  width: 10vh;\n  height: 10vh;\n  border-radius: 50%;\n  background: #ffffff19;\n}\n.shortcuts .disc svg {\n  width: 5.2vh;\n  height: 5.2vh;\n}\n.shortcuts .on .disc {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n}\n.shortcuts .tl .n {\n  font-size: 3.25vh;\n}\n.shortcuts .tl .s {\n  margin-top: 0;\n  opacity: 0.85;\n}\n.sl > svg,\n[data-a=\"clean\"] > svg {\n  width: 4vh;\n  height: 4vh;\n  margin-right: 2vh;\n  color: var(--es-acc);\n}\n.sl {\n  gap: 0;\n  min-height: 8vh;\n}\n.sl .lb {\n  font-size: 3.15vh;\n}\n.body .track {\n  height: 3.8vh;\n  border: none;\n  background: #ffffff26;\n  overflow: visible;\n  margin-right: 12vh;\n}\n.track:before {\n  content: \"\";\n  position: absolute;\n  inset: -1.7vh 0;\n}\n.track .fill {\n  background: var(--es-acc);\n  border-radius: 4vh;\n  transform: none !important;\n  width: var(--level);\n}\n.track .fill:after {\n  content: \"\";\n  position: absolute;\n  right: -1.8vh;\n  width: 3.8vh;\n  height: 3.8vh;\n  background: white;\n  border-radius: 50%;\n  box-shadow: 0 2px 7px #0005;\n}\n.body .track .v {\n  right: -12vh;\n  color: var(--es-acc);\n  font-size: 3.2vh;\n}\n.quick .sl {\n  flex-wrap: wrap;\n  margin: 3.8vh 0;\n  row-gap: 1.6vh;\n}\n.quick .sl .lb {\n  flex: auto;\n  font-size: 3.6vh;\n}\n.quick .track {\n  flex: 0 0 100%;\n  margin: 0;\n}\n.quick .track .v {\n  right: 0;\n  top: -6vh;\n  bottom: auto;\n  font-size: 3.6vh;\n}\n.quick .body .tl[data-a=\"clean\"] {\n  margin-top: 4vh;\n  padding: 1.5vh 0;\n  height: 11vh;\n  gap: 0;\n}\n.quick [data-a=\"clean\"] svg:last-child {\n  margin-left: auto;\n  color: #ffffff9c;\n}\n.quick [data-a=\"clean\"] .s {\n  font-size: 2.55vh;\n  opacity: 0.8;\n}\n.body .sec {\n  margin: 3.5vh 0 1.3vh;\n  font-size: 2.45vh;\n  letter-spacing: 0.1em;\n}\n.body .sec:first-child {\n  margin-top: 0.8vh;\n}\n.body .tiles {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0 5vw;\n}\n.body .tiles .tl,\n.body .row {\n  min-height: 10.7vh;\n  height: auto;\n  flex-direction: row;\n  align-items: center;\n  justify-content: start;\n  padding: 0.9vh 0.5vh;\n  border: 0;\n  border-bottom: 1px solid #ffffff20;\n  border-radius: 0;\n  background: none;\n  margin: 0;\n}\n.tiles .tl ha-icon {\n  margin-right: 2vh;\n  color: var(--es-acc);\n  opacity: 1;\n}\n.tiles .tl .n {\n  font-size: 3.2vh;\n}\n.tiles .tl .s,\n.body .row small {\n  font-size: 2.45vh;\n  opacity: 0.74;\n  color: white;\n}\n.tiles .tl[data-a=\"toggle\"]:after,\n.tiles .tl[data-a=\"mic\"]:after {\n  content: \"\";\n  margin-left: auto;\n  width: 9vh;\n  height: 5vh;\n  border-radius: 4vh;\n  flex: none;\n  background:\n    radial-gradient(circle at 2.5vh, white 1.92vh, transparent 2vh), #ffffff30;\n}\n.tiles .tl.on[data-a]:after {\n  background:\n    radial-gradient(circle at 6.5vh, var(--es-on-acc) 1.92vh, transparent 2vh),\n    var(--es-acc);\n}\n.body .chip,\n.body .bt,\n.body .tn {\n  height: 7.8vh;\n  font-size: 2.95vh;\n  border-radius: 4vh;\n  border-color: transparent;\n}\n.body .chip.sel,\n.body .bt.go,\n.body .tn.sel {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n}\n.body .row.sel {\n  color: var(--es-acc);\n}\n.body .row.sel .r {\n  color: inherit;\n}\n.body .row[data-a=\"mroom\"],\n.body .row[data-a=\"wsource\"] {\n  padding-left: 2vh;\n  padding-right: 2vh;\n}\n.body .row[data-a=\"mroom\"].sel,\n.body .row[data-a=\"wsource\"].sel {\n  background: rgba(var(--es-acc-rgb), 0.12);\n  border-radius: 2vh;\n  border-color: transparent;\n}\n.body .row[data-a=\"wsource\"] .r {\n  font-size: 4vh;\n}\n.body[data-page=\"about\"] .row {\n  min-height: 8vh;\n}\n.body[data-page=\"alerts\"] .bt:first-child,\n.body .editNames svg {\n  color: var(--es-acc);\n}\n.nameTools,\n.timerNames > div {\n  display: flex;\n  align-items: center;\n  gap: 2vh;\n  font-size: 3vh;\n}\n.nameTools {\n  justify-content: space-between;\n}\n.nameTools button,\n.timerNames button {\n  display: grid;\n  place-items: center;\n  background: #ffffff10;\n  border-radius: 5vh;\n  height: 8vh;\n  padding: 0 2.5vh;\n}\n.nameTools [data-a=\"saveNames\"] {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n  font-weight: 600;\n}\n.timerNames {\n  margin: 1vh 0;\n}\n.timerNames > div {\n  height: 10vh;\n  border-bottom: 1px solid #ffffff20;\n}\n.timerNames span {\n  font-variant-numeric: tabular-nums;\n  opacity: 0.75;\n}\n.timerNames button {\n  width: 8vh;\n  padding: 0;\n}\n.timerNames [data-a=\"moveUp\"] svg {\n  transform: rotate(180deg);\n}\n.timerNames input {\n  flex: 1;\n  min-width: 0;\n  font: inherit;\n  color: white;\n  background: #04102299;\n  border-radius: 2vh;\n  border: 1px solid #ffffff26;\n  padding: 1.5vh 2vh;\n}\n.hd .btn:has(.bdg:not(:empty)) {\n  display: flex;\n  flex-direction: column;\n  justify-content: center;\n  align-items: center;\n}\n.hd .btn:has(.bdg:not(:empty)) svg {\n  height: 4.1vh;\n}\n.hd .bdg {\n  font-size: 2.4vh;\n  line-height: 1.1;\n}\n.body .info {\n  column-gap: 6vw;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.body .kv {\n  gap: 2vh;\n  font-size: 2.8vh;\n  align-items: center;\n  overflow-wrap: anywhere;\n  padding: 1.6vh 0;\n}\n.body .kv span:last-child {\n  text-align: right;\n}\n.body details {\n  margin-top: 5vh;\n  font-size: 3vh;\n}\n.body summary {\n  cursor: pointer;\n  padding: 2vh 0;\n  color: var(--es-acc);\n}\n\n.mediaPrefs {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 4vw;\n}\n.mediaPrefs section {\n  min-width: 0;\n}\n.mediaPrefs section + section {\n  border-left: 1px solid #ffffff21;\n  padding-left: 4vw;\n}\n.mediaPrefs .row {\n  padding: 2.4vh 0;\n  gap: 1vh;\n}\n.mediaPrefs .t {\n  overflow-wrap: anywhere;\n}\n.mediaPrefs .row .t small {\n  line-height: 1.35;\n  margin-top: 0.8vh;\n}\n.mediaPrefs .sw {\n  margin-left: 1vh;\n}\n","alerts":":host(:not(.finished)) {\n  top: auto;\n  bottom: 1vh;\n  left: 2.8vw;\n  right: 2.8vw;\n}\n:host(:not(.finished)) .box {\n  max-width: none;\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n  padding: 0 2vh;\n  box-shadow: none;\n  border-radius: 2vh;\n  background: #051123d9;\n  font-size: 3vh;\n}\n.box .t {\n  flex: 1;\n  gap: 1.6vh;\n  min-width: 0;\n  position: relative;\n  border: none !important;\n  height: 6.4vh;\n  padding: 0.5vh 0;\n  color: var(--es-acc);\n}\n.box .t:nth-child(2) {\n  color: #79e1d4;\n}\n.box .t:nth-child(3) {\n  color: #bba2ff;\n}\n.box .nm {\n  font-size: 3vh;\n  font-weight: 550;\n  opacity: 1;\n  flex: 1;\n}\n.box .tm {\n  font-size: 4.6vh;\n  color: white;\n  letter-spacing: -0.15vh;\n  font-weight: 550;\n}\n.box i {\n  position: absolute;\n  bottom: 0;\n  height: 0.5vh;\n  background: currentColor;\n  border-radius: 1vh;\n}\n:host(.finished) {\n  position: fixed;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  background: #020817b5;\n  backdrop-filter: blur(8px);\n  z-index: 900;\n}\n:host(.finished) .box {\n  width: 74vw;\n  max-width: none;\n  padding: 4vh;\n  border: 2px solid var(--es-acc);\n  font-size: 4vh;\n  cursor: default;\n}\n.finishTitle {\n  font-size: 4.4vh;\n  color: var(--es-acc);\n  margin-bottom: 3vh;\n}\n.doneList {\n  overflow: auto;\n  max-height: 53vh;\n}\n.doneList,\n.doneList * {\n  touch-action: pan-y !important;\n}\n.finishedRow {\n  display: flex;\n  gap: 2vh;\n  align-items: center;\n  border-top: 1px solid #ffffff26;\n  padding: 3vh 0;\n}\n.finishedRow strong {\n  flex: 1;\n  font-size: 6.4vh;\n  overflow-wrap: anywhere;\n}\n.box button {\n  font: inherit;\n  padding: 2vh 4vh;\n  border-radius: 6vh;\n  border: 0;\n  background: #ffffff18;\n  color: white;\n}\n.box button:last-child {\n  color: var(--es-on-acc);\n  background: var(--es-acc);\n}\n.box > button {\n  width: 100%;\n}\n.snooze {\n  display: flex;\n  align-items: center;\n  gap: 2vh;\n  height: 7.4vh;\n}\n.snooze button {\n  font-size: 2.8vh;\n  padding: 1vh 2.5vh;\n}\n:host(.custom.top-right:not(.finished)),\n:host(.custom.top-left:not(.finished)) {\n  top: 12vh;\n  bottom: auto;\n}\n:host(.custom:not(.finished)) .box {\n  width: fit-content;\n  min-width: 36vw;\n  max-width: 100%;\n}\n:host(.custom.top-right) .box,\n:host(.custom.bottom-right) .box {\n  margin-left: auto;\n}\n.wrap .panel {\n  flex-direction: row;\n  border: 2px solid var(--c);\n  background: radial-gradient(ellipse at top right, var(--c22), transparent 64%), var(--es-base, #101d2e);\n  max-height: 87vh;\n}\n.beacon {\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  min-width: 0;\n  padding: 2vh;\n}\n.beacon .bar {\n  display: none;\n}\n.beacon .ic {\n  border-radius: 50%;\n  width: 10vh;\n  height: 10vh;\n  background: var(--c14);\n  box-shadow: 0 0 0 1.1vh var(--c14);\n}\n.beacon .hd {\n  gap: 3vh;\n}\n.beacon .title {\n  font-size: 5.3vh;\n  letter-spacing: -0.1vh;\n  font-weight: 600;\n}\n.beacon .kick {\n  font-size: 2.7vh;\n}\n.beacon .body {\n  font-size: 3.45vh;\n  overflow-wrap: anywhere;\n}\n.wrap nav {\n  width: 26vw;\n  flex: none;\n  overflow: auto;\n  max-height: 80vh;\n  padding: 2.4vh;\n  background: #02081355;\n  border-right: 1px solid #ffffff26;\n}\n.wrap nav,\n.wrap nav * {\n  touch-action: pan-y !important;\n}\n.wrap nav button {\n  display: block;\n  text-align: left;\n  border: 1px solid transparent;\n  border-radius: 2vh;\n  background: none;\n  color: white;\n  font: 500 3.1vh/1.28 inherit;\n  font-family: inherit;\n  font-size: 3.1vh;\n  padding: 2vh;\n  width: 100%;\n  cursor: pointer;\n}\n.wrap nav button.picked {\n  border-color: var(--tone);\n  background: #ffffff0d;\n}\n.wrap nav small {\n  display: block;\n  color: var(--tone);\n  text-transform: uppercase;\n  letter-spacing: 0.1em;\n  font-size: 2.3vh;\n  margin-bottom: 1vh;\n}\n"};
   let serial = 0;
 
   const lunarNames = [
@@ -1055,7 +1055,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.1.0";
+  var VERSION = "3.2.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -2020,7 +2020,7 @@
   ];
 
   var SET_STYLE = [
-    ":host{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.66);font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}",
+    ":host{position:relative;display:block;height:100vh;width:100%;overflow:hidden;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}",
     "ha-icon{display:inline-flex;}",
     ".panel{position:relative;display:flex;width:94vw;height:90vh;box-sizing:border-box;background:linear-gradient(180deg,var(--es-pan1,#1c2540),var(--es-pan2,#121829));border:1px solid rgba(255,255,255,.1);border-radius:3.4vh;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden;}",
     /* left rail */
@@ -2135,7 +2135,7 @@
   function EchoShowSettings() {
     var self = Reflect.construct(HTMLElement, [], EchoShowSettings);
     self._hass = null;
-    self._ctx = {};
+    self._generation = 0;
     self._tab = "quick";
     self._drag = null;
     self._local = {};      // entity -> value shown while waiting for HA after a change
@@ -2149,7 +2149,7 @@
     set: function (h) {
       this._hass = h;
       if (this._alarmEl) this._alarmEl.hass = h;
-      if (this._built) { runDots(this); this._refresh(false); }
+      this._updateView();
     },
     get: function () { return this._hass; },
   });
@@ -2157,16 +2157,56 @@
   EchoShowSettings.prototype._st = function (id) { return id && this._hass ? this._hass.states[id] : null; };
   EchoShowSettings.prototype._dev = function (domain, suffix) { return devEnt(this._hass, this._device, domain, suffix); };
 
-  EchoShowSettings.prototype.open = function (hass, ctx) {
-    var self = this;
-    this._hass = hass;
-    lastHass = hass || lastHass;
-    this._ctx = ctx || {};
-    this._mic = null;                   // re-read the tablet's microphone mute on every open
-    if (this._ctx.tab) this._tab = this._ctx.tab;
+  EchoShowSettings.prototype.setConfig = function (config) {
+    this._config = config;
     this._build();
-    document.body.appendChild(this);
-    Promise.all([echoDisplayName(), dashboardConfig(hass)]).then(function (r) {
+    const buttons = config.buttons || [];
+    const nav = this.shadowRoot.querySelector(".hd .btns");
+    nav.innerHTML = buttons.map((b,i) =>
+      '<div class="btn' + (b.active ? " active" : "") + '" role="button" data-i="' + i + '">' +
+      '<ha-icon icon="' + esc(b.icon || "mdi:help") + '"></ha-icon>' +
+      (b.timers ? '<span class="bdg" data-i="' + i + '"></span>' : "") + '</div>').join("");
+    EchoFocus.navigation(this.shadowRoot, buttons);
+    nav.onclick = ev => {
+      const btn = ev.target.closest(".btn");
+      if (btn) this._buttonTap(buttons[Number(btn.dataset.i)]);
+    };
+    this._updateView();
+  };
+
+  EchoShowSettings.prototype._buttonTap = function (b) {
+    if (b.active || b.action === "settings") {
+      this._tab = "quick";
+      this._paintTabs();
+      this._refresh(true);
+    } else if (b.navigation_path) {
+      navigateView(b.navigation_path);
+    } else if (b.url) window.open(b.url, "_self");
+  };
+
+  EchoShowSettings.prototype.connectedCallback = function () {
+    current = this;
+    this._updateView();
+  };
+
+  EchoShowSettings.prototype._updateView = function () {
+    if (!this.isConnected || !this._built || !this._hass) return;
+    lastHass = this._hass;
+    badgeUpdate(this);
+    this.shadowRoot.querySelector("echo-timer-overlay").update(this._hass);
+    if (this._started) {
+      if (this._dash) this._refresh(false);
+      return;
+    }
+    this._started = true;
+    this._tab = "quick";
+    this._bodyEl.innerHTML = "";
+    this._lastPage = null;
+    this._titleEl.textContent = "Settings";
+    this._mic = this._ks = null;
+    const self = this, generation = ++this._generation;
+    Promise.all([echoDisplayName(), dashboardConfig(this._hass)]).then(function (r) {
+      if (!self.isConnected || self._generation !== generation) return;
       self._name = r[0];
       self._dash = r[1] || {};
       self._es = self._dash.echo_show || {};
@@ -2181,21 +2221,12 @@
     var self = this, root = this.attachShadow({ mode: "open" });
     root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + "</style>" +
       '<div class="panel"><div class="rail"><h1>Settings</h1><div class="tabs"></div></div>' +
-      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
+      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2>Settings</h2><div class="btns"></div></div><div class="body"></div></div></div><echo-timer-overlay finished-only hidden></echo-timer-overlay>';
     this._tabsEl = root.querySelector(".tabs");
     this._bodyEl = root.querySelector(".body");
     this._titleEl = root.querySelector(".hd h2");
-    // Keep touches here: no swipe-between-views underneath.
-    ["touchstart", "touchmove", "touchend", "touchcancel", "pointerdown", "mousedown", "wheel"].forEach(function (t) {
-      self.addEventListener(t, function (ev) { ev.stopPropagation(); }, { passive: true });
-    });
-    this.addEventListener("click", function (ev) {
-      var path = ev.composedPath ? ev.composedPath() : [];
-      if (path[0] === self) self.close();  // backdrop
-    });
-    root.querySelector(".done").addEventListener("click", function () { self.close(); });
     root.querySelector(".back").onclick = () => {
-      this._tab="quick";
+      this._tab=this._tab==="names"?"timers":"quick";
       this._paintTabs();
       this._refresh(true);
     };
@@ -2205,9 +2236,6 @@
       self._tab = t.getAttribute("data-t");
       self._paintTabs();
       self._refresh(true);
-    });
-    this._bodyEl.addEventListener("input", function(ev){
-      if(ev.target.closest(".timerNames"))self._namesEditing=true;
     });
     this._bodyEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest("[data-a]") : null;
@@ -2248,7 +2276,7 @@
 
   EchoShowSettings.prototype._paintTabs = function () {
     var tabs = this._tabsShown(), h = "", self = this;
-    if (self._tab !== "quick" && !tabs.some(function (t) { return t.id === self._tab; })) this._tab = "quick";
+    if (self._tab !== "quick" && self._tab !== "names" && !tabs.some(function (t) { return t.id === self._tab; })) this._tab = "quick";
     tabs.forEach(function (t) {
       h += '<div class="tab' + (t.id === self._tab ? " sel" : "") + '" role="button" data-t="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + "</div>";
     });
@@ -2260,7 +2288,9 @@
     });
     this.shadowRoot.querySelector(".panel").classList.toggle("quick",this._tab==="quick");
     var cur = TABS.filter(function (t) { return t.id === self._tab; })[0];
-    this._titleEl.textContent = cur ? cur.label : "Settings";
+    this._bodyEl.dataset.page = this._tab;
+    this.shadowRoot.querySelector(".back").setAttribute("aria-label", this._tab === "names" ? "Back to timers" : "Back to quick controls");
+    this._titleEl.textContent = this._tab === "names" ? "Timer names" : cur ? cur.label : "Settings";
   };
 
   // Re-render the open tab when something it shows changed (not while dragging).
@@ -2269,12 +2299,13 @@
     if (this._tab === "alarms" && !this._ks) this._ksLoad();
     if ((this._tab === "general" || this._tab === "quick") && this._device && !this._mic && !this._micEntity()) this._micLoad();
     var ae = this.shadowRoot.activeElement;
-    if (ae && ae.tagName === "INPUT") return;      // don't wipe what is being typed
+    if (!force && (this._tab === "names" || (ae && ae.tagName === "INPUT"))) return;      // don't wipe what is being typed
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
-    if(!force&&this._tab==="timers"&&this._namesEditing)return;
+
     if (!force && html === this._html) return;
     this._html = html;
-    var top = force ? 0 : this._bodyEl.scrollTop;
+    var top = this._lastPage === this._tab ? this._bodyEl.scrollTop : 0;
+    this._lastPage = this._tab;
     if (this._tab !== "timers" && this._alarmEl) { this._alarmEl._putBack && this._alarmEl._putBack(); this._alarmEl = null; }
     this._bodyEl.innerHTML = html;
     this._bodyEl.scrollTop = top;
@@ -2310,8 +2341,9 @@
   EchoShowSettings.prototype._slider = function (id, icon, label, val, min, max, unit, kind) {
     if (!id) return "";
     var f = max > min ? clamp((val - min) / (max - min), 0, 1) : 0;
-    return '<div class="sl"><ha-icon icon="' + icon + '"></ha-icon><div class="lb">' + esc(label) + "</div>" +
-      '<div class="track" data-id="' + esc(id) + '" data-kind="' + kind + '" data-min="' + min + '" data-max="' + max + '" data-unit="' + esc(unit) + '">' +
+    const glyph = {"mdi:volume-high":"volume","mdi:brightness-6":"light","mdi:account-voice":"mic","mdi:music-note":"music","mdi:alarm-light-outline":"alarm"}[icon];
+    return '<div class="sl">' + (glyph ? EchoFocus.icon(glyph) : '<ha-icon icon="' + icon + '"></ha-icon>') + '<div class="lb">'  + esc(label) + "</div>" +
+      '<div class="track" style="--level:' + (100*f) + '%" data-id="' + esc(id) + '" data-kind="' + kind + '" data-min="' + min + '" data-max="' + max + '" data-unit="' + esc(unit) + '">' +
       '<div class="fill" style="transform:scaleX(' + f.toFixed(3) + ')"></div><div class="v">' + Math.round(val) + esc(unit) + "</div></div></div>";
   };
   EchoShowSettings.prototype._chips = function (opts, cur, act, extra) {
@@ -2388,18 +2420,30 @@
   EchoShowSettings.prototype._tab_quick = function () {
     const header = '<div class="deviceName">'+esc(this._name || "This display")+'</div><h3>Quick controls</h3>';
     if (!this._device) return header + this._noDevice();
-    const general = document.createElement("div");
-    general.innerHTML = this._tab_general();
-    const display = document.createElement("div");
-    display.innerHTML = this._tab_display();
-    const shortcuts = ["mic", this._dev("switch","camera_enabled"), this._dev("switch","voice_satellite")];
-    const tiles = Array.from(general.querySelectorAll(".tl")).filter(t=>shortcuts.includes(t.dataset.id));
-    const brightness = display.querySelector('.track[data-kind="light"]')?.closest(".sl");
-    const volume = Array.from(general.querySelectorAll(".sl")).find(el=>el.querySelector(".track").dataset.id===this._dev("number","volume"));
-    const clean = display.querySelector('[data-a="clean"]');
-    return header + '<div class="shortcuts">' + tiles.map(t=>t.outerHTML).join("")+"</div>" +
-      (brightness ? brightness.outerHTML : "") + (volume ? volume.outerHTML.replace(">Device<",">Device volume<") : "") +
-      (clean ? clean.outerHTML : "") + (general.querySelector(".warn")?.outerHTML || "");
+    const ms = this._micState(), cam = this._dev("switch","camera_enabled"), sat = this._dev("switch","voice_satellite");
+    const vol = this._dev("number","volume"), screen = this._dev("light","screen");
+    const shortcut = (id, glyph, label, on) => {
+      if (!id) return "";
+      const unavailable = id !== "mic" && (!this._st(id) || this._st(id).state === "unavailable");
+      return '<button type="button" class="tl' + (on && !unavailable ? " on" : "") + '" data-id="' + esc(id) +
+        '" data-a="' + (id === "mic" ? "mic" : "toggle") + '"' + (unavailable ? " disabled" : "") +
+        '><span class="disc">' + EchoFocus.icon(glyph) + '</span><span class="n">' + label +
+        '</span><span class="s">' + (unavailable ? "Unavailable" : on === null ? "…" : on ? "On" : "Off") + '</span></button>';
+    };
+    return header + '<div class="shortcuts">' +
+      (ms ? shortcut("mic","mic","Microphone",ms.muted === null ? null : !ms.muted) : "") +
+      shortcut(cam,"camera","Camera",this._isOn(cam)) + shortcut(sat,"music","Assistant",this._isOn(sat)) + "</div>" +
+      this._brightness(screen) + (vol ? this._slider(vol,"mdi:volume-high","Device volume",this._numVal(vol),0,100,"%","number") : "") +
+      '<div class="tl" role="button" data-a="clean">' + EchoFocus.icon("clean") +
+      '<div><div class="n">Clean screen</div><div class="s">Lock touch for 30 seconds</div></div>' + EchoFocus.icon("chevron-right") + '</div>' +
+      (this._mic && this._mic.msg ? '<div class="note warn">' + esc(this._mic.msg) + '</div>' : "");
+  };
+
+  EchoShowSettings.prototype._brightness = function (scr) {
+    if (!scr) return "";
+    const st = this._st(scr), local = this._local[scr];
+    const b = local && local.until > Date.now() ? local.v : (st?.attributes.brightness || 0) / 2.55;
+    return this._slider(scr,"mdi:brightness-6","Brightness",b,0,100,"%","light");
   };
 
   EchoShowSettings.prototype._tab_general = function () {
@@ -2449,10 +2493,7 @@
       var smode = this._dev("select", "screensaver_mode");
       if (scr || adapt || keep) {
         h += '<div class="sec">Screen</div>';
-        if (scr) {
-          var st = this._st(scr), b = this._local[scr] && this._local[scr].until > Date.now() ? this._local[scr].v : (st && st.attributes.brightness !== undefined && st.attributes.brightness !== null ? st.attributes.brightness / 2.55 : 0);
-          h += this._slider(scr, "mdi:brightness-6", "Brightness", b, 0, 100, "%", "light");
-        }
+        h += this._brightness(scr);
         h += '<div class="tiles c3">';
         if (adapt) { var a = this._isOn(adapt); h += this._tile(adapt, "mdi:brightness-auto", "Auto brightness", a, a ? "Follows room light" : "Off", "toggle"); }
         if (keep) { var k = this._isOn(keep); h += this._tile(keep, "mdi:lightbulb-on-outline", "Keep screen on", k, k ? "On" : "Off", "toggle"); }
@@ -2527,47 +2568,55 @@
   };
 
   EchoShowSettings.prototype._tab_timers = function () {
-    var h = '<div class="sec">This display\'s timers</div>', stt = Timers.status(this._hass), node = Timers.node(this._hass);
-    if (stt === "ok") {
-      h += '<div class="note">Timers live in Kiosk Satellite on this display' + (node ? " (ESPHome node <b>" + esc(node) + "</b>)" : "") +
-        ": the ones you ask for by voice and the ones started on the Clock page are the same list.</div>";
-    } else if (stt === "old") {
+    var h = "", stt = Timers.status(this._hass), node = Timers.node(this._hass);
+    if (stt === "old") {
       h += '<div class="note warn">Update Kiosk Satellite on this display to 2026.10.14 or later to see and start its timers here.</div>';
     } else if (stt === "none") {
       h += '<div class="note warn">Home Assistant has no Kiosk Satellite timer actions for this display' + (this._name ? ' ("' + esc(this._name) + '")' : "") +
         ". In Kiosk Satellite, run Voice Satellite natively and turn on Settings › ESPHome › Expose kiosk entities (2026.10.14 or later). " +
         "If its ESPHome node name differs a lot from its name, add <b>node: &lt;node name&gt;</b> to its entry under echo_show: devices: in the dashboard's raw config.</div>";
-    } else {
+    } else if (stt !== "ok") {
       h += this._noDevice();
     }
-    var config = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || {};
-    var named = (config.presets || []).filter((p) => p && p.name).map((p) => String(p.name));
-    var names = Prefs.get("timer_names") || EchoFocus.defaultNames(named);
-    h +=
-      '<div class="sec">Timer names</div><div class="note">Tap a name on New timer. Leave unwanted slots blank.</div><div class="timerNames">' +
-      Array.from(
-        { length: 6 },
-        (_, i) => '<input maxlength="30" placeholder="Name ' + (i + 1) + '" value="' + esc(names[i] || "") + '">'
-      ).join("") +
-      '</div><div class="chips"><div class="chip" role="button" data-a="saveNames">Save names</div><div class="chip" role="button" data-a="resetNames">Reset</div></div>';
+    h += '<div class="sec">Shortcuts</div>';
+    const names = Prefs.get("timer_names") || this._defaultNames();
+    h += '<div class="row editNames" role="button" data-a="editNames"><div class="t">Timer names<small>' +
+      esc(names.join(" · ") || "Choose up to six shortcuts") + '</small></div>' + EchoFocus.icon("chevron-right") + '</div>';
 
     var mt = this._device ? this._dev("switch", "vs_mute_timers") : null;
     if (mt) h += this._switchRow("Mute timer alerts", "A finished timer shows its alert without the sound", this._isOn(mt), "toggle", ' data-id="' + esc(mt) + '"');
-    return h + '<div class="sec">Alarm volume</div><div class="alarm"></div>' +
-      '<div class="note">While a timer rings, the "Timer finished" automation (blueprint timer_finished.yaml) turns this display\'s assistant volume up to this level and puts it back when the alert stops. ' +
-      "The sound is the timer chime under Voice Satellite › Chimes in Kiosk Satellite.</div>";
+    return h + '<div class="sec">Timer alerts</div><div class="alarm"></div>' +
+      '<div class="note">The timer automation restores the previous volume when the alert stops.</div>' +
+      (stt === "ok" ? '<details><summary>How timers work</summary><div class="note">Voice and touch share the same timers in Kiosk Satellite' +
+        (node ? " (" + esc(node) + ")" : "") + '. Change the sound under Voice Satellite › Chimes. Volume requires the Timer finished automation.</div></details>' : "");
   };
+  EchoShowSettings.prototype._defaultNames = function () {
+    var config = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || {};
+    var named = (config.presets || []).filter((p) => p && p.name).map((p) => String(p.name));
+    return EchoFocus.defaultNames(named);
+  };
+
+  EchoShowSettings.prototype._tab_names = function () {
+    const names = this._draftNames;
+    const button = (a,label,icon,disabled) => '<button data-a="' + a + '" aria-label="' + label + '"' +
+      (disabled ? " disabled" : "") + '>' + EchoFocus.icon(icon) + '</button>';
+    return '<div class="nameTools"><span>Choose up to six shortcuts for New timer.</span><button data-a="saveNames">Save changes</button></div>' +
+      '<div class="timerNames">' + names.map((name,i) =>
+        '<div data-index="' + i + '"><span>0' + (i+1) + '</span><input aria-label="Name ' + (i+1) + '" maxlength="30" value="' + esc(name) + '">' +
+        button("moveUp","Move up","chevron-down",!i) + button("moveDown","Move down","chevron-down",i===names.length-1) +
+        button("removeName","Remove","close",false) + '</div>').join("") +
+      '</div><div class="nameTools"><button data-a="addName"' + (names.length >= 6 ? " disabled" : "") +
+      '>＋ Add name</button><button data-a="resetNames">Restore defaults</button></div>';
+  };
+
   EchoShowSettings.prototype._mountAlarm = function () {
     var host = this._bodyEl.querySelector(".alarm");
     if (!host || !customElements.get("echo-alarm-settings")) return;
     var el = document.createElement("echo-alarm-settings");
     var cfg = {}, k;
-    if (this._ctx.alarm) {
-      for (k in this._ctx.alarm) cfg[k] = this._ctx.alarm[k];   // the timer card's own (per-display) settings
-    } else {
-      var tc = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || cardsOfType(this._dash || {}, "custom:echo-timer-card")[0] || {};
-      (tc.buttons || []).forEach(function (b) { if (b.settings) for (k in b.settings) if (k !== "device_volume_entity") cfg[k] = b.settings[k]; });
-    }
+    var tc = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || cardsOfType(this._dash || {}, "custom:echo-timer-card")[0] || {};
+    (tc.buttons || []).forEach(function (b) { if (b.settings) Object.assign(cfg,b.settings); });
+    Object.assign(cfg, tc.settings || {});
     var es = (this._es && this._es.timers) || {};
     for (k in es) cfg[k] = es[k];
     // Kiosk Satellite rings with its own chime: only the volume is set here.
@@ -2737,7 +2786,7 @@
     var prof = matchDisplay(c.devices, this._name) || {};
     var cfgRoom = prof.default_player !== undefined ? prof.default_player : c.default_player;
     var room = p.media_room !== null ? p.media_room : cfgRoom;
-    var h = '<div class="sec">This display controls</div>';
+    var h = '<div class="mediaPrefs"><section><div class="sec">Default player</div>';
     (c.players || []).forEach(function (pl) {
       if (typeof pl === "string") pl = { entity: pl };
       var st = self._st(pl.entity);
@@ -2750,7 +2799,7 @@
       '</small></div><div class="r">' + (room === lpe ? "\u2713" : "") + "</div></div>";
     h += '<div class="row' + (!room ? " sel" : "") + '" role="button" data-a="mroom" data-v=""><div class="t">No fixed room<small>Show whatever is playing</small></div><div class="r">' + (!room ? "✓" : "") + "</div></div>";
     var follow = p.media_follow !== null ? p.media_follow : c.follow_playing !== false;
-    h += '<div class="sec">Behaviour</div>' + this._switchRow("Follow what's playing", "When this room is quiet, show one that's playing. Skips rooms with their own display", follow, "prefbool", ' data-k="media_follow" data-v="' + (follow ? "0" : "1") + '"');
+    h += '</section><section><div class="sec">Playback</div>' + this._switchRow("Follow what's playing", "When this room is quiet, show one that's playing. Skips rooms with their own display", follow, "prefbool", ' data-k="media_follow" data-v="' + (follow ? "0" : "1") + '"');
     if (lst) {
       var dvol = p.media_device_volume !== null ? p.media_device_volume : c.local_volume !== "media";
       h += this._switchRow("Volume slider follows the buttons", dvol ? "This display's slider sets the device volume, like its volume buttons" : "This display's slider sets Kiosk Satellite's separate media volume", dvol, "prefbool", ' data-k="media_device_volume" data-v="' + (dvol ? "0" : "1") + '"');
@@ -2760,7 +2809,7 @@
       h += '<div class="sec">Music Assistant</div><div class="row static"><div class="t">Live queue<small>' + esc(ms ? ms.detail : "Opens when the media page is first shown") +
         '</small></div><div class="r">' + esc(ms ? ms.label : "—") + "</div></div>";
     }
-    return h;
+    return h + "</section></div>";
   };
 
   EchoShowSettings.prototype._tab_alerts = function () {
@@ -2863,10 +2912,26 @@
   // --- actions ---
   EchoShowSettings.prototype._act = function (a, el) {
     var h = this._hass, id = el.getAttribute("data-id"), v = el.getAttribute("data-v"), k = el.getAttribute("data-k");
-    if(a==="saveNames"||a==="resetNames"){
-      var names=Array.from(this._bodyEl.querySelectorAll(".timerNames input"),el=>el.value.trim()).filter(Boolean);
-      this._namesEditing=false;
-      Prefs.set("timer_names",a==="resetNames"?null:[...new Set(names)]);
+    if (a === "editNames") {
+      this._draftNames = (Prefs.get("timer_names") || this._defaultNames()).slice(0,6);
+      this._tab = "names";
+      this._paintTabs();
+    } else if (this._tab === "names") {
+      const names = Array.from(this._bodyEl.querySelectorAll(".timerNames input"), input => input.value);
+      const i = Number(el.closest("[data-index]")?.dataset.index);
+      if (a === "saveNames") {
+        this._tab = "timers";
+        this._paintTabs();
+        Prefs.set("timer_names", [...new Set(names.map(n=>n.trim()).filter(Boolean))]);
+      } else {
+        if (a === "addName" && names.length < 6) names.push("");
+        if (a === "removeName") names.splice(i,1);
+        if (a === "moveUp" || a === "moveDown") names.splice(i+(a==="moveUp"?-1:1),0,names.splice(i,1)[0]);
+        this._draftNames = a === "resetNames" ? this._defaultNames() : names;
+        this._refresh(true);
+        if (a === "addName") this._bodyEl.querySelector(".timerNames > :last-child input")?.focus();
+        return;
+      }
     } else if (a === "mic") {
       this._micToggle();
     } else if (a === "toggle" && id) {
@@ -2898,7 +2963,6 @@
       Prefs.set("media_room", v || "");
     } else if (a === "ntest") {
       if (window.echoNotify) {
-        this.close();
         window.echoNotify.show({ title: "Test alert", kicker: "Echo Show Dashboard", severity: "moderate", sound: false, message: "This is what an alert looks like on this display.\n\nTap Dismiss to close it." });
       }
       return;
@@ -2920,6 +2984,7 @@
     var f = clamp((x - r.left) / r.width, 0, 1);
     var v = Math.round((min + f * (max - min)) / 5) * 5;
     d.v = v;
+    tr.style.setProperty("--level", (100*(v-min)/(max-min))+"%");
     tr.querySelector(".fill").style.transform = "scaleX(" + ((v - min) / (max - min)).toFixed(3) + ")";
     tr.querySelector(".v").textContent = v + tr.getAttribute("data-unit");
   };
@@ -2943,51 +3008,37 @@
     el.innerHTML = '<ha-icon icon="mdi:spray-bottle"></ha-icon><div class="big">30</div><div class="sm">Touch is off while you clean the screen</div>';
     this.shadowRoot.appendChild(el);
     var big = el.querySelector(".big");
-    var t = setInterval(function () {
+    this._cleanTick = setInterval(function () {
       left--;
       big.textContent = left;
-      if (left <= 0) { clearInterval(t); el.remove(); self.close(); }
+      if (left <= 0) { clearInterval(self._cleanTick); el.remove(); }
     }, 1000);
   };
 
-  EchoShowSettings.prototype.close = function () {
+  EchoShowSettings.prototype.disconnectedCallback = function () {
+    this._generation++;
+    this._started = false;
+    this._dash = this._drag = null;
+    badgeDetach(this);
+    clearInterval(this._cleanTick);
+    this.shadowRoot?.querySelector(".clean")?.remove();
     if (this._alarmEl && this._alarmEl._putBack) this._alarmEl._putBack();
-    if (window.EchoAlarmSound && window.EchoAlarmSound.hush) window.EchoAlarmSound.hush();
     this._alarmEl = null;
-    if (this.parentNode) this.parentNode.removeChild(this);
-    current = null;
-    if (this.onclose) this.onclose();
+    if (current === this) current = null;
   };
 
+  var current = null;
   if (!customElements.get("echo-show-settings")) customElements.define("echo-show-settings", EchoShowSettings);
 
-  var current = null;
-  // Open the settings panel from a card. ctx: { tab, alarm: {clock card settings} }.
-  function openSettings(card, ctx) {
-    if (current) return current;
-    var el = document.createElement("echo-show-settings");
-    current = el;
-    el.onclose = function () { if (card) card._settingsEl = null; };
-    el._config = card._config;
-    el.open(card._hass, ctx);
-    const nav = card.shadowRoot.querySelector(".btns");
-    if (nav) {
-      const bar = nav.cloneNode(true);
-      bar.querySelectorAll(".bdg").forEach(b => b.remove());
-      bar.querySelectorAll(".btn").forEach(btn => {
-        const b = card._config.buttons[Number(btn.dataset.i)];
-        const settings = b.action === "settings" || b.action === "timer-settings";
-        btn.classList.toggle("active",settings);
-        btn.onclick = () => {
-          el.close();
-          if(!settings) card._buttonTap(b);
-        };
-      });
-      el.shadowRoot.querySelector(".hd").appendChild(bar);
-      runDots(el);
-    }
-    if (card) card._settingsEl = el;
-    return el;
+  function navigateView(path) {
+    window.history.pushState(null, "", path);
+    window.dispatchEvent(new Event("location-changed", { bubbles:true, composed:true }));
+  }
+
+  // Existing action: settings shortcuts use the same destination as the new gear.
+  function openSettings(card) {
+    const dash = window.EchoShowPage?.dashboard || window.location.pathname.split("/")[1] || "lovelace";
+    navigateView("/" + dash + "/settings");
   }
 
   // ---------- timer overlay ----------
@@ -3377,7 +3428,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
 
 
   // ---------- small helpers ----------
@@ -3785,9 +3836,9 @@
       '<div class="bg"></div><div class="fx"></div>' +
       '<div class="content">' +
       '<div class="top">' +
-      '<div class="col now" role="button"></div>' +
+      '<div class="col now"></div>' +
       '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div></div>' +
-      '<div class="hero"><div class="temp"></div><div class="summary"></div></div>' +
+      '<div class="hero"><button type="button" class="temp"></button><div class="summary"></div></div>' +
       '<div class="facts"></div></div>' +
       '<div class="fc" role="button"><div class="scroller"></div><div class="mode"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
@@ -3821,7 +3872,7 @@
       self._scrollEl.scrollLeft=0;
       self._renderChart();
     };
-    this._nowEl.addEventListener("click", function () { self._openPicker(); });
+    this._tempEl.addEventListener("click", function () { self._openPicker(); });
     this._fcEl.addEventListener("click", function () {
       self._mode = self._mode === "daily" ? "hourly" : "daily";
       self._chartSig = "";
@@ -4089,13 +4140,15 @@
 
     var F = EchoFocus,
       root = this.shadowRoot;
-    this._nowEl.innerHTML =
-      '<span class="place">' +
-      esc(cur.name || "Weather") +
-      (srcCount > 1 ? " ⌄" : "") +
-      "</span><time>" +
-      esc(this._fmtTime(Date.now())) +
-      "</time>";
+    const now = new Date();
+    const dateOpts = { weekday: "short", month: "short", day: "numeric", timeZone: this._hass.config?.time_zone };
+    let date;
+    try { date = now.toLocaleDateString("en-US", dateOpts); }
+    catch (_) { date = now.toLocaleDateString(); }
+    this._nowEl.innerHTML = "<time>" + esc(this._fmtTime(now)) + "</time><span>" + esc(date) + "</span>";
+    this._tempEl.disabled = srcCount < 2;
+    this._tempEl.setAttribute("aria-label", (srcCount > 1 ? "Change weather source, currently " : "") +
+      (cur.name || "Weather") + (cur.temp === null ? "" : ", " + Math.round(cur.temp) + " degrees"));
     this._tempEl.textContent = cur.temp === null ? "–" : Math.round(cur.temp) + "°";
     root.querySelector(".summary").innerHTML =
       "<strong>" +
@@ -4571,7 +4624,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "4.1.0";
+  var VERSION = "4.2.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -4787,7 +4840,9 @@
   ].join("");
   // Inside the shared settings panel: no backdrop, frame or header of its own.
   var SET_EMBED = ":host{position:static;display:block;background:none;z-index:auto;}.bd,.hd,.dev{display:none;}" +
-    ".panel{width:auto;background:none;border:none;box-shadow:none;padding:0;border-radius:0;}";
+    ".panel{width:auto;background:none;border:none;box-shadow:none;padding:0;border-radius:0;}" +
+    ".track{height:4vh;overflow:visible;border:none;background:#ffffff26}.fill{transform:none!important;width:var(--level);border-radius:4vh;background:var(--es-acc)}" +
+    ".fill:after{content:'';position:absolute;right:-1.9vh;width:4vh;height:4vh;border-radius:50%;background:white;box-shadow:0 2px 6px #0004}";
 
   function EchoAlarmSettings() {
     var self = Reflect.construct(HTMLElement, [], EchoAlarmSettings);
@@ -4897,6 +4952,7 @@
   EchoAlarmSettings.prototype._paint = function () {
     if (!this._fill) return;
     var v = this._volume();
+    this._fill.style.setProperty("--level", (100*(v-10)/90)+"%");
     this._fill.style.transform = "scaleX(" + ((v - 10) / 90).toFixed(3) + ")";
     this._vv.textContent = Math.round(v) + "%";
     var tone = this._tone();
@@ -7230,7 +7286,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -8280,14 +8336,14 @@
     var self = this, root = this.shadowRoot, names = [];
     for (var i = 0; i < members.length; i++) names.push(this._roomName(members[i]));
     var set = function (sel, v) { var el = root.querySelector(sel); if (el.textContent !== v) el.textContent = v; };
-    set(".idle .hn", names[0] || "");
+    set(".idle .hn", (names[0] || "").replace(/Echo Show (\d+)$/i, "Echo\u00a0Show\u00a0$1"));
     set(".idle .sub", names.length > 1 ? "Grouped with " + names.slice(1).join(", ") : "Pick a station or browse your music");
     this._stopTick();
     // Up to six radio stations from the Music Assistant library, beside the room controls.
     var qn = Math.min(this._config.quick_favorites || 0, 6);
     var idle = root.querySelector(".idle"), qf = root.querySelector(".qf");
     var show = function (list) {
-      var sig = list.map(function (x) { return x.id; }).join("|");
+      var sig = JSON.stringify(list.map(x => [x.id, x.title, x.sub, x.img]));
       if (qf.getAttribute("data-sig") === sig) return;
       qf.setAttribute("data-sig", sig);
       self._quick = list;
@@ -8332,7 +8388,7 @@
     var album = a.media_album_name || "";
     var src = srcLabel(st);
     var live = !a.media_duration && /radio|soma|tunein/i.test([a.media_content_type,a.media_content_id,a.media_channel,src && src[1]].join(" "));
-    var srcHtml = (src ? esc(src[1]) + " / " : "") + (live ? "Live radio" : st.state === "paused" ? "Paused" : "Now playing");
+    var srcHtml = (src && !(live && src[1] === "Radio") ? esc(src[1]) + " / " : "") + (live ? "Live radio" : st.state === "paused" ? "Paused" : "Now playing");
     this._npEl.classList.toggle("liveRadio",live);
     var srcEl = root.querySelector(".src");
     this._artEl.dataset.initial = Array.from(title)[0].toUpperCase();
@@ -9281,6 +9337,8 @@
 
   EchoMediaCard.prototype._renderGrid = function (append, added) {
     var br = this._br, h = "";
+    this._gridEl.classList.toggle("stationShelf", br.tab === "radio" && !this._view() &&
+      !br.more && br.items.length > 3 && br.items.length <= 6);
     if (!append) {
       if (!br.items.length && br.more) { this._gridEl.innerHTML = '<div class="msg">Loading…</div>'; return; }
       if (!br.items.length) {
@@ -9426,12 +9484,12 @@
     var round = it.mtype === "artist";
     var title = it.title, subtitle = it.sub;
     if(it.mtype === "radio" && (!subtitle || subtitle === "Radio")){
-      const match = title.match(/^([A-Z]{3,6}(?:-FM)?)\s+(\d{2,3}\.\d.*)$/);
+      const match = title.match(/^([A-Z]{3,6}(?:-FM)?)\s+(\d{2,3}\.\d.*|[A-Z][a-z].*)$/);
       if(match){ title=match[1]; subtitle=match[2]; }
     }
     return '<div class="tile' + (round ? " round" : /^(radio|somafm)$/.test(it.mtype) ? " station" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
       '<div class="ti"><ha-icon icon="' + (TYPE_ICON[it.mtype] || "mdi:music") + '"></ha-icon>' +
-      (it.img ? '<img loading="lazy" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
+      (it.img ? '<img loading="' + (it.mtype === "radio" || it.mtype === "somafm" ? "eager" : "lazy") + '" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
       (withMore && it.kind === "ma" && it.mtype !== "radio" && it.mtype !== "somafm" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
       '<div class="tt">' + esc(title) + '</div><div class="ts">' + esc(subtitle || "") + "</div></div>";
   };
@@ -9477,7 +9535,7 @@
   };
 
   EchoMediaCard.prototype._somaTile = function (n) {
-    return { kind: "folder", mtype: "somafm", id: "somafm", title: "SomaFM", sub: n + " stations", img: this._config.somafm_logo };
+    return { kind: "folder", mtype: "somafm", id: "somafm", title: "SomaFM", sub: n + " stations", img: fixImg(this._config.somafm_logo) };
   };
 
   function byTitle(a, b) { return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1; }
@@ -9529,15 +9587,17 @@
     return (x.artists || []).map(function (a) { return a.name; }).filter(function (n) { return !!n; }).join(", ");
   }
 
-  // Music Assistant hands back artwork exactly as it was saved. A logo uploaded as
-  // http://<ip>:8123/local/... is blocked on an https dashboard (mixed content), so use the same
-  // path on the page's own origin, which Home Assistant serves over https.
+  // HA uploads can retain an old server address in Music Assistant. Resolve
+  // them on the current HA origin, including on plain HTTP kiosks.
   function fixImg(u, loc) {
     loc = loc || window.location;
-    if (typeof u !== "string" || !/^http:\/\//i.test(u) || loc.protocol !== "https:") return u;
-    var a = document.createElement("a");
-    a.href = u;
-    return /^\/(local|api|hacsfiles)\//.test(a.pathname) ? loc.origin + a.pathname + a.search : u;
+    if (typeof u !== "string" || !/^https?:\/\//i.test(u)) return u;
+    var a;
+    try { a = new URL(u); } catch (_) { return u; }
+    if (a.pathname.startsWith("/local/")) return a.pathname + a.search + a.hash;
+    if (a.protocol === "http:" && loc.protocol === "https:" && /^\/(api|hacsfiles)\//.test(a.pathname))
+      return loc.origin + a.pathname + a.search;
+    return u;
   }
 
   function maTile(x) {
@@ -9771,7 +9831,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
 
   // An entity's name (EchoShow.entName, which also works without friendly_name).
   function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
@@ -9809,11 +9869,11 @@
 
   // ---------- profiles ----------
   var PMETA = {
-    home: { name: "Home", icon: "mdi:home-outline", color: "#ffb340" },
-    wake: { name: "Wake", icon: "mdi:weather-sunset-up", color: "#ffd66b" },
+    home: { name: "Home", icon: "mdi:home-outline", color: "#ffda97" },
+    wake: { name: "Wake", icon: "mdi:weather-sunset-up", color: "#86dfd3" },
     sleep: { name: "Sleep", icon: "mdi:weather-night", color: "#a291ff" },
     away: { name: "Away", icon: "mdi:home-export-outline", color: "#5cc2ff" },
-    vacation: { name: "Vacation", icon: "mdi:airplane", color: "#52e0bd" },
+    vacation: { name: "Vacation", icon: "mdi:airplane", color: "#ff987a" },
   };
   var PORDER = ["home", "wake", "sleep", "away", "vacation"];
   var EXTRA_COLORS = ["#ff8fb1", "#9be15d", "#f6a5ff", "#7ee8fa"];
@@ -10259,7 +10319,7 @@
     });
     root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.climate + "</style>" +
       '<div class="root climate"><div class="content">' +
-      '<div class="top"><div class="house" role="button"></div>' +
+      '<div class="top"><button class="sectionBack" aria-label="Back to thermostat">' + EchoFocus.icon("arrow-left") + '</button><strong class="sectionTitle"></strong><div class="house" role="button"></div>' +
       (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
       '<div class="tright"><div class="undo" role="button">Undo</div><div class="save" role="button">Save</div></div></div>' +
       '<div class="pane p-now"></div><div class="pane p-sched"></div><div class="pane p-comfort"></div><div class="pane p-ins"></div>' +
@@ -10286,6 +10346,12 @@
       var t = ev.target.closest ? ev.target.closest(".sg") : null;
       if (t) self._setTab(t.getAttribute("data-tab"), true);
     });
+    root.querySelector(".sectionBack").onclick = () => {
+      if (this._optionsOpen) {
+        this._optionsOpen = false;
+        this._renderComfort();
+      } else this._setTab(this._config.tabs.includes("now") ? "now" : this._config.tabs[0], true);
+    };
     this._houseEl.addEventListener("click", function () { self._openHouse(); });
     this._saveEl.addEventListener("click", function () { self._saveComfort(); });
     this._undoEl.addEventListener("click", function () { self._comfDraft = null; self._renderComfort(); });
@@ -10325,6 +10391,8 @@
     if (this._config.tabs.indexOf(id) === -1) id = this._config.tabs[0];
     if (user && window.EchoShow && window.EchoShow.prefs) window.EchoShow.prefs.set("climate_tab", id);
     this._tab = id;
+    this._optionsOpen = false;
+    this._rootEl.querySelector(".sectionTitle").textContent = {schedule:"Weekly schedule",comfort:"Comfort profiles",insights:"Insights"}[id] || "";
     this._chooser = "";
     this._rootEl.setAttribute("data-tab", id);
     var sgs = this.shadowRoot.querySelectorAll(".sg");
@@ -10417,7 +10485,7 @@
     this._closeSheet();
     var sh = document.createElement("div");
     sh.className = "sheet";
-    sh.innerHTML = '<div class="sbox hbox"><div class="shd"><div></div><h2>House</h2><div class="sbtn ok" role="button" data-h="close">Done</div></div><div class="hb"></div></div>';
+    sh.innerHTML = '<div class="sbox hbox"><div class="shd"><div></div><h2>House mode</h2><div class="sbtn ok" role="button" data-h="close">Done</div></div><div class="hb"></div></div>';
     var self = this;
     sh.addEventListener("click", function (ev) {
       if (ev.target === sh) { self._closeSheet(); return; }
@@ -10744,10 +10812,18 @@
       tool.innerHTML = EchoFocus.icon({mode:"thermostat",fan:"music",profile:"home-outline",hold:"clock-outline"}[key],28)+esc(label);
       tools.appendChild(tool);
       row.hidden = this._chooser !== key;
+      const heading = row.querySelector(".lbl");
+      if (heading) heading.textContent = {mode:"System mode",fan:"Fan mode",hold:"Hold temperature",profile:"Use a profile"}[key] || heading.textContent;
       row.insertAdjacentHTML("beforeend",'<button data-a="choose" data-v="" aria-label="Close">×</button>');
     }
     side.prepend(tools);
     side.classList.toggle("choosing",!!this._chooser);
+    side.onclick = ev => {
+      if (ev.target === side && this._chooser) {
+        this._chooser = "";
+        this._paintSide();
+      }
+    };
     if (hasPkg) side.insertAdjacentHTML("beforeend",this._todayHtml());
   };
 
@@ -10972,7 +11048,7 @@
     h += '</div><div class="sedit"></div></div>';
     var now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
     DAYS.forEach(function (d) {
-      h += '<div class="srow" role="button" data-day="' + d + '"><div class="dl' + (d === today ? " today" : "") + '">' + DAY_NAME[d].slice(0, 3) + '</div><div class="sbar">';
+      h += '<div class="srow" role="button" data-day="' + d + '"><div class="dl' + (d === today ? " tdy" : "") + '">' + DAY_NAME[d].slice(0, 3) + '</div><div class="sbar">';
       self._daySegs(week, d).forEach(function (s) {
         var m = pmeta(s.p, profiles), w = (s.to - s.from) / 14.4, pr = profiles[s.p] || {};
         h += '<div class="sseg" style="left:' + (s.from / 14.4) + "%;width:" + w + "%;background:" + m.color + '">' +
@@ -10985,7 +11061,7 @@
     PORDER.concat(Object.keys(profiles).filter(function (k) { return PORDER.indexOf(k) === -1; })).forEach(function (k) {
       if (!(k in profiles)) return;
       var m = pmeta(k, profiles);
-      h += '<span><i style="background:' + m.color + '"></i>' + esc(m.name) + "</span>";
+      h += '<span><i style="background:' + m.color + '"></i>' + esc(m.name) + " " + fmtT(profiles[k].low,self._unit()) + "–" + fmtT(profiles[k].high,self._unit()) + "°</span>";
     });
     h += "</div>";
     if (this._schedEl.innerHTML !== h) this._schedEl.innerHTML = h;
@@ -11000,7 +11076,7 @@
     var sh = document.createElement("div");
     sh.className = "sheet";
     sh.innerHTML = '<div class="sbox"><div class="shd"><div class="sbtn" role="button" data-d="cancel">Cancel</div><h2>' + DAY_NAME[day] + '</h2><div class="sbtn ok" role="button" data-d="save">Save</div></div>' +
-      '<div class="sbody"><div class="plist"></div><div class="pedit"></div></div></div>';
+      '<div class="sbody"><div class="plist"></div><div class="pedit"></div></div><div class="dayCopy"><div class="copy"></div></div></div>';
     var self = this;
     sh.addEventListener("click", function (ev) {
       if (ev.target === sh) { self._closeSheet(); return; }
@@ -11021,7 +11097,7 @@
       else if (a === "copy") { de.copy[v] = !de.copy[v]; self._paintDay(false); }
       else if (a === "copyset") {
         DAYS.forEach(function (d) { de.copy[d] = false; });
-        (v === "weekdays" ? ["mon", "tue", "wed", "thu", "fri"] : v === "weekend" ? ["sat", "sun"] : DAYS).forEach(function (d) { if (d !== de.day) de.copy[d] = true; });
+        (v === "weekdays" ? ["mon", "tue", "wed", "thu", "fri"] : v === "weekend" ? ["sat", "sun"] : []).forEach(function (d) { if (d !== de.day) de.copy[d] = true; });
         self._paintDay(false);
       }
     });
@@ -11051,8 +11127,8 @@
 
     var pe = sh.querySelector(".pedit");
     if (wheels) {
-      pe.innerHTML = de.sel >= 0 ? '<div class="lbl">Starts at</div><div class="wheels"></div><div class="lbl">Comfort</div><div class="pchips"></div><div class="lbl">Copy this day to</div><div class="copy"></div>' :
-        '<div class="hnote">No changes on this day: it keeps the last profile of the day before. Add one.</div><div class="lbl">Copy this day to</div><div class="copy"></div>';
+      pe.innerHTML = de.sel >= 0 ? '<div class="lbl">Starts at</div><div class="wheels"></div><div class="lbl">Comfort</div><div class="pchips"></div>' :
+        '<div class="hnote">No changes on this day: it keeps the last profile of the day before. Add one.</div>';
       this._mountDayWheels();
     }
     var pc = pe.querySelector(".pchips");
@@ -11064,12 +11140,14 @@
       });
       pc.innerHTML = ph;
     }
-    var cp = "";
+    var cp = '<strong>Copy this day to</strong>';
     DAYS.forEach(function (d) {
-      cp += '<div class="dchip' + (de.copy[d] ? " on" : "") + (d === de.day ? " self" : "") + '" role="button" data-d="copy" data-v="' + d + '">' + DAY_SHORT[d].charAt(0) + "</div>";
+      cp += '<div class="dchip' + (de.copy[d] ? " on" : "") + (d === de.day ? " self" : "") + '" role="button" data-d="copy" data-v="' + d + '">' + DAY_NAME[d].slice(0,3) + "</div>";
     });
-    cp += '<div class="chip" role="button" data-d="copyset" data-v="weekdays">Weekdays</div><div class="chip" role="button" data-d="copyset" data-v="weekend">Weekend</div>';
-    pe.querySelector(".copy").innerHTML = cp;
+    cp += '<div class="chip" role="button" data-d="copyset" data-v="weekdays">Weekdays</div><div class="chip" role="button" data-d="copyset" data-v="weekend">Weekend</div><div class="chip" role="button" data-d="copyset" data-v="clear">Clear</div>';
+    sh.querySelector(".copy").innerHTML = cp;
+    const copies = DAYS.filter(d=>de.copy[d] && d!==de.day);
+    sh.querySelector('[data-d="save"]').textContent = copies.length ? "Save " + (copies.length+1) + " days" : "Save";
   };
 
   EchoClimateCard.prototype._mountDayWheels = function () {
@@ -11129,32 +11207,45 @@
     if (!store.profiles) { this._comfEl.innerHTML = '<div class="loading">Install the climate package to set comfort profiles (see the README).</div>'; return; }
     var profiles = this._comfDraft || store.profiles, u = this._unit(), rooms = store.rooms || [];
     var keys = PORDER.filter(function (k) { return k in profiles; }).concat(Object.keys(profiles).filter(function (k) { return PORDER.indexOf(k) === -1; }));
-    var h = '<div class="profs">';
-    keys.forEach(function (k) {
-      var p = profiles[k], m = pmeta(k, profiles);
-      h += '<div class="panel pcard" style="--pc:' + m.color + '"><div class="ph"><ha-icon icon="' + m.icon + '"></ha-icon>' + esc(m.name) + "</div>" +
-        '<div class="stp heat"><div><div class="sl">Heat to</div><div class="sv">' + fmtT(p.low, u) + '°</div></div><div class="pmb"><div role="button" data-c="low" data-k="' + esc(k) + '" data-v="-1"><ha-icon icon="mdi:minus"></ha-icon></div><div role="button" data-c="low" data-k="' + esc(k) + '" data-v="1"><ha-icon icon="mdi:plus"></ha-icon></div></div></div>' +
-        '<div class="stp cool"><div><div class="sl">Cool to</div><div class="sv">' + fmtT(p.high, u) + '°</div></div><div class="pmb"><div role="button" data-c="high" data-k="' + esc(k) + '" data-v="-1"><ha-icon icon="mdi:minus"></ha-icon></div><div role="button" data-c="high" data-k="' + esc(k) + '" data-v="1"><ha-icon icon="mdi:plus"></ha-icon></div></div></div>' +
-        '<div class="sl" style="font-size:1.9vh;letter-spacing:.1em;text-transform:uppercase;opacity:.6">Comfort where</div><div class="rs">';
-      rooms.forEach(function (r) {
-        var on = (p.sensors || ["thermostat"]).indexOf(r.key) !== -1;
-        h += '<div class="chip' + (on ? " sel" : "") + '" role="button" data-c="room" data-k="' + esc(k) + '" data-v="' + esc(r.key) + '">' + esc(r.name) + "</div>";
-      });
-      h += "</div></div>";
-    });
-    h += "</div>";
+    const key = keys.includes(this._profileKey) ? this._profileKey : keys[0];
+    if (!key) { this._comfEl.innerHTML = '<div class="loading">No comfort profiles available</div>'; return; }
+    this._profileKey = key;
+    this._rootEl.querySelector(".sectionTitle").textContent = this._optionsOpen ? "Comfort options" : "Comfort profiles";
+    let h = "";
+    if (!this._optionsOpen) {
+      const p = profiles[key], meta = pmeta(key, profiles);
+      const button = (action,k,label,value="") => '<button data-c="' + action + '" data-k="' + esc(k) +
+        '" data-v="' + esc(value) + '">' + label + '</button>';
+      const stepper = (field,label) => '<div class="adjust ' + field + '"><span>' + label + '</span>' +
+        button(field,key,"−","-1") + '<b>' + fmtT(p[field],u) + '°</b>' + button(field,key,"+","1") + '</div>';
+      h = '<div class="profileList">' + keys.map(k => {
+        const m = pmeta(k,profiles), pr = profiles[k];
+        return '<button data-c="select" data-k="' + esc(k) + '" aria-pressed="' + (key===k) + '">' +
+          '<ha-icon style="color:' + esc(m.color) + '" icon="' + esc(m.icon) + '"></ha-icon>' + esc(m.name) +
+          '<span>' + fmtT(pr.low,u) + '–' + fmtT(pr.high,u) + '°</span></button>';
+      }).join("") + '</div><div class="profileDetail"><div class="profileHeading">' + esc(meta.name) +
+        ' profile' + (key==="vacation" || this._comfDraft ? "" : button("apply",key,"Use now")) +
+        '</div><div class="targets">' + stepper("low","Heat to") + stepper("high","Cool to") +
+        '</div><strong>Temperature sensors</strong><div class="sensors">' +
+        rooms.map(r => '<button data-c="room" data-k="' + esc(key) + '" data-v="' + esc(r.key) +
+          '" aria-pressed="' + (p.sensors || ["thermostat"]).includes(r.key) + '">' + esc(r.name) + '</button>').join("") +
+        '</div><p>Selected sensors guide the whole thermostat. Keep at least one selected.</p></div>' +
+        '<div class="profileFoot">' + (this._comfDraft ? "Save changes before applying a profile." : key==="vacation" ? "Turn on Vacation in House mode." : "Use now applies the profile until the next change.") +
+        button("options",key,"Options") + '</div>';
+    } else {
     var o = store.options || {}, L = store.learn || {};
     var tg = function (key, on, t1, t2, wide) {
       return '<div class="panel opt' + (wide ? " wide" : "") + '"><div class="ot"><div class="o1">' + t1 + '</div><div class="o2">' + t2 + '</div></div><div class="tg' + (on ? " on" : "") + '" role="button" data-c="opt" data-v="' + key + '"></div></div>';
     };
     h += '<div class="opts">' +
-      tg("preheat", o.preheat !== false, "Smart recovery", "Starts early, comfy on time") +
-      tg("compensate", o.compensate !== false, "Room comfort", "Steers by each profile’s rooms") +
-      tg("away", o.away !== false, "Auto away", "Away while nobody’s home");
+      tg("preheat", o.preheat !== false, "Smart recovery", "Start early to reach the scheduled temperature on time") +
+      tg("compensate", o.compensate !== false, "Room comfort", "Use the sensors selected for each profile") +
+      tg("away", o.away !== false, "Auto away", "Follow the Away profile when nobody is home");
     var dh = o.default_hold || "next";
-    h += '<div class="panel opt wide"><div class="ot"><div class="o1">A change holds for</div><div class="chips" style="margin-top:1vh">';
+    h += '<div class="panel opt wide"><div class="ot"><div class="o1">Default hold for manual changes</div><div class="chips" style="margin-top:1vh">';
     HOLD_CHOICES.forEach(function (c) { h += '<div class="chip' + (dh === c.id ? " sel" : "") + '" role="button" data-c="dhold" data-v="' + c.id + '">' + c.label + "</div>"; });
     h += "</div></div></div></div>";
+    }
     if (this._comfEl.innerHTML !== h) this._comfEl.innerHTML = h;
     this._paintTopRight();
   };
@@ -11171,6 +11262,18 @@
     if (!t) return;
     var a = t.getAttribute("data-c"), k = t.getAttribute("data-k"), v = t.getAttribute("data-v");
     var store = this._store();
+    if (a === "select" || a === "options") {
+      this._profileKey = k;
+      this._optionsOpen = a === "options";
+      this._renderComfort();
+      return;
+    }
+    if (a === "apply") {
+      this._draft = null;
+      this._call(this._config.hold_script,{profile:k,by:"dashboard"});
+      this._toast(pmeta(k,store.profiles).name + " until the next change");
+      return;
+    }
     if (a === "opt") {
       var cur = (store.options || {})[v] !== false, d = {}; d[v] = !cur;
       this._call(this._config.set_script, { data: { options: d } });
@@ -11271,14 +11374,14 @@
       totH += x.h; totC += x.c;
       return '<div class="bar' + (j === 6 ? " today" : "") + '"><div class="bv">' + (x.h + x.c >= 0.05 ? (x.h + x.c).toFixed(1) : "") + '</div><div class="bs" style="height:' + Math.max(1, (x.h + x.c) / max * 82) + '%">' +
         '<div class="bh" style="height:' + (x.h + x.c ? x.h / (x.h + x.c) * 100 : 0) + '%"></div><div class="bc" style="height:' + (x.h + x.c ? x.c / (x.h + x.c) * 100 : 0) + '%"></div></div>' +
-        '<div class="bl">' + DAY_SHORT[dayKey(x.d)].charAt(0) + "</div></div>";
+        '<div class="bl">' + DAY_NAME[dayKey(x.d)].slice(0,3) + "</div></div>";
     }).join("");
     var fh = f.hours || 0, fl = f.limit || 300, due = fh >= fl;
     var c = this._st(this._config.entity), bat = null;
     if (c) { var bs = this._st("sensor." + this._config.entity.split(".")[1] + "_battery_level"); bat = bs ? num(bs.state) : null; }
-    h += '<div class="icol"><div class="panel ibox"><div class="lbl">Run time this week</div><div class="bars">' + bars + "</div>" +
+    h += '<div class="icol"><div class="panel ibox"><div class="lbl">Seven-day runtime</div><div class="bars">' + bars + "</div>" +
       '<div class="ist"><div><b style="color:#ffb08a">' + totH.toFixed(1) + "h</b><span>heating</span></div><div><b style=\"color:#9fd4ff\">" + totC.toFixed(1) + "h</b><span>cooling</span></div></div></div>" +
-      '<div class="panel ibox"><div class="lbl">Smart recovery has learned</div><div class="ist"><div><b>' + fmtT(L.heat_rate, "C") + "°/h</b><span>warming up (" + (L.heat_n || 0) + " runs)</span></div><div><b>" + fmtT(L.cool_rate, "C") + "°/h</b><span>cooling down (" + (L.cool_n || 0) + " runs)</span></div></div></div>" +
+      '<div class="panel ibox"><div class="lbl">Learned recovery rates</div><div class="ist"><div><b>' + fmtT(L.heat_rate, "C") + "°/h</b><span>warming up (" + (L.heat_n || 0) + " runs)</span></div><div><b>" + fmtT(L.cool_rate, "C") + "°/h</b><span>cooling down (" + (L.cool_n || 0) + " runs)</span></div></div></div>" +
       '<div class="panel ibox"><div class="lbl">Air filter</div><div class="fbar"><div style="width:' + Math.min(100, fh / fl * 100) + '%"></div></div>' +
       '<div class="frow"><div class="ft">' + Math.round(fh) + " of " + fl + " run hours" + (f.changed ? " · changed " + esc(new Date(f.changed + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })) : "") +
       (bat !== null ? " · thermostat battery " + Math.round(bat) + "%" : "") + '</div><div class="fdone' + (due ? " due" : "") + '" role="button" data-a="filter">' + (due ? "I changed it" : "Changed it") + "</div></div></div></div>";
@@ -11297,7 +11400,7 @@
   }
 
   EchoClimateCard.prototype._chartSvg = function (pts, t0, t1, rooms, rcol) {
-    var W = 600, H = 300, padL = 26, padB = 22, padT = 8, self = this;
+    var W = 600, H = 300, padL = 43, padB = 29, padT = 12, self = this;
     if (!pts.length) return '<div class="loading">No history yet</div>';
     var vals = [];
     pts.forEach(function (p) {
@@ -11318,7 +11421,7 @@
     for (var hh = 0; hh <= 24; hh += 6) {
       var tt = t0 + hh * 36e5, xx = X(tt);
       s += '<line x1="' + xx + '" x2="' + xx + '" y1="' + padT + '" y2="' + (H - padB) + '" style="stroke:rgba(255,255,255,.05)"/>' +
-        '<text x="' + Math.min(W - 18, Math.max(padL + 12, xx)) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:rgba(255,255,255,.4);font-size:10px">' + (hh === 24 ? "now" : esc(self._fmtTime(new Date(tt), true))) + "</text>";
+        '<text x="' + Math.min(W - 21, Math.max(padL + 14, xx)) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:rgba(255,255,255,.4);font-size:10px">' + (hh === 24 ? "now" : esc(self._fmtTime(new Date(tt), true))) + "</text>";
     }
     // running bands
     for (var i = 0; i < pts.length - 1; i++) {
@@ -12084,6 +12187,6 @@
 })();
 
 ;(function () {
-  window.EchoShowDashboard = { version: "2.1.0", cards: ["echo-focus 1.1.0","echo-show-common 3.1.0","echo-weather-card 2.1.0","echo-clock-card 4.1.0","echo-media-card 2.1.0","echo-climate-card 2.1.0","echo-notify 2.0.0"] };
-  console.info("%c Echo Show Dashboard 2.1.0 ", "background:#ff8a00;color:#000;border-radius:3px");
+  window.EchoShowDashboard = { version: "2.2.0", cards: ["echo-focus 1.2.0","echo-show-common 3.2.0","echo-weather-card 2.2.0","echo-clock-card 4.2.0","echo-media-card 2.2.0","echo-climate-card 2.2.0","echo-notify 2.0.0"] };
+  console.info("%c Echo Show Dashboard 2.2.0 ", "background:#ff8a00;color:#000;border-radius:3px");
 })();

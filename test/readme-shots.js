@@ -68,7 +68,7 @@ const path = require("path");
         card._sel = 1;
         card._paint();
       });
-      await p.waitForSelector(".qfg .tile");
+      await p.waitForSelector(".qfg .tile:nth-child(6)", { timeout: 5000 });
     }
     await p.screenshot({
       path: path.join(__dirname, "..", "docs", name + ".png"),

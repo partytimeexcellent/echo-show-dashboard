@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "4.1.0";
+  var VERSION = "4.2.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -229,7 +229,9 @@
   ].join("");
   // Inside the shared settings panel: no backdrop, frame or header of its own.
   var SET_EMBED = ":host{position:static;display:block;background:none;z-index:auto;}.bd,.hd,.dev{display:none;}" +
-    ".panel{width:auto;background:none;border:none;box-shadow:none;padding:0;border-radius:0;}";
+    ".panel{width:auto;background:none;border:none;box-shadow:none;padding:0;border-radius:0;}" +
+    ".track{height:4vh;overflow:visible;border:none;background:#ffffff26}.fill{transform:none!important;width:var(--level);border-radius:4vh;background:var(--es-acc)}" +
+    ".fill:after{content:'';position:absolute;right:-1.9vh;width:4vh;height:4vh;border-radius:50%;background:white;box-shadow:0 2px 6px #0004}";
 
   function EchoAlarmSettings() {
     var self = Reflect.construct(HTMLElement, [], EchoAlarmSettings);
@@ -339,6 +341,7 @@
   EchoAlarmSettings.prototype._paint = function () {
     if (!this._fill) return;
     var v = this._volume();
+    this._fill.style.setProperty("--level", (100*(v-10)/90)+"%");
     this._fill.style.transform = "scaleX(" + ((v - 10) / 90).toFixed(3) + ")";
     this._vv.textContent = Math.round(v) + "%";
     var tone = this._tone();

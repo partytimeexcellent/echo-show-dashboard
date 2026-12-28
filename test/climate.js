@@ -69,6 +69,7 @@ const path = require("path");
 
   // comfort: Sleep heat +1, follow Downstairs too, save
   await page.goto(url + "#climate-comfort"); await page.reload(); await page.waitForTimeout(600); await reset();
+  await tap('[data-c="select"][data-k="sleep"]');
   await tap('[data-c="low"][data-k="sleep"][data-v="1"]');
   await tap('[data-c="room"][data-k="sleep"][data-v="downstairs"]');
   await tap(".save");

@@ -113,7 +113,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
 /* ===== Home Assistant connection and the `hass` object the cards expect ===== */
 (function () {
   "use strict";
-  var PAGE_VERSION = "2.1.0";
+  var PAGE_VERSION = "2.2.0";
   var t0 = window.performance ? 0 : Date.now();
   function now() { return window.performance ? performance.now() : Date.now() - t0; }
   var timings = {};
@@ -541,7 +541,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
     var cardsP = bundleUrl().then(loadBundle);
     Promise.all([dashboardConfig(), loadInfo(), statesP, cardsP]).then(function (r) {
       var cfg = r[0] || {};
-      views = cfg.views || [];
+      views = (cfg.views || []).slice();
+      // Older dashboards have a gear action but no Settings view. Give it a
+      // normal routed entry in the kiosk, without modifying the saved config.
+      if (findView("settings") === -1) {
+        const isGear = b => b.action === "settings" || b.action === "timer-settings";
+        const source = views.map(firstCustom).find(c => c && (c.buttons || []).some(isGear));
+        if (source) {
+          const buttons = source.buttons.map(b => isGear(b)
+            ? { icon:b.icon, active:true, navigation_path:"/" + DASH + "/settings" }
+            : Object.assign({}, b, {active:false}));
+          views.push({path:"settings", type:"panel", cards:[{type:"custom:echo-show-settings", buttons}]});
+        }
+      }
       if (!r[3]) { say("Couldn't load the Echo Show Dashboard cards. Is it installed through HACS?"); return; }
       if (!views.length) { say("The dashboard “" + DASH + "” has no views."); return; }
       ready = true;

@@ -58,7 +58,7 @@ const assert = require("node:assert/strict");
         await p.locator(".tab[data-t=look]").tap();
         await p.locator(".back").tap();
         await p.locator(".tab[data-t=general]").tap();
-        await p.locator(".done").tap();
+        await p.locator("echo-show-settings .hd .btn.active").tap();
       }
     }
     const empty = url.split("?")[0] + "?kiosk&notimers&noalarms#";

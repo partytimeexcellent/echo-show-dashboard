@@ -480,3 +480,461 @@
 .climate .srow .sedit {
   opacity: 1;
 }
+/* Horizon detail pages */
+.climate[data-tab="now"] :is(.sectionBack, .sectionTitle),
+.climate:not([data-tab="now"]) .top :is(.house, .seg) {
+  display: none !important;
+}
+.climate .sectionBack {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff13;
+  color: white;
+  width: 8vh;
+  height: 8vh;
+}
+.climate .sectionTitle {
+  font-size: 4.7vh;
+  letter-spacing: -0.15vh;
+  margin-left: 1vh;
+}
+.climate.dirty .sectionTitle {
+  font-size: 4vh;
+}
+.climate .tright {
+  margin-left: auto;
+}
+.climate .save,
+.climate .sbtn.ok,
+.climate .tg.on {
+  background: var(--accent);
+  color: var(--ink);
+}
+.climate .tg.on:after {
+  background: var(--ink);
+}
+.climate .side .row:not([hidden]) {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 67vw;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 4vh;
+  gap: 4vh;
+  box-shadow: 0 0 0 150vmax #020918ab;
+  z-index: 16;
+}
+.climate .side .row .lbl {
+  font-size: 3.8vh;
+  text-transform: none;
+  letter-spacing: 0;
+  color: white;
+  opacity: 1;
+  font-weight: 550;
+}
+.climate .side .row button {
+  position: absolute;
+  right: 2vh;
+  top: 2vh;
+  border-radius: 50%;
+}
+.climate .side .row .chips .chip {
+  flex: 1;
+  min-width: 14vh;
+}
+.climate .p-sched .dl {
+  width: 10vh;
+  font-size: 3.4vh;
+  font-weight: 550;
+}
+.climate .p-sched .ax {
+  font-size: 2.35vh;
+  opacity: 0.84;
+}
+.climate .p-sched .sbar {
+  height: 91%;
+}
+.climate .sseg b {
+  font-size: 2.7vh;
+}
+.climate .sseg i {
+  font-size: 2.2vh;
+  opacity: 0.9;
+}
+.climate .legend {
+  font-size: 2.5vh;
+  justify-content: space-between;
+  opacity: 1;
+  flex-wrap: wrap;
+}
+.climate .legend i {
+  border-radius: 50%;
+}
+.climate .sheet .sbox {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--es-bg);
+  padding: 1vh 2vw;
+}
+.climate .shd {
+  display: flex;
+  gap: 2vh;
+  padding: 2vh 1vh 3vh;
+}
+.climate .shd h2 {
+  order: -1;
+  flex: 1;
+  font-size: 4.8vh;
+  font-weight: 550;
+}
+.climate .shd .sbtn {
+  padding: 2vh 3vh;
+}
+.climate .shd .sbtn:not(.ok) {
+  background: #ffffff16;
+  color: white;
+}
+.climate .sbody {
+  height: 56vh;
+  padding: 0 1vh;
+  gap: 3.5vh;
+}
+.climate .plist {
+  gap: 1.5vh;
+}
+.climate .pitem {
+  box-sizing: border-box;
+  padding: 0.5vh 1.2vh;
+  flex-shrink: 0;
+  min-height: 8.6vh;
+}
+.climate .pitem .pt {
+  font-size: 3.55vh;
+  font-weight: 500;
+}
+.climate .pitem .pp {
+  font-size: 2.9vh;
+}
+.climate .padd {
+  margin-top: auto;
+  flex: none;
+  height: 8vh;
+  color: var(--accent);
+  background: rgba(var(--es-acc-rgb), 0.1);
+  font-size: 3vh;
+}
+.climate .pedit {
+  background: #ffffff08;
+  border: var(--line);
+  border-radius: 3vh;
+  padding: 2.2vh 3vh;
+  gap: 1.2vh;
+  overflow: auto;
+}
+.climate .pedit .wheels {
+  --wrow: 6vh;
+  --ww: 17vh;
+  --wfs: 5.3vh;
+}
+.climate .pchips .chip {
+  flex: 1;
+  min-width: 12vh;
+  font-size: 2.85vh;
+  height: 8vh;
+  padding: 0;
+}
+.climate .pchips ha-icon {
+  display: none;
+}
+.climate .dayCopy {
+  border-top: var(--line);
+  padding-top: 3vh;
+  margin: 3vh 1vh 0;
+}
+.climate .copy {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2vh;
+}
+.climate .copy strong {
+  grid-column: 1 / 5;
+  grid-row: 1;
+  font-size: 3.8vh;
+}
+.climate .copy .chip {
+  grid-row: 1;
+  height: 7vh;
+  font-size: 2.8vh;
+}
+.climate .copy .dchip {
+  grid-row: 2;
+  width: 100%;
+  height: 8vh;
+  border-radius: 2vh;
+  font-size: 3vh;
+}
+.climate .hb {
+  flex: 1;
+  min-height: 0;
+  padding: 1vh;
+  gap: 5vh;
+}
+.climate .hcol {
+  gap: 2.5vh;
+  overflow: auto;
+  touch-action: pan-y !important;
+}
+.climate .hcol:first-child {
+  flex: 0 0 39vh;
+  border: var(--line);
+  background: #ffffff09;
+  border-radius: 3vh;
+  padding: 3vh;
+}
+.climate .hnow {
+  align-items: flex-start;
+  flex-direction: column;
+  margin-bottom: 3vh;
+}
+.climate .hnow b {
+  font-size: 5.5vh;
+  font-weight: 550;
+}
+.climate .hcol .chip,
+.climate .opt .chips .chip {
+  height: 8vh;
+  font-size: 3vh;
+  flex: 1;
+}
+.climate .hrow,
+.climate .opts .opt {
+  padding: 2.4vh 0;
+  border: none;
+  border-bottom: var(--line);
+  border-radius: 0;
+  background: none;
+}
+.climate :is(.hrow, .opts) .o1 {
+  font-size: 3.5vh;
+}
+.climate :is(.hrow, .opts) .o2,
+.climate .hnote {
+  font-size: 2.55vh;
+  opacity: 0.78;
+}
+.climate .opts {
+  flex-direction: column;
+  grid-column: 1/-1;
+  grid-row: 1/-1;
+  gap: 0;
+  padding: 0 3vh;
+}
+.climate .opts .opt.wide {
+  flex: 1.55;
+  border: none;
+}
+.climate .opts .chips {
+  padding-top: 2vh;
+}
+.climate[data-tab="comfort"] .p-comfort {
+  display: grid;
+  grid-template-columns: 39vh 1fr;
+  grid-template-rows: minmax(0, 1fr) 9vh;
+  gap: 2.2vh 4vh;
+}
+.climate .profileList,
+.climate .profileDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
+  overflow: auto;
+  touch-action: pan-y !important;
+}
+.climate .p-comfort button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1vh;
+  min-height: 8vh;
+  background: #ffffff10;
+  color: white;
+  border-radius: 2vh;
+  font-size: 3vh;
+  padding: 0 2.4vh;
+}
+.climate .profileList button {
+  flex: 1;
+  justify-content: start;
+  padding: 0 2vh;
+}
+.climate .profileList span {
+  margin-left: auto;
+  font-size: 2.8vh;
+}
+.climate .p-comfort [aria-pressed="true"],
+.climate .profileHeading button {
+  background: rgba(var(--es-acc-rgb), 0.16);
+  color: var(--accent);
+}
+.climate .profileDetail {
+  background: #ffffff08;
+  border: var(--line);
+  border-radius: 3vh;
+  padding: 3vh 4vh;
+  justify-content: space-between;
+}
+.climate .profileHeading,
+.climate .profileFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.climate .profileHeading,
+.climate .profileDetail strong {
+  font-size: 3.9vh;
+  font-weight: 550;
+}
+.climate .targets,
+.climate .sensors {
+  display: flex;
+  gap: 1.6vh;
+}
+.climate .sensors {
+  flex-wrap: wrap;
+}
+.climate .sensors button {
+  flex: 1;
+}
+.climate .adjust {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 9vh 18vh 9vh;
+  text-align: center;
+  justify-content: center;
+  align-items: center;
+  gap: 1vh;
+  color: #ffab82;
+}
+.climate .adjust span {
+  grid-column: 1/-1;
+  font-size: 3.3vh;
+}
+.climate .adjust b {
+  font-size: 7vh;
+}
+.climate .adjust.high {
+  color: #98d3ff;
+}
+.climate .adjust button {
+  font-size: 4.6vh;
+}
+.climate .profileDetail p,
+.climate .profileFoot {
+  font-size: 2.8vh;
+  color: #ffffffcc;
+  margin: 0;
+}
+.climate .profileFoot {
+  grid-column: 1/-1;
+}
+.climate[data-tab="insights"] .p-ins {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  grid-template-rows: 60% 1fr;
+  gap: 2.3vh;
+}
+.climate .icol {
+  display: contents;
+}
+.climate .p-ins .panel {
+  padding: 2.4vh 3vh;
+  background: #ffffff09;
+  min-height: 0;
+  overflow: auto;
+}
+.climate :is(.p-ins, .hcol, .pedit) .lbl {
+  font-size: 3.45vh;
+  letter-spacing: -0.05vh;
+  text-transform: none;
+  font-weight: 550;
+  color: white;
+  opacity: 1;
+}
+.climate .chart .ch {
+  display: contents;
+}
+.climate .p-ins .chart {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.6vh;
+}
+.climate .chart .lbl,
+.climate .chart svg,
+.climate .chart .loading {
+  grid-column: 1/-1;
+}
+.climate .chart svg,
+.climate .chart .loading {
+  grid-row: 2;
+  height: 100%;
+  margin: 0;
+}
+.climate .key {
+  grid-row: 3;
+  font-size: 2.1vh;
+  opacity: 0.9;
+}
+.climate .bars {
+  height: 23vh;
+  margin: 3vh 0 1vh;
+}
+.climate .bar .bl,
+.climate .bar .bv {
+  font-size: 2.45vh;
+  opacity: 0.9;
+}
+.climate .ist {
+  margin-top: 2vh;
+}
+.climate .ist span,
+.climate .frow {
+  font-size: 2.55vh;
+  opacity: 0.86;
+}
+.climate .fbar {
+  height: 1.6vh;
+  margin: 2.4vh 0;
+}
+.climate .fbar div {
+  background: var(--accent);
+}
+.climate .fdone {
+  height: 7.8vh;
+  font-size: 2.7vh;
+}
+
+.climate .chart svg text {
+  font-size: 16px !important;
+  fill: #ffffffbf !important;
+}
+.climate .side.choosing:before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: auto;
+}
+.climate .p-comfort .profileList *,
+.climate .profileDetail *,
+.climate .hcol * {
+  touch-action: pan-y !important;
+}
+.climate .p-comfort .loading {
+  grid-column: 1/-1;
+}

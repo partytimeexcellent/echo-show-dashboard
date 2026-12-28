@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -1067,14 +1067,14 @@
     var self = this, root = this.shadowRoot, names = [];
     for (var i = 0; i < members.length; i++) names.push(this._roomName(members[i]));
     var set = function (sel, v) { var el = root.querySelector(sel); if (el.textContent !== v) el.textContent = v; };
-    set(".idle .hn", names[0] || "");
+    set(".idle .hn", (names[0] || "").replace(/Echo Show (\d+)$/i, "Echo\u00a0Show\u00a0$1"));
     set(".idle .sub", names.length > 1 ? "Grouped with " + names.slice(1).join(", ") : "Pick a station or browse your music");
     this._stopTick();
     // Up to six radio stations from the Music Assistant library, beside the room controls.
     var qn = Math.min(this._config.quick_favorites || 0, 6);
     var idle = root.querySelector(".idle"), qf = root.querySelector(".qf");
     var show = function (list) {
-      var sig = list.map(function (x) { return x.id; }).join("|");
+      var sig = JSON.stringify(list.map(x => [x.id, x.title, x.sub, x.img]));
       if (qf.getAttribute("data-sig") === sig) return;
       qf.setAttribute("data-sig", sig);
       self._quick = list;
@@ -1119,7 +1119,7 @@
     var album = a.media_album_name || "";
     var src = srcLabel(st);
     var live = !a.media_duration && /radio|soma|tunein/i.test([a.media_content_type,a.media_content_id,a.media_channel,src && src[1]].join(" "));
-    var srcHtml = (src ? esc(src[1]) + " / " : "") + (live ? "Live radio" : st.state === "paused" ? "Paused" : "Now playing");
+    var srcHtml = (src && !(live && src[1] === "Radio") ? esc(src[1]) + " / " : "") + (live ? "Live radio" : st.state === "paused" ? "Paused" : "Now playing");
     this._npEl.classList.toggle("liveRadio",live);
     var srcEl = root.querySelector(".src");
     this._artEl.dataset.initial = Array.from(title)[0].toUpperCase();
@@ -2068,6 +2068,8 @@
 
   EchoMediaCard.prototype._renderGrid = function (append, added) {
     var br = this._br, h = "";
+    this._gridEl.classList.toggle("stationShelf", br.tab === "radio" && !this._view() &&
+      !br.more && br.items.length > 3 && br.items.length <= 6);
     if (!append) {
       if (!br.items.length && br.more) { this._gridEl.innerHTML = '<div class="msg">Loading…</div>'; return; }
       if (!br.items.length) {
@@ -2213,12 +2215,12 @@
     var round = it.mtype === "artist";
     var title = it.title, subtitle = it.sub;
     if(it.mtype === "radio" && (!subtitle || subtitle === "Radio")){
-      const match = title.match(/^([A-Z]{3,6}(?:-FM)?)\s+(\d{2,3}\.\d.*)$/);
+      const match = title.match(/^([A-Z]{3,6}(?:-FM)?)\s+(\d{2,3}\.\d.*|[A-Z][a-z].*)$/);
       if(match){ title=match[1]; subtitle=match[2]; }
     }
     return '<div class="tile' + (round ? " round" : /^(radio|somafm)$/.test(it.mtype) ? " station" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
       '<div class="ti"><ha-icon icon="' + (TYPE_ICON[it.mtype] || "mdi:music") + '"></ha-icon>' +
-      (it.img ? '<img loading="lazy" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
+      (it.img ? '<img loading="' + (it.mtype === "radio" || it.mtype === "somafm" ? "eager" : "lazy") + '" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
       (withMore && it.kind === "ma" && it.mtype !== "radio" && it.mtype !== "somafm" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
       '<div class="tt">' + esc(title) + '</div><div class="ts">' + esc(subtitle || "") + "</div></div>";
   };
@@ -2264,7 +2266,7 @@
   };
 
   EchoMediaCard.prototype._somaTile = function (n) {
-    return { kind: "folder", mtype: "somafm", id: "somafm", title: "SomaFM", sub: n + " stations", img: this._config.somafm_logo };
+    return { kind: "folder", mtype: "somafm", id: "somafm", title: "SomaFM", sub: n + " stations", img: fixImg(this._config.somafm_logo) };
   };
 
   function byTitle(a, b) { return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1; }
@@ -2316,15 +2318,17 @@
     return (x.artists || []).map(function (a) { return a.name; }).filter(function (n) { return !!n; }).join(", ");
   }
 
-  // Music Assistant hands back artwork exactly as it was saved. A logo uploaded as
-  // http://<ip>:8123/local/... is blocked on an https dashboard (mixed content), so use the same
-  // path on the page's own origin, which Home Assistant serves over https.
+  // HA uploads can retain an old server address in Music Assistant. Resolve
+  // them on the current HA origin, including on plain HTTP kiosks.
   function fixImg(u, loc) {
     loc = loc || window.location;
-    if (typeof u !== "string" || !/^http:\/\//i.test(u) || loc.protocol !== "https:") return u;
-    var a = document.createElement("a");
-    a.href = u;
-    return /^\/(local|api|hacsfiles)\//.test(a.pathname) ? loc.origin + a.pathname + a.search : u;
+    if (typeof u !== "string" || !/^https?:\/\//i.test(u)) return u;
+    var a;
+    try { a = new URL(u); } catch (_) { return u; }
+    if (a.pathname.startsWith("/local/")) return a.pathname + a.search + a.hash;
+    if (a.protocol === "http:" && loc.protocol === "https:" && /^\/(api|hacsfiles)\//.test(a.pathname))
+      return loc.origin + a.pathname + a.search;
+    return u;
   }
 
   function maTile(x) {

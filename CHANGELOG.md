@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 — Settings view and playback
+
+- Settings is a fifth dashboard view. Existing Home Assistant dashboards need the Settings view from the example YAML. The standalone kiosk page also supports the existing gear action.
+- Quick controls use device state directly. Added a timer name editor and combined default player and playback preferences.
+- Now Playing centers track and station details above the controls with standalone artwork. Six radio favorites fit in two rows of three. Home Assistant uploads follow the current server address.
+- Weather shows a centered clock and date. Tap the temperature to change sources.
+- Updated the thermostat menus, house mode, schedule editor, comfort profiles, options and insights.
+
 ## 2.1.0 — Focus controls
 
 - Larger navigation buttons with outline icons across the dashboard, including Settings. Weather switches directly between daily and hourly forecasts.

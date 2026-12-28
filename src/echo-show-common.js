@@ -26,7 +26,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.1.0";
+  var VERSION = "3.2.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -991,7 +991,7 @@
   ];
 
   var SET_STYLE = [
-    ":host{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.66);font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}",
+    ":host{position:relative;display:block;height:100vh;width:100%;overflow:hidden;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}",
     "ha-icon{display:inline-flex;}",
     ".panel{position:relative;display:flex;width:94vw;height:90vh;box-sizing:border-box;background:linear-gradient(180deg,var(--es-pan1,#1c2540),var(--es-pan2,#121829));border:1px solid rgba(255,255,255,.1);border-radius:3.4vh;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden;}",
     /* left rail */
@@ -1106,7 +1106,7 @@
   function EchoShowSettings() {
     var self = Reflect.construct(HTMLElement, [], EchoShowSettings);
     self._hass = null;
-    self._ctx = {};
+    self._generation = 0;
     self._tab = "quick";
     self._drag = null;
     self._local = {};      // entity -> value shown while waiting for HA after a change
@@ -1120,7 +1120,7 @@
     set: function (h) {
       this._hass = h;
       if (this._alarmEl) this._alarmEl.hass = h;
-      if (this._built) { runDots(this); this._refresh(false); }
+      this._updateView();
     },
     get: function () { return this._hass; },
   });
@@ -1128,16 +1128,56 @@
   EchoShowSettings.prototype._st = function (id) { return id && this._hass ? this._hass.states[id] : null; };
   EchoShowSettings.prototype._dev = function (domain, suffix) { return devEnt(this._hass, this._device, domain, suffix); };
 
-  EchoShowSettings.prototype.open = function (hass, ctx) {
-    var self = this;
-    this._hass = hass;
-    lastHass = hass || lastHass;
-    this._ctx = ctx || {};
-    this._mic = null;                   // re-read the tablet's microphone mute on every open
-    if (this._ctx.tab) this._tab = this._ctx.tab;
+  EchoShowSettings.prototype.setConfig = function (config) {
+    this._config = config;
     this._build();
-    document.body.appendChild(this);
-    Promise.all([echoDisplayName(), dashboardConfig(hass)]).then(function (r) {
+    const buttons = config.buttons || [];
+    const nav = this.shadowRoot.querySelector(".hd .btns");
+    nav.innerHTML = buttons.map((b,i) =>
+      '<div class="btn' + (b.active ? " active" : "") + '" role="button" data-i="' + i + '">' +
+      '<ha-icon icon="' + esc(b.icon || "mdi:help") + '"></ha-icon>' +
+      (b.timers ? '<span class="bdg" data-i="' + i + '"></span>' : "") + '</div>').join("");
+    EchoFocus.navigation(this.shadowRoot, buttons);
+    nav.onclick = ev => {
+      const btn = ev.target.closest(".btn");
+      if (btn) this._buttonTap(buttons[Number(btn.dataset.i)]);
+    };
+    this._updateView();
+  };
+
+  EchoShowSettings.prototype._buttonTap = function (b) {
+    if (b.active || b.action === "settings") {
+      this._tab = "quick";
+      this._paintTabs();
+      this._refresh(true);
+    } else if (b.navigation_path) {
+      navigateView(b.navigation_path);
+    } else if (b.url) window.open(b.url, "_self");
+  };
+
+  EchoShowSettings.prototype.connectedCallback = function () {
+    current = this;
+    this._updateView();
+  };
+
+  EchoShowSettings.prototype._updateView = function () {
+    if (!this.isConnected || !this._built || !this._hass) return;
+    lastHass = this._hass;
+    badgeUpdate(this);
+    this.shadowRoot.querySelector("echo-timer-overlay").update(this._hass);
+    if (this._started) {
+      if (this._dash) this._refresh(false);
+      return;
+    }
+    this._started = true;
+    this._tab = "quick";
+    this._bodyEl.innerHTML = "";
+    this._lastPage = null;
+    this._titleEl.textContent = "Settings";
+    this._mic = this._ks = null;
+    const self = this, generation = ++this._generation;
+    Promise.all([echoDisplayName(), dashboardConfig(this._hass)]).then(function (r) {
+      if (!self.isConnected || self._generation !== generation) return;
       self._name = r[0];
       self._dash = r[1] || {};
       self._es = self._dash.echo_show || {};
@@ -1152,21 +1192,12 @@
     var self = this, root = this.attachShadow({ mode: "open" });
     root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + "</style>" +
       '<div class="panel"><div class="rail"><h1>Settings</h1><div class="tabs"></div></div>' +
-      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
+      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2>Settings</h2><div class="btns"></div></div><div class="body"></div></div></div><echo-timer-overlay finished-only hidden></echo-timer-overlay>';
     this._tabsEl = root.querySelector(".tabs");
     this._bodyEl = root.querySelector(".body");
     this._titleEl = root.querySelector(".hd h2");
-    // Keep touches here: no swipe-between-views underneath.
-    ["touchstart", "touchmove", "touchend", "touchcancel", "pointerdown", "mousedown", "wheel"].forEach(function (t) {
-      self.addEventListener(t, function (ev) { ev.stopPropagation(); }, { passive: true });
-    });
-    this.addEventListener("click", function (ev) {
-      var path = ev.composedPath ? ev.composedPath() : [];
-      if (path[0] === self) self.close();  // backdrop
-    });
-    root.querySelector(".done").addEventListener("click", function () { self.close(); });
     root.querySelector(".back").onclick = () => {
-      this._tab="quick";
+      this._tab=this._tab==="names"?"timers":"quick";
       this._paintTabs();
       this._refresh(true);
     };
@@ -1176,9 +1207,6 @@
       self._tab = t.getAttribute("data-t");
       self._paintTabs();
       self._refresh(true);
-    });
-    this._bodyEl.addEventListener("input", function(ev){
-      if(ev.target.closest(".timerNames"))self._namesEditing=true;
     });
     this._bodyEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest("[data-a]") : null;
@@ -1219,7 +1247,7 @@
 
   EchoShowSettings.prototype._paintTabs = function () {
     var tabs = this._tabsShown(), h = "", self = this;
-    if (self._tab !== "quick" && !tabs.some(function (t) { return t.id === self._tab; })) this._tab = "quick";
+    if (self._tab !== "quick" && self._tab !== "names" && !tabs.some(function (t) { return t.id === self._tab; })) this._tab = "quick";
     tabs.forEach(function (t) {
       h += '<div class="tab' + (t.id === self._tab ? " sel" : "") + '" role="button" data-t="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + "</div>";
     });
@@ -1231,7 +1259,9 @@
     });
     this.shadowRoot.querySelector(".panel").classList.toggle("quick",this._tab==="quick");
     var cur = TABS.filter(function (t) { return t.id === self._tab; })[0];
-    this._titleEl.textContent = cur ? cur.label : "Settings";
+    this._bodyEl.dataset.page = this._tab;
+    this.shadowRoot.querySelector(".back").setAttribute("aria-label", this._tab === "names" ? "Back to timers" : "Back to quick controls");
+    this._titleEl.textContent = this._tab === "names" ? "Timer names" : cur ? cur.label : "Settings";
   };
 
   // Re-render the open tab when something it shows changed (not while dragging).
@@ -1240,12 +1270,13 @@
     if (this._tab === "alarms" && !this._ks) this._ksLoad();
     if ((this._tab === "general" || this._tab === "quick") && this._device && !this._mic && !this._micEntity()) this._micLoad();
     var ae = this.shadowRoot.activeElement;
-    if (ae && ae.tagName === "INPUT") return;      // don't wipe what is being typed
+    if (!force && (this._tab === "names" || (ae && ae.tagName === "INPUT"))) return;      // don't wipe what is being typed
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
-    if(!force&&this._tab==="timers"&&this._namesEditing)return;
+
     if (!force && html === this._html) return;
     this._html = html;
-    var top = force ? 0 : this._bodyEl.scrollTop;
+    var top = this._lastPage === this._tab ? this._bodyEl.scrollTop : 0;
+    this._lastPage = this._tab;
     if (this._tab !== "timers" && this._alarmEl) { this._alarmEl._putBack && this._alarmEl._putBack(); this._alarmEl = null; }
     this._bodyEl.innerHTML = html;
     this._bodyEl.scrollTop = top;
@@ -1281,8 +1312,9 @@
   EchoShowSettings.prototype._slider = function (id, icon, label, val, min, max, unit, kind) {
     if (!id) return "";
     var f = max > min ? clamp((val - min) / (max - min), 0, 1) : 0;
-    return '<div class="sl"><ha-icon icon="' + icon + '"></ha-icon><div class="lb">' + esc(label) + "</div>" +
-      '<div class="track" data-id="' + esc(id) + '" data-kind="' + kind + '" data-min="' + min + '" data-max="' + max + '" data-unit="' + esc(unit) + '">' +
+    const glyph = {"mdi:volume-high":"volume","mdi:brightness-6":"light","mdi:account-voice":"mic","mdi:music-note":"music","mdi:alarm-light-outline":"alarm"}[icon];
+    return '<div class="sl">' + (glyph ? EchoFocus.icon(glyph) : '<ha-icon icon="' + icon + '"></ha-icon>') + '<div class="lb">'  + esc(label) + "</div>" +
+      '<div class="track" style="--level:' + (100*f) + '%" data-id="' + esc(id) + '" data-kind="' + kind + '" data-min="' + min + '" data-max="' + max + '" data-unit="' + esc(unit) + '">' +
       '<div class="fill" style="transform:scaleX(' + f.toFixed(3) + ')"></div><div class="v">' + Math.round(val) + esc(unit) + "</div></div></div>";
   };
   EchoShowSettings.prototype._chips = function (opts, cur, act, extra) {
@@ -1359,18 +1391,30 @@
   EchoShowSettings.prototype._tab_quick = function () {
     const header = '<div class="deviceName">'+esc(this._name || "This display")+'</div><h3>Quick controls</h3>';
     if (!this._device) return header + this._noDevice();
-    const general = document.createElement("div");
-    general.innerHTML = this._tab_general();
-    const display = document.createElement("div");
-    display.innerHTML = this._tab_display();
-    const shortcuts = ["mic", this._dev("switch","camera_enabled"), this._dev("switch","voice_satellite")];
-    const tiles = Array.from(general.querySelectorAll(".tl")).filter(t=>shortcuts.includes(t.dataset.id));
-    const brightness = display.querySelector('.track[data-kind="light"]')?.closest(".sl");
-    const volume = Array.from(general.querySelectorAll(".sl")).find(el=>el.querySelector(".track").dataset.id===this._dev("number","volume"));
-    const clean = display.querySelector('[data-a="clean"]');
-    return header + '<div class="shortcuts">' + tiles.map(t=>t.outerHTML).join("")+"</div>" +
-      (brightness ? brightness.outerHTML : "") + (volume ? volume.outerHTML.replace(">Device<",">Device volume<") : "") +
-      (clean ? clean.outerHTML : "") + (general.querySelector(".warn")?.outerHTML || "");
+    const ms = this._micState(), cam = this._dev("switch","camera_enabled"), sat = this._dev("switch","voice_satellite");
+    const vol = this._dev("number","volume"), screen = this._dev("light","screen");
+    const shortcut = (id, glyph, label, on) => {
+      if (!id) return "";
+      const unavailable = id !== "mic" && (!this._st(id) || this._st(id).state === "unavailable");
+      return '<button type="button" class="tl' + (on && !unavailable ? " on" : "") + '" data-id="' + esc(id) +
+        '" data-a="' + (id === "mic" ? "mic" : "toggle") + '"' + (unavailable ? " disabled" : "") +
+        '><span class="disc">' + EchoFocus.icon(glyph) + '</span><span class="n">' + label +
+        '</span><span class="s">' + (unavailable ? "Unavailable" : on === null ? "…" : on ? "On" : "Off") + '</span></button>';
+    };
+    return header + '<div class="shortcuts">' +
+      (ms ? shortcut("mic","mic","Microphone",ms.muted === null ? null : !ms.muted) : "") +
+      shortcut(cam,"camera","Camera",this._isOn(cam)) + shortcut(sat,"music","Assistant",this._isOn(sat)) + "</div>" +
+      this._brightness(screen) + (vol ? this._slider(vol,"mdi:volume-high","Device volume",this._numVal(vol),0,100,"%","number") : "") +
+      '<div class="tl" role="button" data-a="clean">' + EchoFocus.icon("clean") +
+      '<div><div class="n">Clean screen</div><div class="s">Lock touch for 30 seconds</div></div>' + EchoFocus.icon("chevron-right") + '</div>' +
+      (this._mic && this._mic.msg ? '<div class="note warn">' + esc(this._mic.msg) + '</div>' : "");
+  };
+
+  EchoShowSettings.prototype._brightness = function (scr) {
+    if (!scr) return "";
+    const st = this._st(scr), local = this._local[scr];
+    const b = local && local.until > Date.now() ? local.v : (st?.attributes.brightness || 0) / 2.55;
+    return this._slider(scr,"mdi:brightness-6","Brightness",b,0,100,"%","light");
   };
 
   EchoShowSettings.prototype._tab_general = function () {
@@ -1420,10 +1464,7 @@
       var smode = this._dev("select", "screensaver_mode");
       if (scr || adapt || keep) {
         h += '<div class="sec">Screen</div>';
-        if (scr) {
-          var st = this._st(scr), b = this._local[scr] && this._local[scr].until > Date.now() ? this._local[scr].v : (st && st.attributes.brightness !== undefined && st.attributes.brightness !== null ? st.attributes.brightness / 2.55 : 0);
-          h += this._slider(scr, "mdi:brightness-6", "Brightness", b, 0, 100, "%", "light");
-        }
+        h += this._brightness(scr);
         h += '<div class="tiles c3">';
         if (adapt) { var a = this._isOn(adapt); h += this._tile(adapt, "mdi:brightness-auto", "Auto brightness", a, a ? "Follows room light" : "Off", "toggle"); }
         if (keep) { var k = this._isOn(keep); h += this._tile(keep, "mdi:lightbulb-on-outline", "Keep screen on", k, k ? "On" : "Off", "toggle"); }
@@ -1498,47 +1539,55 @@
   };
 
   EchoShowSettings.prototype._tab_timers = function () {
-    var h = '<div class="sec">This display\'s timers</div>', stt = Timers.status(this._hass), node = Timers.node(this._hass);
-    if (stt === "ok") {
-      h += '<div class="note">Timers live in Kiosk Satellite on this display' + (node ? " (ESPHome node <b>" + esc(node) + "</b>)" : "") +
-        ": the ones you ask for by voice and the ones started on the Clock page are the same list.</div>";
-    } else if (stt === "old") {
+    var h = "", stt = Timers.status(this._hass), node = Timers.node(this._hass);
+    if (stt === "old") {
       h += '<div class="note warn">Update Kiosk Satellite on this display to 2026.10.14 or later to see and start its timers here.</div>';
     } else if (stt === "none") {
       h += '<div class="note warn">Home Assistant has no Kiosk Satellite timer actions for this display' + (this._name ? ' ("' + esc(this._name) + '")' : "") +
         ". In Kiosk Satellite, run Voice Satellite natively and turn on Settings › ESPHome › Expose kiosk entities (2026.10.14 or later). " +
         "If its ESPHome node name differs a lot from its name, add <b>node: &lt;node name&gt;</b> to its entry under echo_show: devices: in the dashboard's raw config.</div>";
-    } else {
+    } else if (stt !== "ok") {
       h += this._noDevice();
     }
-    var config = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || {};
-    var named = (config.presets || []).filter((p) => p && p.name).map((p) => String(p.name));
-    var names = Prefs.get("timer_names") || EchoFocus.defaultNames(named);
-    h +=
-      '<div class="sec">Timer names</div><div class="note">Tap a name on New timer. Leave unwanted slots blank.</div><div class="timerNames">' +
-      Array.from(
-        { length: 6 },
-        (_, i) => '<input maxlength="30" placeholder="Name ' + (i + 1) + '" value="' + esc(names[i] || "") + '">'
-      ).join("") +
-      '</div><div class="chips"><div class="chip" role="button" data-a="saveNames">Save names</div><div class="chip" role="button" data-a="resetNames">Reset</div></div>';
+    h += '<div class="sec">Shortcuts</div>';
+    const names = Prefs.get("timer_names") || this._defaultNames();
+    h += '<div class="row editNames" role="button" data-a="editNames"><div class="t">Timer names<small>' +
+      esc(names.join(" · ") || "Choose up to six shortcuts") + '</small></div>' + EchoFocus.icon("chevron-right") + '</div>';
 
     var mt = this._device ? this._dev("switch", "vs_mute_timers") : null;
     if (mt) h += this._switchRow("Mute timer alerts", "A finished timer shows its alert without the sound", this._isOn(mt), "toggle", ' data-id="' + esc(mt) + '"');
-    return h + '<div class="sec">Alarm volume</div><div class="alarm"></div>' +
-      '<div class="note">While a timer rings, the "Timer finished" automation (blueprint timer_finished.yaml) turns this display\'s assistant volume up to this level and puts it back when the alert stops. ' +
-      "The sound is the timer chime under Voice Satellite › Chimes in Kiosk Satellite.</div>";
+    return h + '<div class="sec">Timer alerts</div><div class="alarm"></div>' +
+      '<div class="note">The timer automation restores the previous volume when the alert stops.</div>' +
+      (stt === "ok" ? '<details><summary>How timers work</summary><div class="note">Voice and touch share the same timers in Kiosk Satellite' +
+        (node ? " (" + esc(node) + ")" : "") + '. Change the sound under Voice Satellite › Chimes. Volume requires the Timer finished automation.</div></details>' : "");
   };
+  EchoShowSettings.prototype._defaultNames = function () {
+    var config = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || {};
+    var named = (config.presets || []).filter((p) => p && p.name).map((p) => String(p.name));
+    return EchoFocus.defaultNames(named);
+  };
+
+  EchoShowSettings.prototype._tab_names = function () {
+    const names = this._draftNames;
+    const button = (a,label,icon,disabled) => '<button data-a="' + a + '" aria-label="' + label + '"' +
+      (disabled ? " disabled" : "") + '>' + EchoFocus.icon(icon) + '</button>';
+    return '<div class="nameTools"><span>Choose up to six shortcuts for New timer.</span><button data-a="saveNames">Save changes</button></div>' +
+      '<div class="timerNames">' + names.map((name,i) =>
+        '<div data-index="' + i + '"><span>0' + (i+1) + '</span><input aria-label="Name ' + (i+1) + '" maxlength="30" value="' + esc(name) + '">' +
+        button("moveUp","Move up","chevron-down",!i) + button("moveDown","Move down","chevron-down",i===names.length-1) +
+        button("removeName","Remove","close",false) + '</div>').join("") +
+      '</div><div class="nameTools"><button data-a="addName"' + (names.length >= 6 ? " disabled" : "") +
+      '>＋ Add name</button><button data-a="resetNames">Restore defaults</button></div>';
+  };
+
   EchoShowSettings.prototype._mountAlarm = function () {
     var host = this._bodyEl.querySelector(".alarm");
     if (!host || !customElements.get("echo-alarm-settings")) return;
     var el = document.createElement("echo-alarm-settings");
     var cfg = {}, k;
-    if (this._ctx.alarm) {
-      for (k in this._ctx.alarm) cfg[k] = this._ctx.alarm[k];   // the timer card's own (per-display) settings
-    } else {
-      var tc = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || cardsOfType(this._dash || {}, "custom:echo-timer-card")[0] || {};
-      (tc.buttons || []).forEach(function (b) { if (b.settings) for (k in b.settings) if (k !== "device_volume_entity") cfg[k] = b.settings[k]; });
-    }
+    var tc = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || cardsOfType(this._dash || {}, "custom:echo-timer-card")[0] || {};
+    (tc.buttons || []).forEach(function (b) { if (b.settings) Object.assign(cfg,b.settings); });
+    Object.assign(cfg, tc.settings || {});
     var es = (this._es && this._es.timers) || {};
     for (k in es) cfg[k] = es[k];
     // Kiosk Satellite rings with its own chime: only the volume is set here.
@@ -1708,7 +1757,7 @@
     var prof = matchDisplay(c.devices, this._name) || {};
     var cfgRoom = prof.default_player !== undefined ? prof.default_player : c.default_player;
     var room = p.media_room !== null ? p.media_room : cfgRoom;
-    var h = '<div class="sec">This display controls</div>';
+    var h = '<div class="mediaPrefs"><section><div class="sec">Default player</div>';
     (c.players || []).forEach(function (pl) {
       if (typeof pl === "string") pl = { entity: pl };
       var st = self._st(pl.entity);
@@ -1721,7 +1770,7 @@
       '</small></div><div class="r">' + (room === lpe ? "\u2713" : "") + "</div></div>";
     h += '<div class="row' + (!room ? " sel" : "") + '" role="button" data-a="mroom" data-v=""><div class="t">No fixed room<small>Show whatever is playing</small></div><div class="r">' + (!room ? "✓" : "") + "</div></div>";
     var follow = p.media_follow !== null ? p.media_follow : c.follow_playing !== false;
-    h += '<div class="sec">Behaviour</div>' + this._switchRow("Follow what's playing", "When this room is quiet, show one that's playing. Skips rooms with their own display", follow, "prefbool", ' data-k="media_follow" data-v="' + (follow ? "0" : "1") + '"');
+    h += '</section><section><div class="sec">Playback</div>' + this._switchRow("Follow what's playing", "When this room is quiet, show one that's playing. Skips rooms with their own display", follow, "prefbool", ' data-k="media_follow" data-v="' + (follow ? "0" : "1") + '"');
     if (lst) {
       var dvol = p.media_device_volume !== null ? p.media_device_volume : c.local_volume !== "media";
       h += this._switchRow("Volume slider follows the buttons", dvol ? "This display's slider sets the device volume, like its volume buttons" : "This display's slider sets Kiosk Satellite's separate media volume", dvol, "prefbool", ' data-k="media_device_volume" data-v="' + (dvol ? "0" : "1") + '"');
@@ -1731,7 +1780,7 @@
       h += '<div class="sec">Music Assistant</div><div class="row static"><div class="t">Live queue<small>' + esc(ms ? ms.detail : "Opens when the media page is first shown") +
         '</small></div><div class="r">' + esc(ms ? ms.label : "—") + "</div></div>";
     }
-    return h;
+    return h + "</section></div>";
   };
 
   EchoShowSettings.prototype._tab_alerts = function () {
@@ -1834,10 +1883,26 @@
   // --- actions ---
   EchoShowSettings.prototype._act = function (a, el) {
     var h = this._hass, id = el.getAttribute("data-id"), v = el.getAttribute("data-v"), k = el.getAttribute("data-k");
-    if(a==="saveNames"||a==="resetNames"){
-      var names=Array.from(this._bodyEl.querySelectorAll(".timerNames input"),el=>el.value.trim()).filter(Boolean);
-      this._namesEditing=false;
-      Prefs.set("timer_names",a==="resetNames"?null:[...new Set(names)]);
+    if (a === "editNames") {
+      this._draftNames = (Prefs.get("timer_names") || this._defaultNames()).slice(0,6);
+      this._tab = "names";
+      this._paintTabs();
+    } else if (this._tab === "names") {
+      const names = Array.from(this._bodyEl.querySelectorAll(".timerNames input"), input => input.value);
+      const i = Number(el.closest("[data-index]")?.dataset.index);
+      if (a === "saveNames") {
+        this._tab = "timers";
+        this._paintTabs();
+        Prefs.set("timer_names", [...new Set(names.map(n=>n.trim()).filter(Boolean))]);
+      } else {
+        if (a === "addName" && names.length < 6) names.push("");
+        if (a === "removeName") names.splice(i,1);
+        if (a === "moveUp" || a === "moveDown") names.splice(i+(a==="moveUp"?-1:1),0,names.splice(i,1)[0]);
+        this._draftNames = a === "resetNames" ? this._defaultNames() : names;
+        this._refresh(true);
+        if (a === "addName") this._bodyEl.querySelector(".timerNames > :last-child input")?.focus();
+        return;
+      }
     } else if (a === "mic") {
       this._micToggle();
     } else if (a === "toggle" && id) {
@@ -1869,7 +1934,6 @@
       Prefs.set("media_room", v || "");
     } else if (a === "ntest") {
       if (window.echoNotify) {
-        this.close();
         window.echoNotify.show({ title: "Test alert", kicker: "Echo Show Dashboard", severity: "moderate", sound: false, message: "This is what an alert looks like on this display.\n\nTap Dismiss to close it." });
       }
       return;
@@ -1891,6 +1955,7 @@
     var f = clamp((x - r.left) / r.width, 0, 1);
     var v = Math.round((min + f * (max - min)) / 5) * 5;
     d.v = v;
+    tr.style.setProperty("--level", (100*(v-min)/(max-min))+"%");
     tr.querySelector(".fill").style.transform = "scaleX(" + ((v - min) / (max - min)).toFixed(3) + ")";
     tr.querySelector(".v").textContent = v + tr.getAttribute("data-unit");
   };
@@ -1914,51 +1979,37 @@
     el.innerHTML = '<ha-icon icon="mdi:spray-bottle"></ha-icon><div class="big">30</div><div class="sm">Touch is off while you clean the screen</div>';
     this.shadowRoot.appendChild(el);
     var big = el.querySelector(".big");
-    var t = setInterval(function () {
+    this._cleanTick = setInterval(function () {
       left--;
       big.textContent = left;
-      if (left <= 0) { clearInterval(t); el.remove(); self.close(); }
+      if (left <= 0) { clearInterval(self._cleanTick); el.remove(); }
     }, 1000);
   };
 
-  EchoShowSettings.prototype.close = function () {
+  EchoShowSettings.prototype.disconnectedCallback = function () {
+    this._generation++;
+    this._started = false;
+    this._dash = this._drag = null;
+    badgeDetach(this);
+    clearInterval(this._cleanTick);
+    this.shadowRoot?.querySelector(".clean")?.remove();
     if (this._alarmEl && this._alarmEl._putBack) this._alarmEl._putBack();
-    if (window.EchoAlarmSound && window.EchoAlarmSound.hush) window.EchoAlarmSound.hush();
     this._alarmEl = null;
-    if (this.parentNode) this.parentNode.removeChild(this);
-    current = null;
-    if (this.onclose) this.onclose();
+    if (current === this) current = null;
   };
 
+  var current = null;
   if (!customElements.get("echo-show-settings")) customElements.define("echo-show-settings", EchoShowSettings);
 
-  var current = null;
-  // Open the settings panel from a card. ctx: { tab, alarm: {clock card settings} }.
-  function openSettings(card, ctx) {
-    if (current) return current;
-    var el = document.createElement("echo-show-settings");
-    current = el;
-    el.onclose = function () { if (card) card._settingsEl = null; };
-    el._config = card._config;
-    el.open(card._hass, ctx);
-    const nav = card.shadowRoot.querySelector(".btns");
-    if (nav) {
-      const bar = nav.cloneNode(true);
-      bar.querySelectorAll(".bdg").forEach(b => b.remove());
-      bar.querySelectorAll(".btn").forEach(btn => {
-        const b = card._config.buttons[Number(btn.dataset.i)];
-        const settings = b.action === "settings" || b.action === "timer-settings";
-        btn.classList.toggle("active",settings);
-        btn.onclick = () => {
-          el.close();
-          if(!settings) card._buttonTap(b);
-        };
-      });
-      el.shadowRoot.querySelector(".hd").appendChild(bar);
-      runDots(el);
-    }
-    if (card) card._settingsEl = el;
-    return el;
+  function navigateView(path) {
+    window.history.pushState(null, "", path);
+    window.dispatchEvent(new Event("location-changed", { bubbles:true, composed:true }));
+  }
+
+  // Existing action: settings shortcuts use the same destination as the new gear.
+  function openSettings(card) {
+    const dash = window.EchoShowPage?.dashboard || window.location.pathname.split("/")[1] || "lovelace";
+    navigateView("/" + dash + "/settings");
   }
 
   // ---------- timer overlay ----------

@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
 
 
   // ---------- small helpers ----------
@@ -414,9 +414,9 @@
       '<div class="bg"></div><div class="fx"></div>' +
       '<div class="content">' +
       '<div class="top">' +
-      '<div class="col now" role="button"></div>' +
+      '<div class="col now"></div>' +
       '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div></div>' +
-      '<div class="hero"><div class="temp"></div><div class="summary"></div></div>' +
+      '<div class="hero"><button type="button" class="temp"></button><div class="summary"></div></div>' +
       '<div class="facts"></div></div>' +
       '<div class="fc" role="button"><div class="scroller"></div><div class="mode"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
@@ -450,7 +450,7 @@
       self._scrollEl.scrollLeft=0;
       self._renderChart();
     };
-    this._nowEl.addEventListener("click", function () { self._openPicker(); });
+    this._tempEl.addEventListener("click", function () { self._openPicker(); });
     this._fcEl.addEventListener("click", function () {
       self._mode = self._mode === "daily" ? "hourly" : "daily";
       self._chartSig = "";
@@ -718,13 +718,15 @@
 
     var F = EchoFocus,
       root = this.shadowRoot;
-    this._nowEl.innerHTML =
-      '<span class="place">' +
-      esc(cur.name || "Weather") +
-      (srcCount > 1 ? " ⌄" : "") +
-      "</span><time>" +
-      esc(this._fmtTime(Date.now())) +
-      "</time>";
+    const now = new Date();
+    const dateOpts = { weekday: "short", month: "short", day: "numeric", timeZone: this._hass.config?.time_zone };
+    let date;
+    try { date = now.toLocaleDateString("en-US", dateOpts); }
+    catch (_) { date = now.toLocaleDateString(); }
+    this._nowEl.innerHTML = "<time>" + esc(this._fmtTime(now)) + "</time><span>" + esc(date) + "</span>";
+    this._tempEl.disabled = srcCount < 2;
+    this._tempEl.setAttribute("aria-label", (srcCount > 1 ? "Change weather source, currently " : "") +
+      (cur.name || "Weather") + (cur.temp === null ? "" : ", " + Math.round(cur.temp) + " degrees"));
     this._tempEl.textContent = cur.temp === null ? "–" : Math.round(cur.temp) + "°";
     root.querySelector(".summary").innerHTML =
       "<strong>" +

@@ -16,7 +16,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.1.0";
+  var VERSION = "2.2.0";
 
   // An entity's name (EchoShow.entName, which also works without friendly_name).
   function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
@@ -54,11 +54,11 @@
 
   // ---------- profiles ----------
   var PMETA = {
-    home: { name: "Home", icon: "mdi:home-outline", color: "#ffb340" },
-    wake: { name: "Wake", icon: "mdi:weather-sunset-up", color: "#ffd66b" },
+    home: { name: "Home", icon: "mdi:home-outline", color: "#ffda97" },
+    wake: { name: "Wake", icon: "mdi:weather-sunset-up", color: "#86dfd3" },
     sleep: { name: "Sleep", icon: "mdi:weather-night", color: "#a291ff" },
     away: { name: "Away", icon: "mdi:home-export-outline", color: "#5cc2ff" },
-    vacation: { name: "Vacation", icon: "mdi:airplane", color: "#52e0bd" },
+    vacation: { name: "Vacation", icon: "mdi:airplane", color: "#ff987a" },
   };
   var PORDER = ["home", "wake", "sleep", "away", "vacation"];
   var EXTRA_COLORS = ["#ff8fb1", "#9be15d", "#f6a5ff", "#7ee8fa"];
@@ -504,7 +504,7 @@
     });
     root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.climate + "</style>" +
       '<div class="root climate"><div class="content">' +
-      '<div class="top"><div class="house" role="button"></div>' +
+      '<div class="top"><button class="sectionBack" aria-label="Back to thermostat">' + EchoFocus.icon("arrow-left") + '</button><strong class="sectionTitle"></strong><div class="house" role="button"></div>' +
       (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
       '<div class="tright"><div class="undo" role="button">Undo</div><div class="save" role="button">Save</div></div></div>' +
       '<div class="pane p-now"></div><div class="pane p-sched"></div><div class="pane p-comfort"></div><div class="pane p-ins"></div>' +
@@ -531,6 +531,12 @@
       var t = ev.target.closest ? ev.target.closest(".sg") : null;
       if (t) self._setTab(t.getAttribute("data-tab"), true);
     });
+    root.querySelector(".sectionBack").onclick = () => {
+      if (this._optionsOpen) {
+        this._optionsOpen = false;
+        this._renderComfort();
+      } else this._setTab(this._config.tabs.includes("now") ? "now" : this._config.tabs[0], true);
+    };
     this._houseEl.addEventListener("click", function () { self._openHouse(); });
     this._saveEl.addEventListener("click", function () { self._saveComfort(); });
     this._undoEl.addEventListener("click", function () { self._comfDraft = null; self._renderComfort(); });
@@ -570,6 +576,8 @@
     if (this._config.tabs.indexOf(id) === -1) id = this._config.tabs[0];
     if (user && window.EchoShow && window.EchoShow.prefs) window.EchoShow.prefs.set("climate_tab", id);
     this._tab = id;
+    this._optionsOpen = false;
+    this._rootEl.querySelector(".sectionTitle").textContent = {schedule:"Weekly schedule",comfort:"Comfort profiles",insights:"Insights"}[id] || "";
     this._chooser = "";
     this._rootEl.setAttribute("data-tab", id);
     var sgs = this.shadowRoot.querySelectorAll(".sg");
@@ -662,7 +670,7 @@
     this._closeSheet();
     var sh = document.createElement("div");
     sh.className = "sheet";
-    sh.innerHTML = '<div class="sbox hbox"><div class="shd"><div></div><h2>House</h2><div class="sbtn ok" role="button" data-h="close">Done</div></div><div class="hb"></div></div>';
+    sh.innerHTML = '<div class="sbox hbox"><div class="shd"><div></div><h2>House mode</h2><div class="sbtn ok" role="button" data-h="close">Done</div></div><div class="hb"></div></div>';
     var self = this;
     sh.addEventListener("click", function (ev) {
       if (ev.target === sh) { self._closeSheet(); return; }
@@ -989,10 +997,18 @@
       tool.innerHTML = EchoFocus.icon({mode:"thermostat",fan:"music",profile:"home-outline",hold:"clock-outline"}[key],28)+esc(label);
       tools.appendChild(tool);
       row.hidden = this._chooser !== key;
+      const heading = row.querySelector(".lbl");
+      if (heading) heading.textContent = {mode:"System mode",fan:"Fan mode",hold:"Hold temperature",profile:"Use a profile"}[key] || heading.textContent;
       row.insertAdjacentHTML("beforeend",'<button data-a="choose" data-v="" aria-label="Close">×</button>');
     }
     side.prepend(tools);
     side.classList.toggle("choosing",!!this._chooser);
+    side.onclick = ev => {
+      if (ev.target === side && this._chooser) {
+        this._chooser = "";
+        this._paintSide();
+      }
+    };
     if (hasPkg) side.insertAdjacentHTML("beforeend",this._todayHtml());
   };
 
@@ -1217,7 +1233,7 @@
     h += '</div><div class="sedit"></div></div>';
     var now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
     DAYS.forEach(function (d) {
-      h += '<div class="srow" role="button" data-day="' + d + '"><div class="dl' + (d === today ? " today" : "") + '">' + DAY_NAME[d].slice(0, 3) + '</div><div class="sbar">';
+      h += '<div class="srow" role="button" data-day="' + d + '"><div class="dl' + (d === today ? " tdy" : "") + '">' + DAY_NAME[d].slice(0, 3) + '</div><div class="sbar">';
       self._daySegs(week, d).forEach(function (s) {
         var m = pmeta(s.p, profiles), w = (s.to - s.from) / 14.4, pr = profiles[s.p] || {};
         h += '<div class="sseg" style="left:' + (s.from / 14.4) + "%;width:" + w + "%;background:" + m.color + '">' +
@@ -1230,7 +1246,7 @@
     PORDER.concat(Object.keys(profiles).filter(function (k) { return PORDER.indexOf(k) === -1; })).forEach(function (k) {
       if (!(k in profiles)) return;
       var m = pmeta(k, profiles);
-      h += '<span><i style="background:' + m.color + '"></i>' + esc(m.name) + "</span>";
+      h += '<span><i style="background:' + m.color + '"></i>' + esc(m.name) + " " + fmtT(profiles[k].low,self._unit()) + "–" + fmtT(profiles[k].high,self._unit()) + "°</span>";
     });
     h += "</div>";
     if (this._schedEl.innerHTML !== h) this._schedEl.innerHTML = h;
@@ -1245,7 +1261,7 @@
     var sh = document.createElement("div");
     sh.className = "sheet";
     sh.innerHTML = '<div class="sbox"><div class="shd"><div class="sbtn" role="button" data-d="cancel">Cancel</div><h2>' + DAY_NAME[day] + '</h2><div class="sbtn ok" role="button" data-d="save">Save</div></div>' +
-      '<div class="sbody"><div class="plist"></div><div class="pedit"></div></div></div>';
+      '<div class="sbody"><div class="plist"></div><div class="pedit"></div></div><div class="dayCopy"><div class="copy"></div></div></div>';
     var self = this;
     sh.addEventListener("click", function (ev) {
       if (ev.target === sh) { self._closeSheet(); return; }
@@ -1266,7 +1282,7 @@
       else if (a === "copy") { de.copy[v] = !de.copy[v]; self._paintDay(false); }
       else if (a === "copyset") {
         DAYS.forEach(function (d) { de.copy[d] = false; });
-        (v === "weekdays" ? ["mon", "tue", "wed", "thu", "fri"] : v === "weekend" ? ["sat", "sun"] : DAYS).forEach(function (d) { if (d !== de.day) de.copy[d] = true; });
+        (v === "weekdays" ? ["mon", "tue", "wed", "thu", "fri"] : v === "weekend" ? ["sat", "sun"] : []).forEach(function (d) { if (d !== de.day) de.copy[d] = true; });
         self._paintDay(false);
       }
     });
@@ -1296,8 +1312,8 @@
 
     var pe = sh.querySelector(".pedit");
     if (wheels) {
-      pe.innerHTML = de.sel >= 0 ? '<div class="lbl">Starts at</div><div class="wheels"></div><div class="lbl">Comfort</div><div class="pchips"></div><div class="lbl">Copy this day to</div><div class="copy"></div>' :
-        '<div class="hnote">No changes on this day: it keeps the last profile of the day before. Add one.</div><div class="lbl">Copy this day to</div><div class="copy"></div>';
+      pe.innerHTML = de.sel >= 0 ? '<div class="lbl">Starts at</div><div class="wheels"></div><div class="lbl">Comfort</div><div class="pchips"></div>' :
+        '<div class="hnote">No changes on this day: it keeps the last profile of the day before. Add one.</div>';
       this._mountDayWheels();
     }
     var pc = pe.querySelector(".pchips");
@@ -1309,12 +1325,14 @@
       });
       pc.innerHTML = ph;
     }
-    var cp = "";
+    var cp = '<strong>Copy this day to</strong>';
     DAYS.forEach(function (d) {
-      cp += '<div class="dchip' + (de.copy[d] ? " on" : "") + (d === de.day ? " self" : "") + '" role="button" data-d="copy" data-v="' + d + '">' + DAY_SHORT[d].charAt(0) + "</div>";
+      cp += '<div class="dchip' + (de.copy[d] ? " on" : "") + (d === de.day ? " self" : "") + '" role="button" data-d="copy" data-v="' + d + '">' + DAY_NAME[d].slice(0,3) + "</div>";
     });
-    cp += '<div class="chip" role="button" data-d="copyset" data-v="weekdays">Weekdays</div><div class="chip" role="button" data-d="copyset" data-v="weekend">Weekend</div>';
-    pe.querySelector(".copy").innerHTML = cp;
+    cp += '<div class="chip" role="button" data-d="copyset" data-v="weekdays">Weekdays</div><div class="chip" role="button" data-d="copyset" data-v="weekend">Weekend</div><div class="chip" role="button" data-d="copyset" data-v="clear">Clear</div>';
+    sh.querySelector(".copy").innerHTML = cp;
+    const copies = DAYS.filter(d=>de.copy[d] && d!==de.day);
+    sh.querySelector('[data-d="save"]').textContent = copies.length ? "Save " + (copies.length+1) + " days" : "Save";
   };
 
   EchoClimateCard.prototype._mountDayWheels = function () {
@@ -1374,32 +1392,45 @@
     if (!store.profiles) { this._comfEl.innerHTML = '<div class="loading">Install the climate package to set comfort profiles (see the README).</div>'; return; }
     var profiles = this._comfDraft || store.profiles, u = this._unit(), rooms = store.rooms || [];
     var keys = PORDER.filter(function (k) { return k in profiles; }).concat(Object.keys(profiles).filter(function (k) { return PORDER.indexOf(k) === -1; }));
-    var h = '<div class="profs">';
-    keys.forEach(function (k) {
-      var p = profiles[k], m = pmeta(k, profiles);
-      h += '<div class="panel pcard" style="--pc:' + m.color + '"><div class="ph"><ha-icon icon="' + m.icon + '"></ha-icon>' + esc(m.name) + "</div>" +
-        '<div class="stp heat"><div><div class="sl">Heat to</div><div class="sv">' + fmtT(p.low, u) + '°</div></div><div class="pmb"><div role="button" data-c="low" data-k="' + esc(k) + '" data-v="-1"><ha-icon icon="mdi:minus"></ha-icon></div><div role="button" data-c="low" data-k="' + esc(k) + '" data-v="1"><ha-icon icon="mdi:plus"></ha-icon></div></div></div>' +
-        '<div class="stp cool"><div><div class="sl">Cool to</div><div class="sv">' + fmtT(p.high, u) + '°</div></div><div class="pmb"><div role="button" data-c="high" data-k="' + esc(k) + '" data-v="-1"><ha-icon icon="mdi:minus"></ha-icon></div><div role="button" data-c="high" data-k="' + esc(k) + '" data-v="1"><ha-icon icon="mdi:plus"></ha-icon></div></div></div>' +
-        '<div class="sl" style="font-size:1.9vh;letter-spacing:.1em;text-transform:uppercase;opacity:.6">Comfort where</div><div class="rs">';
-      rooms.forEach(function (r) {
-        var on = (p.sensors || ["thermostat"]).indexOf(r.key) !== -1;
-        h += '<div class="chip' + (on ? " sel" : "") + '" role="button" data-c="room" data-k="' + esc(k) + '" data-v="' + esc(r.key) + '">' + esc(r.name) + "</div>";
-      });
-      h += "</div></div>";
-    });
-    h += "</div>";
+    const key = keys.includes(this._profileKey) ? this._profileKey : keys[0];
+    if (!key) { this._comfEl.innerHTML = '<div class="loading">No comfort profiles available</div>'; return; }
+    this._profileKey = key;
+    this._rootEl.querySelector(".sectionTitle").textContent = this._optionsOpen ? "Comfort options" : "Comfort profiles";
+    let h = "";
+    if (!this._optionsOpen) {
+      const p = profiles[key], meta = pmeta(key, profiles);
+      const button = (action,k,label,value="") => '<button data-c="' + action + '" data-k="' + esc(k) +
+        '" data-v="' + esc(value) + '">' + label + '</button>';
+      const stepper = (field,label) => '<div class="adjust ' + field + '"><span>' + label + '</span>' +
+        button(field,key,"−","-1") + '<b>' + fmtT(p[field],u) + '°</b>' + button(field,key,"+","1") + '</div>';
+      h = '<div class="profileList">' + keys.map(k => {
+        const m = pmeta(k,profiles), pr = profiles[k];
+        return '<button data-c="select" data-k="' + esc(k) + '" aria-pressed="' + (key===k) + '">' +
+          '<ha-icon style="color:' + esc(m.color) + '" icon="' + esc(m.icon) + '"></ha-icon>' + esc(m.name) +
+          '<span>' + fmtT(pr.low,u) + '–' + fmtT(pr.high,u) + '°</span></button>';
+      }).join("") + '</div><div class="profileDetail"><div class="profileHeading">' + esc(meta.name) +
+        ' profile' + (key==="vacation" || this._comfDraft ? "" : button("apply",key,"Use now")) +
+        '</div><div class="targets">' + stepper("low","Heat to") + stepper("high","Cool to") +
+        '</div><strong>Temperature sensors</strong><div class="sensors">' +
+        rooms.map(r => '<button data-c="room" data-k="' + esc(key) + '" data-v="' + esc(r.key) +
+          '" aria-pressed="' + (p.sensors || ["thermostat"]).includes(r.key) + '">' + esc(r.name) + '</button>').join("") +
+        '</div><p>Selected sensors guide the whole thermostat. Keep at least one selected.</p></div>' +
+        '<div class="profileFoot">' + (this._comfDraft ? "Save changes before applying a profile." : key==="vacation" ? "Turn on Vacation in House mode." : "Use now applies the profile until the next change.") +
+        button("options",key,"Options") + '</div>';
+    } else {
     var o = store.options || {}, L = store.learn || {};
     var tg = function (key, on, t1, t2, wide) {
       return '<div class="panel opt' + (wide ? " wide" : "") + '"><div class="ot"><div class="o1">' + t1 + '</div><div class="o2">' + t2 + '</div></div><div class="tg' + (on ? " on" : "") + '" role="button" data-c="opt" data-v="' + key + '"></div></div>';
     };
     h += '<div class="opts">' +
-      tg("preheat", o.preheat !== false, "Smart recovery", "Starts early, comfy on time") +
-      tg("compensate", o.compensate !== false, "Room comfort", "Steers by each profile’s rooms") +
-      tg("away", o.away !== false, "Auto away", "Away while nobody’s home");
+      tg("preheat", o.preheat !== false, "Smart recovery", "Start early to reach the scheduled temperature on time") +
+      tg("compensate", o.compensate !== false, "Room comfort", "Use the sensors selected for each profile") +
+      tg("away", o.away !== false, "Auto away", "Follow the Away profile when nobody is home");
     var dh = o.default_hold || "next";
-    h += '<div class="panel opt wide"><div class="ot"><div class="o1">A change holds for</div><div class="chips" style="margin-top:1vh">';
+    h += '<div class="panel opt wide"><div class="ot"><div class="o1">Default hold for manual changes</div><div class="chips" style="margin-top:1vh">';
     HOLD_CHOICES.forEach(function (c) { h += '<div class="chip' + (dh === c.id ? " sel" : "") + '" role="button" data-c="dhold" data-v="' + c.id + '">' + c.label + "</div>"; });
     h += "</div></div></div></div>";
+    }
     if (this._comfEl.innerHTML !== h) this._comfEl.innerHTML = h;
     this._paintTopRight();
   };
@@ -1416,6 +1447,18 @@
     if (!t) return;
     var a = t.getAttribute("data-c"), k = t.getAttribute("data-k"), v = t.getAttribute("data-v");
     var store = this._store();
+    if (a === "select" || a === "options") {
+      this._profileKey = k;
+      this._optionsOpen = a === "options";
+      this._renderComfort();
+      return;
+    }
+    if (a === "apply") {
+      this._draft = null;
+      this._call(this._config.hold_script,{profile:k,by:"dashboard"});
+      this._toast(pmeta(k,store.profiles).name + " until the next change");
+      return;
+    }
     if (a === "opt") {
       var cur = (store.options || {})[v] !== false, d = {}; d[v] = !cur;
       this._call(this._config.set_script, { data: { options: d } });
@@ -1516,14 +1559,14 @@
       totH += x.h; totC += x.c;
       return '<div class="bar' + (j === 6 ? " today" : "") + '"><div class="bv">' + (x.h + x.c >= 0.05 ? (x.h + x.c).toFixed(1) : "") + '</div><div class="bs" style="height:' + Math.max(1, (x.h + x.c) / max * 82) + '%">' +
         '<div class="bh" style="height:' + (x.h + x.c ? x.h / (x.h + x.c) * 100 : 0) + '%"></div><div class="bc" style="height:' + (x.h + x.c ? x.c / (x.h + x.c) * 100 : 0) + '%"></div></div>' +
-        '<div class="bl">' + DAY_SHORT[dayKey(x.d)].charAt(0) + "</div></div>";
+        '<div class="bl">' + DAY_NAME[dayKey(x.d)].slice(0,3) + "</div></div>";
     }).join("");
     var fh = f.hours || 0, fl = f.limit || 300, due = fh >= fl;
     var c = this._st(this._config.entity), bat = null;
     if (c) { var bs = this._st("sensor." + this._config.entity.split(".")[1] + "_battery_level"); bat = bs ? num(bs.state) : null; }
-    h += '<div class="icol"><div class="panel ibox"><div class="lbl">Run time this week</div><div class="bars">' + bars + "</div>" +
+    h += '<div class="icol"><div class="panel ibox"><div class="lbl">Seven-day runtime</div><div class="bars">' + bars + "</div>" +
       '<div class="ist"><div><b style="color:#ffb08a">' + totH.toFixed(1) + "h</b><span>heating</span></div><div><b style=\"color:#9fd4ff\">" + totC.toFixed(1) + "h</b><span>cooling</span></div></div></div>" +
-      '<div class="panel ibox"><div class="lbl">Smart recovery has learned</div><div class="ist"><div><b>' + fmtT(L.heat_rate, "C") + "°/h</b><span>warming up (" + (L.heat_n || 0) + " runs)</span></div><div><b>" + fmtT(L.cool_rate, "C") + "°/h</b><span>cooling down (" + (L.cool_n || 0) + " runs)</span></div></div></div>" +
+      '<div class="panel ibox"><div class="lbl">Learned recovery rates</div><div class="ist"><div><b>' + fmtT(L.heat_rate, "C") + "°/h</b><span>warming up (" + (L.heat_n || 0) + " runs)</span></div><div><b>" + fmtT(L.cool_rate, "C") + "°/h</b><span>cooling down (" + (L.cool_n || 0) + " runs)</span></div></div></div>" +
       '<div class="panel ibox"><div class="lbl">Air filter</div><div class="fbar"><div style="width:' + Math.min(100, fh / fl * 100) + '%"></div></div>' +
       '<div class="frow"><div class="ft">' + Math.round(fh) + " of " + fl + " run hours" + (f.changed ? " · changed " + esc(new Date(f.changed + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })) : "") +
       (bat !== null ? " · thermostat battery " + Math.round(bat) + "%" : "") + '</div><div class="fdone' + (due ? " due" : "") + '" role="button" data-a="filter">' + (due ? "I changed it" : "Changed it") + "</div></div></div></div>";
@@ -1542,7 +1585,7 @@
   }
 
   EchoClimateCard.prototype._chartSvg = function (pts, t0, t1, rooms, rcol) {
-    var W = 600, H = 300, padL = 26, padB = 22, padT = 8, self = this;
+    var W = 600, H = 300, padL = 43, padB = 29, padT = 12, self = this;
     if (!pts.length) return '<div class="loading">No history yet</div>';
     var vals = [];
     pts.forEach(function (p) {
@@ -1563,7 +1606,7 @@
     for (var hh = 0; hh <= 24; hh += 6) {
       var tt = t0 + hh * 36e5, xx = X(tt);
       s += '<line x1="' + xx + '" x2="' + xx + '" y1="' + padT + '" y2="' + (H - padB) + '" style="stroke:rgba(255,255,255,.05)"/>' +
-        '<text x="' + Math.min(W - 18, Math.max(padL + 12, xx)) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:rgba(255,255,255,.4);font-size:10px">' + (hh === 24 ? "now" : esc(self._fmtTime(new Date(tt), true))) + "</text>";
+        '<text x="' + Math.min(W - 21, Math.max(padL + 14, xx)) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:rgba(255,255,255,.4);font-size:10px">' + (hh === 24 ? "now" : esc(self._fmtTime(new Date(tt), true))) + "</text>";
     }
     // running bands
     for (var i = 0; i < pts.length - 1; i++) {
