@@ -4,15 +4,16 @@ Full-screen Home Assistant cards for an Echo Show 8 (1280×800) running the Kios
 app. User-facing docs are in README.md, history in CHANGELOG.md.
 
 ## Layout
-- `src/*.js`: one self-contained IIFE per piece. Plain ES5-ish custom elements (`Reflect.construct`,
-  shadow DOM, sizes in `vh`). No dependencies, no frameworks. Has to run on the old Fire OS Chromium WebView.
+- `src/*.js`: one self-contained IIFE per piece. Plain JavaScript custom elements (`Reflect.construct`,
+  shadow DOM, sizes in `vh`). No dependencies, no frameworks. Target the current Kiosk Satellite WebView on LineageOS.
+  - `echo-focus.js`: shared SVG landscapes, forecast styling and the per-card CSS loaded from `src/*.css` by `build.js`.
   - `echo-show-common.js`: `window.EchoShow` (prefs, settings panel `<echo-show-settings>`,
-    timer overlay `<echo-timer-overlay>`, themes, display detection). Loaded first. `EchoShow.timers` is the page's one
+    timer overlay `<echo-timer-overlay>`, themes, display detection). Loaded after Focus. `EchoShow.timers` is the page's one
     list of this display's Kiosk Satellite timers: on the kiosk `getTimers()` / `controlTimer()` / `startTimer()` / event
     `kiosksatellite:timers` (before 2026.11.38 `getVoiceTimers()` / `controlVoiceTimer()`); elsewhere `esphome.<node>_vs_list_timers`,
     re-read when the display's `timer_list` entity (HA 2026.12) changes, and the `timer_list` actions (before: VS sensors, 15 s poll, `vs_*`
     actions, unique names). `timers.others()` = the other kiosks' timers from their `timer_list` entities (`timer_list/item/subscribe`).
-    `EchoShow.timerBadges(card)` does the bottom-button badges for every card.
+    `EchoShow.timerBadges(card)` does the navigation badges for every card.
   - `echo-weather-card.js`, `echo-clock-card.js`, `echo-media-card.js`: the three pages. The clock card also registers
     as `echo-timer-card` (old name). Its Alarms tab drives Kiosk Satellite's on-device alarms by firing
     `kiosk_satellite_alarm` and waiting for `kiosk_satellite_alarm_result` (the protocol of KS's alarm blueprint);

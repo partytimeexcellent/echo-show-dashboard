@@ -89,7 +89,7 @@ const path = require("path");
   await p.screenshot({ path: out("ks-done") });
   await click('[data-act="stop"]'); await wait(500);
   check((await esCalls("vs_cancel")).length === 1, "Stop -> vs_cancel");
-  check(!/Eggs/.test(await text()), "dismissed timer leaves the list");
+  check(!(await tileId("Eggs")), "dismissed timer leaves the active list even if still in history");
   await open("?notimers&tdone#clock-timers");
   await click('[data-act="more"]'); await wait(600);
   st = await esCalls("vs_start_timer");
@@ -105,12 +105,12 @@ const path = require("path");
   await wait(2600);
   check(/Done/.test(await text()), "...and says Done when it rings");
 
-  // many timers: a grid
+  // many timers: scrollable list
   await open("?many#clock-timers");
-  check(await p.evaluate(() => card.shadowRoot.querySelector(".main").classList.contains("many")), "five timers: grid layout");
+  check(await p.evaluate(() => card.shadowRoot.querySelector(".main").classList.contains("many")), "five timers: scrollable list");
   await p.screenshot({ path: out("ks-many") });
   await click(".corner.plus"); await wait(500);
-  check(await p.evaluate(() => !card.shadowRoot.querySelector(".tcol") && !!card.shadowRoot.querySelector(".tile.add")), "adding with 3+ timers: the wheels take the page");
+  check(await p.evaluate(() => !card.shadowRoot.querySelector(".tcol") && !!card.shadowRoot.querySelector(".tile.add")), "adding with 3+ timers: the keypad takes the page");
   await p.screenshot({ path: out("ks-many-add") });
 
   // ESPHome node named differently from the display ("ks_kitchen_8" for kitchen_echo_show_8)

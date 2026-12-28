@@ -1,10 +1,704 @@
 /*!
- * Echo Show Dashboard 1.20.0
+ * Echo Show Dashboard 2.0.0
  * https://github.com/partytimeexcellent/echo-show-dashboard
- * echo-show-common 2.4.0, echo-weather-card 1.7.6, echo-clock-card 3.1.2, echo-media-card 1.16.0, echo-climate-card 1.0.5, echo-notify 1.3.1
+ * echo-focus 1.0.0, echo-show-common 3.0.0, echo-weather-card 2.0.0, echo-clock-card 4.0.0, echo-media-card 2.0.0, echo-climate-card 2.0.0, echo-notify 2.0.0
  * License: MIT
  * Built from src/ by build.js. Edit the files in src/, not this one.
  */
+
+/* ===== echo-focus.js ===== */
+// Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
+(function () {
+  "use strict";
+  var VERSION = "1.0.0";
+  const css = {"base":":host {\n  --accent: var(--es-acc, #ffda97);\n  --ink: var(--es-on-acc, #111d2c);\n  --glass: rgba(5, 14, 29, 0.68);\n  --line: 1px solid #ffffff24;\n  color: #fffaf5;\n  font-family: var(--es-font, Roboto, \"Helvetica Neue\", Arial, sans-serif);\n}\n.root {\n  background: var(--es-bg, #101d2e);\n  letter-spacing: -0.035vh;\n}\n.root .content {\n  padding: 3vh 2.8vw 2.5vh;\n}\n.focusSky {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.root .btns,\n.root .seg {\n  display: flex;\n  gap: 0.45vh;\n  background: var(--glass);\n  border: var(--line);\n  border-radius: 6vh;\n  padding: 0.6vh;\n  box-sizing: border-box;\n  height: 8.4vh;\n  align-items: center;\n}\n.root .btns {\n  position: absolute;\n  right: 2.8vw;\n  top: 3vh;\n  z-index: 3;\n  margin: 0;\n  max-width: 32vw;\n}\n.root .btns .btn,\n.root .seg .sg {\n  min-width: 0;\n  height: 7vh;\n  border-radius: 5vh;\n  padding: 0 1.7vh;\n  flex: auto;\n  white-space: nowrap;\n  background: transparent;\n  color: #fff;\n  font-size: 2.9vh;\n}\n.root .btns .btn ha-icon {\n  width: 4.2vh;\n  height: 4.2vh;\n  --mdc-icon-size: 4.2vh;\n  color: inherit;\n}\n.root .btns .bdg {\n  display: none;\n}\n.root .btns .active {\n  background: rgba(var(--es-acc-rgb), 0.18);\n  color: var(--accent);\n}\n.root .seg .sg.sel,\n.root .focusPrimary {\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n}\n.root .top {\n  justify-content: flex-start;\n}\n.root button {\n  font: inherit;\n  border: 0;\n  cursor: pointer;\n}\n.root [role=\"button\"]:active,\n.root button:active {\n  filter: brightness(1.25);\n}\n@media (prefers-reduced-motion: no-preference) {\n  .moving .breeze {\n    animation: drifting 38s ease-in-out infinite alternate;\n  }\n  .moving .showers {\n    animation: falling 1.65s linear infinite;\n  }\n  .moving .flakes {\n    animation: falling 14s linear infinite;\n  }\n  @keyframes drifting {\n    to {\n      transform: translateX(58px);\n    }\n  }\n  @keyframes falling {\n    to {\n      transform: translateY(420px);\n    }\n  }\n}\n.root.withStrip .content {\n  padding-bottom: 10vh;\n}\n.root.stripTop .content {\n  padding-bottom: 2vh;\n}\n.root.stripTop .top {\n  margin-bottom: 10vh;\n}\n.root.weather.stripTop .top {\n  height: 46vh;\n  grid-template-rows: 8vh 29vh 8vh;\n}\n.root.weather.stripTop .hero {\n  margin-top: 8vh;\n}\n.root.media.stripTop .main {\n  margin-top: 9vh;\n}\n.root.media.stripTop .np .hdr {\n  top: -9vh;\n}\n.root.media.stripTop .idle .hdr {\n  transform: translateY(-9vh);\n}\n.root .seg .sg {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn,\n.root .btns .btn ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn.active {\n  color: var(--accent);\n}\n/* When the strip is disabled, keep the configured navigation countdown. */\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) {\n  padding: 0 1vh;\n  flex-direction: column;\n}\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) ha-icon {\n  --mdc-icon-size: 3vh;\n  height: 3vh;\n}\n.root:not(.withStrip) .btns .bdg:not(:empty) {\n  display: block;\n  margin: 0;\n  font-size: 2.5vh;\n  line-height: 1;\n}\n","weather":".weather .top {\n  height: 38vh;\n  flex: none;\n  border: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: auto 1fr auto;\n  grid-template-rows: 8.4vh 21.5vh 8vh;\n  margin: 0;\n}\n.weather .now {\n  flex-direction: row;\n  gap: 2vh;\n  grid-column: 1/3;\n  justify-content: start;\n  font-size: 3.35vh;\n}\n.now .place {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-width: 19vw;\n  background: #07142466;\n  padding: 1.6vh 2.6vh;\n  border-radius: 5vh;\n  border: var(--line);\n}\n.now time {\n  font-variant-numeric: tabular-nums;\n}\n.weather .seg {\n  position: absolute;\n  top: 3vh;\n  right: 34vw;\n}\n.weather .temp {\n  font-size: 21.5vh;\n  letter-spacing: -1.3vh;\n  font-weight: 400;\n  line-height: 1;\n}\n.weather .hero {\n  grid-column: 1/4;\n  display: flex;\n  align-items: center;\n  gap: 4vh;\n}\n.hero strong {\n  display: block;\n  font-size: 6.3vh;\n  line-height: 1.12;\n  letter-spacing: -0.22vh;\n}\n.hero small {\n  display: block;\n  color: var(--accent);\n  font-size: 4.35vh;\n  margin-top: 1vh;\n}\n.weather .facts {\n  display: flex;\n  justify-content: space-between;\n  grid-column: 1/4;\n  align-items: center;\n}\n.weather .item {\n  font-size: clamp(2.9vh, 2.52vw, 4.1vh);\n  font-weight: 550;\n  gap: 0.7vh;\n}\n.weather .item svg {\n  width: 5.4vh;\n  height: 5.4vh;\n}\n.weather .fc {\n  margin: 1vh -0.9vw 0;\n  border: var(--line);\n  border-radius: 3.7vh;\n  background: linear-gradient(120deg, #ffffff09, #0001), rgba(var(--es-shade-rgb), 0.65);\n  overflow: hidden;\n}\n.weather .scroller {\n  inset: 1.6vh 0.7vw 1.4vh;\n}\n.weather .detailGrid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  height: 100%;\n  align-items: center;\n  text-align: center;\n  font-size: 4.7vh;\n}\n.detailGrid small {\n  display: block;\n  color: var(--accent);\n  font-size: 2.8vh;\n  margin-bottom: 1vh;\n}\n.weather .empty {\n  font-size: 4vh;\n  text-align: center;\n  margin-top: 16vh;\n}\n.weather echo-timer-overlay {\n  --focus-offset: 12vh;\n}\n","clock":".timepage .focusSky {\n  height: 119%;\n  opacity: 0.54;\n}\n.timepage.resting .focusSky,\n.timepage[data-tab=\"alarms\"] .focusSky {\n  opacity: 1;\n}\n.timepage[data-tab=\"stopwatch\"] .focusSky {\n  display: none;\n}\n.timepage .top {\n  width: 64vw;\n}\n.timepage .seg {\n  background: none;\n  border: 0;\n  padding: 0;\n  gap: 1vh;\n}\n.timepage .seg .sg {\n  background: #09152680;\n  padding: 0 1.8vh;\n  font-size: 3vh;\n  height: 7.8vh;\n}\n.timepage .sg .bdg {\n  top: 0.35vh;\n  right: 1vh;\n}\n.timepage .tbl {\n  left: auto;\n  right: 9vh;\n}\n.timepage .focusTimers {\n  flex-direction: column;\n  gap: 0;\n}\n.focusTimers button {\n  background: none;\n  color: inherit;\n}\n.running,\n.idleClock {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  gap: 4%;\n}\n.timerFace {\n  width: 43%;\n  position: relative;\n  display: grid;\n  place-items: center;\n  max-height: 100%;\n  aspect-ratio: 1;\n}\n.timerFace svg {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  color: #ffffff70;\n}\n.wallTime {\n  font-size: 10vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.wallTime small {\n  font-size: 3.4vh;\n  display: block;\n  text-align: center;\n  color: var(--accent);\n  letter-spacing: 0.12em;\n}\n.liveList,\n.historyList {\n  overflow: auto;\n  min-height: 0;\n  max-height: 100%;\n  flex: 1;\n  scrollbar-width: none;\n}\n.liveList,\n.liveList *,\n.historyList,\n.historyList * {\n  touch-action: pan-y !important;\n}\n.tcol {\n  padding: 1.25vh 0.8vh 1.65vh;\n}\n.rowTop,\n.rowControls,\n.fastRow,\n.quick,\n.alarmJump,\n.nextSummary,\n.shortcuts > div,\n.entryTitle,\n.nudges,\n.lengths,\n.units {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.rowTop {\n  font-size: 4.1vh;\n  font-weight: 600;\n  gap: 1vh;\n}\n.rowTop .nm {\n  color: var(--tone);\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.rowTop .nm:before {\n  content: \"• \";\n  font-size: 0.85em;\n}\n.rowTop .sub,\n.main.many .rowTop .sub {\n  font-size: 2.75vh;\n  margin: 0;\n  font-weight: 400;\n  opacity: 0.9;\n}\n.rowControls {\n  margin: 1.1vh 0 1.6vh;\n}\n.rowControls .ring {\n  width: auto;\n  height: auto;\n}\n.rowControls .clock,\n.main.many .rowControls .clock {\n  font-size: 8.3vh;\n  font-weight: 550;\n  letter-spacing: -0.4vh;\n}\n.rowControls .clock.long,\n.main.many .rowControls .clock.long {\n  font-size: 5.8vh;\n}\n.timepage .rowControls .ctl {\n  flex-direction: row-reverse;\n  gap: 1vh;\n}\n.timepage .rowControls .rb {\n  height: 7.5vh;\n  width: 7.5vh;\n  border-radius: 6vh;\n  background: #ffffff0d;\n}\n.rowControls .rb ha-icon {\n  width: 3.6vh;\n  height: 3.6vh;\n  --mdc-icon-size: 3.6vh;\n}\n.rowControls .ctl .minute {\n  width: 13vh;\n  font-size: 2.8vh;\n}\n.rowControls .ctl .pause,\n.rowControls .ctl .play {\n  color: var(--ink);\n  background: var(--tone);\n}\n.progress {\n  background: #ffffff21;\n  border-radius: 1vh;\n  overflow: hidden;\n}\n.progress div {\n  height: 0.85vh;\n  background: var(--tone);\n  border-radius: inherit;\n}\n.fastRow {\n  height: 11.5vh;\n  flex: none;\n  border-top: var(--line);\n  border-bottom: var(--line);\n  gap: 1vh;\n}\n.quick,\n.lengths {\n  overflow: auto;\n  scrollbar-width: none;\n  flex: 1;\n}\n.quick,\n.quick *,\n.lengths,\n.lengths * {\n  touch-action: pan-x !important;\n}\n.quick button,\n.lengths button {\n  flex: 1;\n  min-width: 14vh;\n  white-space: nowrap;\n  font-size: 3vh;\n  height: 7vh;\n  border-right: var(--line);\n}\n.fastRow .plus {\n  position: static;\n  width: 26vh;\n  height: 7.8vh;\n  border-radius: 6vh;\n  font-size: 3.4vh;\n  box-shadow: none;\n}\n.focusTimers .alarmJump {\n  height: 8.2vh;\n  font-size: 2.9vh;\n  gap: 2vh;\n}\n.alarmJump b,\n.shortcuts strong,\n.historyList h2,\n.ends {\n  color: var(--accent);\n}\n.nextSummary {\n  gap: 1.5vh;\n}\n.idleClock {\n  flex-direction: column;\n  justify-content: center;\n  align-items: start;\n  font-size: 4vh;\n  margin-left: 2vh;\n}\n.idleClock .wallTime {\n  font-size: 18.5vh;\n  letter-spacing: -1vh;\n  line-height: 1;\n}\n.idleClock small {\n  display: inline;\n  font-size: 6vh;\n  letter-spacing: 0;\n  margin-left: 1.5vh;\n}\n.shortcuts {\n  padding: 1vh 2vh 3vh;\n}\n.shortcuts strong,\n.historyList h2 {\n  font-size: 2.7vh;\n  letter-spacing: 0.12em;\n  text-transform: uppercase;\n}\n.shortcuts > div,\n.historyList > div {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  margin-top: 2vh;\n  gap: 2vh;\n}\n.shortcuts button,\n.historyList button {\n  min-width: 0;\n  position: relative;\n  text-align: left;\n  font-size: 3.7vh;\n  border-right: var(--line);\n  padding-right: 11vh;\n}\n.shortcuts span,\n.historyList span {\n  display: block;\n  text-overflow: ellipsis;\n  overflow: hidden;\n  white-space: nowrap;\n}\n.shortcuts b,\n.historyList b {\n  display: block;\n  font-size: 6vh;\n  letter-spacing: -0.25vh;\n}\n.shortcuts i,\n.historyList i {\n  position: absolute;\n  right: 4vh;\n  top: 3vh;\n  background: #ffffff12;\n  color: var(--accent);\n  border-radius: 50%;\n  font-style: normal;\n  padding: 1.3vh;\n  font-size: 3vh;\n}\n.historyList {\n  background: var(--glass);\n  border-radius: 4vh;\n  padding: 3vh;\n  font-size: 3.6vh;\n}\n.timepage .focusTimers .tile.add {\n  display: grid;\n  grid-template-columns: 54% 42%;\n  background: none;\n  box-shadow: none;\n  border: 0;\n  padding: 1vh;\n  align-items: stretch;\n}\n.entry,\n.pad {\n  min-width: 0;\n  min-height: 0;\n}\n.entry {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 1vh;\n}\n.entryTitle {\n  font-size: 4.3vh;\n  font-weight: bold;\n}\n.entryTitle button {\n  width: 7vh;\n  height: 7vh;\n  border-radius: 50%;\n  background: #ffffff1a;\n}\n.digits {\n  text-align: center;\n  font-size: 11vh;\n  font-weight: 600;\n  letter-spacing: -0.4vh;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.units,\n.ends {\n  justify-content: space-around;\n  text-align: center;\n  font-size: 3vh;\n}\n.nudges button,\n.names button,\n.entry .tname,\n.pad button {\n  background: #ffffff12;\n  border-radius: 2vh;\n  font-size: 3vh;\n  color: white;\n  height: 7.2vh;\n}\n.nudges button {\n  width: 24%;\n}\n.entry .tname {\n  box-sizing: border-box;\n  width: 100%;\n  margin: 0;\n  border: var(--line);\n}\n.lengths {\n  flex: none;\n  height: 6vh;\n}\n.lengths button {\n  height: 6vh;\n  min-width: 12vh;\n  font-size: 2.5vh;\n}\n.entry .chip.sel {\n  background: rgba(var(--es-acc-rgb), 0.19);\n  color: var(--accent);\n  border-color: var(--accent);\n}\n.names,\n.pad {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.3vh;\n}\n.names button {\n  overflow: hidden;\n  display: block;\n  text-overflow: ellipsis;\n}\n.pad {\n  background: var(--glass);\n  padding: 3vh;\n  border: var(--line);\n  border-radius: 4vh;\n  grid-template-rows: repeat(5, 1fr);\n}\n.pad button {\n  font-size: 5.5vh;\n  height: auto;\n  font-weight: 550;\n}\n.pad button:nth-child(10),\n.pad button:nth-child(12) {\n  font-size: 3.4vh;\n  color: var(--accent);\n}\n.pad .go {\n  grid-column: 1/4;\n  width: auto;\n  font-size: 4vh;\n  margin: 0;\n}\n.pad .go:disabled {\n  opacity: 0.45;\n}\n.timepage .p-sw {\n  display: none;\n  position: relative;\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  display: grid;\n  grid-template-columns: 51% 46%;\n  grid-template-rows: 39% 61%;\n  gap: 0 3%;\n}\n.timepage .swl {\n  align-items: start;\n  gap: 3vh;\n}\n.timepage .swd {\n  font-size: 13.6vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.timepage .swd.long {\n  font-size: 10.7vh;\n}\n.timepage .swb {\n  flex-direction: row-reverse;\n  width: 100%;\n  justify-content: end;\n  gap: 2vh;\n}\n.swb .circ {\n  height: 9vh;\n  width: 28vh;\n  border-radius: 6vh;\n  font-size: 3.9vh;\n}\n.swb .circ.green {\n  background: var(--accent);\n  color: var(--ink);\n}\n.timepage .swr {\n  grid-row: 2;\n  background: none;\n  border: none;\n  border-top: var(--line);\n  border-radius: 0;\n}\n.dialWatch {\n  grid-area: 1/2/3/3;\n  align-self: center;\n  width: 100%;\n  color: #132c43;\n  fill: currentColor;\n  text-anchor: middle;\n  font: bold 12px Arial;\n  filter: drop-shadow(0 1vh 2vh #0006);\n}\n.timepage .anext {\n  height: 21vh;\n  gap: 6vh;\n  color: white;\n  font-size: 5.4vh;\n}\n.anext strong {\n  font-size: 15vh;\n  letter-spacing: -0.8vh;\n}\n.anext strong span {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n}\n.anext small,\n.anext div span {\n  display: block;\n  font-size: 3.3vh;\n}\n.anext small {\n  text-transform: uppercase;\n  letter-spacing: 0.12em;\n  color: var(--accent);\n}\n.timepage .alist {\n  grid-template-columns: 1fr;\n  gap: 0;\n  background: rgba(var(--es-shade-rgb), 0.8);\n  border-radius: 2.5vh;\n}\n.timepage .aw,\n.timepage .aw .arow {\n  border-radius: 0;\n  border: 0;\n  border-bottom: var(--line);\n}\n.timepage .aw .arow {\n  background: var(--es-base);\n  padding: 2.1vh 2.6vh;\n}\n.arow .ab {\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n}\n.timepage .alist .arow .tm {\n  font-size: 6.5vh;\n  min-width: 29vh;\n  font-weight: 500;\n}\n.timepage .alist .arow .lb {\n  font-size: 3.7vh;\n}\n.timepage .arow .sw.on {\n  background: var(--accent);\n}\n.timepage .avol {\n  order: 4;\n  margin: 2vh 0;\n}\n.timepage .afoot {\n  order: 5;\n}\n.anext strong {\n  white-space: nowrap;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.anext strong span {\n  display: inline !important;\n}\n.timepage .alarmJump {\n  justify-content: space-between;\n}\n.timepage .main:has(.add) + .others {\n  display: none;\n}\n.timepage .main:has(.add) .entry {\n  overflow: auto;\n}\n.timepage .main:has(.add) .entry > * {\n  flex-shrink: 0;\n}\n.timepage .main:has(.add) .entry .lengths {\n  display: flex;\n}\n.anext strong small {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n  margin-left: 1vh;\n}\n.timepage[data-tab=\"timers\"]:not(.resting) .focusSky {\n  opacity: 0.33;\n}\n.timepage .entry .tname {\n  font: inherit;\n  font-size: 3.1vh;\n}\n.timepage .liveList .ring {\n  display: flex;\n  align-items: center;\n}\n.timepage .main:has(.add) {\n  min-height: 0;\n}\n.timepage .rowControls .rb ha-icon {\n  align-items: center;\n  justify-content: center;\n  display: flex;\n}\n","climate":".climate:not([data-tab=\"now\"]) .focusSky {\n  display: none;\n}\n.climate .top {\n  width: 64vw;\n  gap: 1.3vh;\n}\n.climate .house {\n  position: static;\n  max-width: 19vh;\n  background: var(--glass);\n}\n.climate .seg .sg {\n  padding: 0 1.45vh;\n  font-size: 2.75vh;\n}\n.climate.dirty .house,\n.climate.dirty .sg ha-icon {\n  display: none;\n}\n.climate.dirty .tright {\n  right: auto;\n  position: static;\n}\n.climate .p-now {\n  flex-direction: column;\n  gap: 0;\n}\n.climate .dialw,\n.climate .dial,\n.climate .mid,\n.climate .side {\n  display: contents;\n}\n.climate .dial .glow {\n  display: none;\n}\n.climate .big {\n  position: absolute;\n  left: 1vw;\n  top: 2vh;\n  font-size: 20vh;\n  font-weight: 500;\n  letter-spacing: -1.2vh;\n}\n.climate .big sup {\n  font-size: 9vh;\n  top: 0;\n}\n.climate .act,\n.climate .roomlbl,\n.climate .status {\n  position: absolute;\n  left: 22vw;\n  top: 3vh;\n  font-size: 4.5vh;\n  letter-spacing: 0;\n  text-transform: capitalize;\n  font-weight: 600;\n  opacity: 1;\n}\n.climate .roomlbl {\n  top: 9vh;\n  font-size: 3.3vh;\n  font-weight: 400;\n}\n.climate .status {\n  top: 14.5vh;\n  max-width: 44vw;\n  font-weight: 400;\n  padding: 0;\n  background: none;\n  border: 0;\n  text-transform: none;\n}\n.climate .status .si {\n  display: none;\n}\n.climate .status .t1 {\n  font-size: 3vh;\n}\n.climate .status .t2 {\n  font-size: 2.5vh;\n}\n.climate .rooms {\n  position: absolute;\n  top: 2vh;\n  right: 0;\n  width: 26vw;\n  max-height: 22vh;\n  overflow: auto;\n  display: block;\n  border-radius: 3vh;\n  background: var(--glass);\n}\n.climate .rooms .room {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1vh;\n  background: none;\n  padding: 0.9vh 2.4vh;\n  border-radius: 0;\n  border: none;\n  border-bottom: var(--line);\n}\n.climate .rooms .rn {\n  font-size: 2.8vh;\n}\n.climate .rooms .rv {\n  font-size: 3.8vh;\n  margin: 0;\n}\n.climate .rooms .dead .rv {\n  font-size: 2.1vh;\n}\n.climate .sps,\n.climate .offmsg {\n  position: absolute;\n  top: 26vh;\n  margin: 0;\n  left: 0;\n  width: 100%;\n  justify-content: center;\n  gap: 5vh;\n  font-size: 3vh;\n  text-align: center;\n}\n.climate .sp {\n  font-size: 5vh;\n  height: 8vh;\n  gap: 2vh;\n  font-weight: 600;\n  padding: 0 4vh;\n  border-radius: 5vh;\n}\n.climate .sp small {\n  font-size: 2.8vh;\n}\n.climate .pm {\n  width: 8vh;\n  height: 8vh;\n  top: 26vh;\n  bottom: auto;\n}\n.climate .pm.minus {\n  left: 18%;\n}\n.climate .pm.plus {\n  right: 18%;\n}\n.climate .dial > svg {\n  top: 35vh;\n  left: 2%;\n  width: 96%;\n  height: 14vh;\n  touch-action: none !important;\n}\n.climate .p-now:before {\n  content: \"\";\n  position: absolute;\n  top: 24.8vh;\n  height: 25.3vh;\n  left: 0;\n  right: 0;\n  border-radius: 3vh;\n  background: rgba(var(--es-shade-rgb), 0.84);\n  border: var(--line);\n  pointer-events: none;\n}\n.climate .p-now .side {\n  display: grid;\n  position: absolute;\n  top: 51.5vh;\n  bottom: 0;\n  width: 100%;\n  grid-template-columns: 1fr 1fr;\n  gap: 1vh 2vh;\n  overflow: auto;\n  align-content: start;\n}\n.climate .side .row {\n  min-width: 0;\n}\n.climate .side .row .lbl {\n  min-width: 11vh;\n  width: 11vh;\n  font-size: 2.1vh;\n}\n.climate .side .row .chip {\n  height: 6.4vh;\n  padding: 0 0.4vh;\n  font-size: 2.4vh;\n}\n.climate .side .row .chip ha-icon {\n  display: none;\n}\n.climate .today {\n  grid-column: 1/-1;\n  padding: 0.6vh 1.3vh;\n}\n.climate .today .lbl {\n  display: none;\n}\n.climate .tbar {\n  height: 4.1vh;\n}\n.climate .side,\n.climate .rooms,\n.climate .rooms * {\n  touch-action: pan-y !important;\n}\n.climate .p-sched .sbar,\n.climate .pcard,\n.climate .panel {\n  border-radius: 2.1vh;\n}\n\n.climate .pm,\n.climate .pm ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.climate .status {\n  max-height: 9vh;\n}\n.climate .roomlbl {\n  max-width: 42vw;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.climate .p-now .side * {\n  touch-action: pan-y !important;\n}\n.climate .dial > svg * {\n  touch-action: none !important;\n}\n.climate .rooms:empty {\n  display: none;\n}\n.climate .readouts .rooms {\n  background: rgba(4, 14, 28, 0.8);\n}\n","media":".media .np {\n  padding: 10vh 1.4vh 13vh;\n  gap: 11vw;\n}\n.media .art {\n  width: 35vw;\n  height: 35vw;\n  margin: 0;\n  border-radius: 1.3vh;\n  overflow: visible;\n  isolation: isolate;\n}\n.media.withStrip .art {\n  width: 32vw;\n  height: 32vw;\n  margin-right: 3vw;\n}\n.media .art img {\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n}\n.media .art:before {\n  content: \"\";\n  position: absolute;\n  inset: 3% -22% 3% 28%;\n  border-radius: 50%;\n  background:\n    repeating-radial-gradient(#ffffff10 0 1px, transparent 1px 3px),\n    conic-gradient(#11121b, #4e515d, #0d0e12, #2c2e35, #12131c, #505463, #101118);\n  box-shadow: 1vh 1vh 3vh #0006;\n}\n.media .np .hdr {\n  position: absolute;\n  left: 0;\n  top: 0.4vh;\n  width: 60vw;\n}\n.media .np .hdr .ib {\n  display: none;\n}\n.media .info {\n  justify-content: center;\n  gap: 3.4vh;\n}\n.media .meta {\n  align-items: start;\n  text-align: left;\n}\n.media .src {\n  color: var(--accent);\n  font-size: 2.5vh;\n  font-weight: 650;\n  opacity: 1;\n}\n.media .ttl {\n  font-size: 7.3vh;\n  font-weight: 650;\n  letter-spacing: -0.25vh;\n  line-height: 1.08;\n}\n.media .by {\n  font-size: 4.5vh;\n  margin-top: 1.4vh;\n}\n.media .alb {\n  font-size: 3.3vh;\n}\n.media .tb.big {\n  background: var(--accent);\n  height: 13vh;\n  width: 13vh;\n}\n.media .np .vol,\n.mediaTools {\n  position: absolute;\n  bottom: 1.4vh;\n  right: 1vh;\n  width: 43%;\n  height: 8vh;\n}\n.mediaTools {\n  left: 1vh;\n  right: auto;\n  display: flex;\n  align-items: center;\n  gap: 1.3vh;\n  width: 54%;\n}\n.mediaTools > div {\n  font-size: 3vh;\n  display: flex;\n  gap: 1.2vh;\n  align-items: center;\n  background: #ffffff12;\n  border-radius: 6vh;\n  padding: 2vh 2.6vh;\n  cursor: pointer;\n}\n.mediaTools ha-icon {\n  width: 3.8vh;\n  height: 3.8vh;\n  --mdc-icon-size: 3.8vh;\n}\n.mediaTools > div:first-child {\n  background: rgba(var(--es-acc-rgb), 0.14);\n  color: var(--accent);\n}\n.media .np:after {\n  content: \"\";\n  position: absolute;\n  bottom: 11vh;\n  left: 0;\n  right: 0;\n  border-top: var(--line);\n}\n.media .idle .hdr {\n  width: 63vw;\n}\n.media .ov {\n  background: var(--es-bg);\n  z-index: 8;\n  border-radius: 3.2vh;\n}\n.media .grid {\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 3vh;\n}\n.media .tile .tt {\n  font-size: 2.95vh;\n  font-weight: 550;\n}\n.media .tile .ts {\n  font-size: 2.4vh;\n}\n.media .sh {\n  font-size: 3.7vh;\n  text-transform: none;\n  letter-spacing: 0;\n  opacity: 1;\n  font-weight: 600;\n}\n.media .tile.round .ti {\n  border-radius: 50%;\n  background: #ffffff15;\n}\n.media .tile.round img {\n  object-fit: contain;\n}\n.media .tile .more {\n  background: #09121bea;\n}\n.media .trow {\n  border-bottom: var(--line);\n}\n.mini:not(:empty) {\n  display: flex;\n  align-items: center;\n  gap: 1.4vh;\n  margin-top: 1.4vh;\n  padding: 1vh 2vh;\n  border-radius: 2vh;\n  background: rgba(var(--es-acc-rgb), 0.12);\n  font-size: 2.9vh;\n}\n.mini [data-act=\"close\"] {\n  flex: 1;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.mini b {\n  margin-right: 2vh;\n}\n.mini button {\n  border-radius: 50%;\n  width: 7vh;\n  height: 7vh;\n  color: var(--accent);\n  background: #ffffff15;\n  display: grid;\n  place-items: center;\n}\n.mini ha-icon {\n  --mdc-icon-size: 4vh;\n}\n.media .np .prog.hide {\n  display: none;\n}\n.media.withStrip .info {\n  gap: 2vh;\n}\n.media.withStrip .ttl {\n  font-size: 6.4vh;\n}\n","settings":".panel {\n  height: 100vh;\n  width: 100vw;\n  border-radius: 0;\n  border: none;\n  background: var(--es-bg);\n  flex-direction: row-reverse;\n}\n.rail {\n  background: #0611203d;\n  padding: 3.5vh 2vh;\n  border-left: 1px solid #ffffff19;\n}\n.rail h1 {\n  font-weight: 600;\n  margin-bottom: 2.5vh;\n}\n.tab {\n  border-radius: 5vh;\n  height: 7.5vh;\n  font-size: 3.25vh;\n}\n.tab.sel,\n.chip.sel {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n  font-weight: 600;\n}\n.hd h2 {\n  font-size: 5.2vh;\n  letter-spacing: -0.16vh;\n  font-weight: 550;\n}\n.side {\n  min-width: 0;\n}\n.body,\n.hd {\n  padding-left: 4vh;\n  padding-right: 4vh;\n}\n.row {\n  background: none;\n  border-bottom: 1px solid #ffffff1c;\n  border-radius: 0;\n  padding: 0 1vh;\n}\n.row .t {\n  font-size: 3.25vh;\n}\n.row .t small,\n.note {\n  font-size: 2.55vh;\n  opacity: 0.78;\n}\n.sec {\n  font-size: 2.5vh;\n  opacity: 1;\n  color: var(--es-acc);\n  font-weight: 550;\n}\n.sw.on:after {\n  background: var(--es-on-acc);\n}\n.themes {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\n.th {\n  height: 24vh;\n  background: var(--es-base);\n}\n.th.sel {\n  border-color: var(--es-acc);\n}\n.th .pill,\n.th .bar {\n  display: none;\n}\n.th .pv {\n  bottom: 10vh;\n}\n.th .pv svg {\n  width: 100%;\n  height: 100%;\n}\n.th .nm {\n  font-weight: 600;\n  font-size: 3.3vh;\n}\n.th .nm small {\n  font-weight: 400;\n  font-size: 2.25vh;\n}\n.th .ck {\n  bottom: 5vh;\n  color: var(--es-acc);\n}\n.timerNames {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.2vh;\n  margin: 1.5vh 0;\n}\n.timerNames input {\n  min-width: 0;\n  background: #ffffff0d;\n  color: white;\n  border: 1px solid #ffffff28;\n  padding: 1.6vh;\n  font: inherit;\n  font-size: 3vh;\n  border-radius: 1.4vh;\n}\n","alerts":":host(:not(.finished)) {\n  top: auto;\n  bottom: 1vh;\n  left: 2.8vw;\n  right: 2.8vw;\n}\n:host(:not(.finished)) .box {\n  max-width: none;\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n  padding: 0 2vh;\n  box-shadow: none;\n  border-radius: 2vh;\n  background: #051123d9;\n  font-size: 3vh;\n}\n.box .t {\n  flex: 1;\n  gap: 1.6vh;\n  min-width: 0;\n  position: relative;\n  border: none !important;\n  height: 6.4vh;\n  padding: 0.5vh 0;\n  color: var(--es-acc);\n}\n.box .t:nth-child(2) {\n  color: #79e1d4;\n}\n.box .t:nth-child(3) {\n  color: #bba2ff;\n}\n.box .nm {\n  font-size: 3vh;\n  font-weight: 550;\n  opacity: 1;\n  flex: 1;\n}\n.box .tm {\n  font-size: 4.6vh;\n  color: white;\n  letter-spacing: -0.15vh;\n  font-weight: 550;\n}\n.box i {\n  position: absolute;\n  bottom: 0;\n  height: 0.5vh;\n  background: currentColor;\n  border-radius: 1vh;\n}\n:host(.finished) {\n  position: fixed;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  background: #020817b5;\n  backdrop-filter: blur(8px);\n  z-index: 900;\n}\n:host(.finished) .box {\n  width: 74vw;\n  max-width: none;\n  padding: 4vh;\n  border: 2px solid var(--es-acc);\n  font-size: 4vh;\n  cursor: default;\n}\n.finishTitle {\n  font-size: 4.4vh;\n  color: var(--es-acc);\n  margin-bottom: 3vh;\n}\n.doneList {\n  overflow: auto;\n  max-height: 53vh;\n}\n.doneList,\n.doneList * {\n  touch-action: pan-y !important;\n}\n.finishedRow {\n  display: flex;\n  gap: 2vh;\n  align-items: center;\n  border-top: 1px solid #ffffff26;\n  padding: 3vh 0;\n}\n.finishedRow strong {\n  flex: 1;\n  font-size: 6.4vh;\n  overflow-wrap: anywhere;\n}\n.box button {\n  font: inherit;\n  padding: 2vh 4vh;\n  border-radius: 6vh;\n  border: 0;\n  background: #ffffff18;\n  color: white;\n}\n.box button:last-child {\n  color: var(--es-on-acc);\n  background: var(--es-acc);\n}\n.box > button {\n  width: 100%;\n}\n.snooze {\n  display: flex;\n  align-items: center;\n  gap: 2vh;\n  height: 7.4vh;\n}\n.snooze button {\n  font-size: 2.8vh;\n  padding: 1vh 2.5vh;\n}\n:host(.custom.top-right:not(.finished)),\n:host(.custom.top-left:not(.finished)) {\n  top: 12vh;\n  bottom: auto;\n}\n:host(.custom:not(.finished)) .box {\n  width: fit-content;\n  min-width: 36vw;\n  max-width: 100%;\n}\n:host(.custom.top-right) .box,\n:host(.custom.bottom-right) .box {\n  margin-left: auto;\n}\n.wrap .panel {\n  flex-direction: row;\n  border: 2px solid var(--c);\n  background: radial-gradient(ellipse at top right, var(--c22), transparent 64%), var(--es-base, #101d2e);\n  max-height: 87vh;\n}\n.beacon {\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  min-width: 0;\n  padding: 2vh;\n}\n.beacon .bar {\n  display: none;\n}\n.beacon .ic {\n  border-radius: 50%;\n  width: 10vh;\n  height: 10vh;\n  background: var(--c14);\n  box-shadow: 0 0 0 1.1vh var(--c14);\n}\n.beacon .hd {\n  gap: 3vh;\n}\n.beacon .title {\n  font-size: 5.3vh;\n  letter-spacing: -0.1vh;\n  font-weight: 600;\n}\n.beacon .kick {\n  font-size: 2.7vh;\n}\n.beacon .body {\n  font-size: 3.45vh;\n  overflow-wrap: anywhere;\n}\n.wrap nav {\n  width: 26vw;\n  flex: none;\n  overflow: auto;\n  max-height: 80vh;\n  padding: 2.4vh;\n  background: #02081355;\n  border-right: 1px solid #ffffff26;\n}\n.wrap nav,\n.wrap nav * {\n  touch-action: pan-y !important;\n}\n.wrap nav button {\n  display: block;\n  text-align: left;\n  border: 1px solid transparent;\n  border-radius: 2vh;\n  background: none;\n  color: white;\n  font: 500 3.1vh/1.28 inherit;\n  font-family: inherit;\n  font-size: 3.1vh;\n  padding: 2vh;\n  width: 100%;\n  cursor: pointer;\n}\n.wrap nav button.picked {\n  border-color: var(--tone);\n  background: #ffffff0d;\n}\n.wrap nav small {\n  display: block;\n  color: var(--tone);\n  text-transform: uppercase;\n  letter-spacing: 0.1em;\n  font-size: 2.3vh;\n  margin-bottom: 1vh;\n}\n"};
+  let serial = 0;
+
+  const lunarNames = [
+    "New moon",
+    "Waxing crescent",
+    "First quarter",
+    "Waxing gibbous",
+    "Full moon",
+    "Waning gibbous",
+    "Last quarter",
+    "Waning crescent",
+  ];
+  const fractions = [0, 0.22, 0.5, 0.78, 1, 0.78, 0.5, 0.22];
+  function moonIcon(i, size) {
+    const id = "moonTone" + ++serial,
+      f = fractions[i],
+      rx = Math.abs(1 - 2 * f) * 10;
+    const shift = i === 1 || i === 7 ? -3 : i === 2 || i === 6 ? -4 : 0;
+    const shape =
+      i === 0
+        ? '<circle cx="12" cy="12" r="9.8" stroke-dasharray="3.15 3"/>'
+        : i === 4
+          ? '<circle cx="12" cy="12" r="10"/><path d="M6 12a6 6 0 0 0 3 5.2"/>'
+          : '<path d="M12 2A10 10 0 0 1 12 22A' +
+            rx +
+            " 10 0 0 " +
+            Number(f > 0.5) +
+            ' 12 2Z" transform="' +
+            (i > 4 ? "translate(24 0) scale(-1 1)" : "") +
+            " translate(" +
+            shift +
+            ' 0)"/>';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${lunarNames[i]}"><defs><linearGradient id="${id}" x2=".28" y2="1"><stop stop-color="#f5efff"/><stop offset="1" stop-color="#a499ff"/></linearGradient></defs><g fill="none" stroke="url(#${id})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shape}</g></svg>`;
+  }
+  function lunarDisc(i, size, x = 0, y = 0) {
+    const f = fractions[i],
+      rx = Math.abs(1 - 2 * f) * 46;
+    const path = "M50 4A46 46 0 0 1 50 96A" + rx + " 46 0 0 " + Number(f > 0.5) + " 50 4Z";
+    return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${lunarNames[i]}"><circle cx="50" cy="50" r="46" fill="#223451" stroke="#91a7cc" stroke-width="2.5"/><path d="${path}" fill="#fff4cf" transform="${i > 4 ? "translate(100) scale(-1 1)" : ""}"/><g fill="#7686a6" opacity=".19"><circle cx="33" cy="39" r="9"/><circle cx="60" cy="65" r="10"/><circle cx="68" cy="33" r="6"/><circle cx="41" cy="71" r="5"/></g></svg>`;
+  }
+  function solar(up) {
+    const id = "sol" + ++serial,
+      a = up ? "#fff78d" : "#ffbb86",
+      b = up ? "#ffa522" : "#ff6856";
+    const orb = `<path d="M18 15a9 9 0 1 1 0 18a9 9 0 1 1 0-18ZM18 5v4M18 39v4M2 24h2M5 11l2.5 2.5M5 37l2.5-2.5M31 11l-2.5 2.5M31 37l-2.5-2.5${up ? "M33 21l6.5-7 6.5 7M39.5 14v21" : "M33 27l6.5 7 6.5-7M39.5 34V13"}" fill="none" stroke="url(#${id})" stroke-width="4"/>`;
+    return `<svg width="48" height="48" viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="${up ? "Sunrise" : "Sunset"}"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${orb}</svg>`;
+  }
+
+  function moonIndex(state) {
+    if (!state) return -1;
+    const name = state.state.replace(/_/g, " ").toLowerCase();
+    return lunarNames.findIndex((n) => n.toLowerCase() === name);
+  }
+  function landscape(node, hass, condition, moon, animated, preview) {
+    const sun = hass && hass.states["sun.sun"],
+      a = sun && sun.attributes;
+    const afterDark = sun
+      ? sun.state === "below_horizon"
+      : condition === "clear-night" || new Date().getHours() < 6 || new Date().getHours() >= 20;
+    const phase = preview
+      ? 2
+      : a && a.elevation != null && Math.abs(a.elevation) < 6 && typeof a.rising === "boolean"
+        ? a.rising
+          ? 0
+          : 2
+        : afterDark
+          ? 3
+          : 1;
+    const wet =
+      {
+        partlycloudy: 1,
+        "windy-variant": 1,
+        cloudy: 2,
+        rainy: 3,
+        pouring: 3,
+        lightning: 4,
+        "lightning-rainy": 4,
+        fog: 5,
+        snowy: 6,
+        "snowy-rainy": 6,
+        hail: 6,
+      }[condition] || 0;
+    const palette = preview || window.EchoShow.theme().name;
+    const lunarIndex = Math.max(0, moonIndex(moon));
+    const sig = [phase, wet, palette, lunarIndex, animated].join("/");
+    if (node.dataset.scene === sig) return;
+    node.dataset.scene = sig;
+    const pref = { animated: !!animated };
+    function palms(x, y, s, flip = 1, fill = "#100c2c") {
+      let seed = Math.floor(x * 39 + y * 91),
+        crown = "";
+      const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const xy = (x, y) => Math.round(x * 10) / 10 + " " + Math.round(y * 10) / 10;
+      for (const [angle, len, bend] of [
+        [-147, 83, 62],
+        [-116, 99, 53],
+        [-74, 93, 48],
+        [-35, 110, 59],
+        [9, 127, 52],
+        [40, 117, 56],
+        [65, 85, 32],
+        [119, 93, 33],
+        [148, 116, 60],
+        [176, 120, 42],
+      ]) {
+        const theta = ((angle + r() * 13 - 7) * Math.PI) / 180,
+          sign = Math.cos(theta) > 0 ? 1 : -1;
+        const ax = len * Math.cos(theta),
+          ay = len * Math.sin(theta),
+          cx = ax * 0.55 + sign * bend * 0.19,
+          cy = ay * 0.5 - bend;
+        const point = (t) => [2 * cx * t * (1 - t) + ax * t * t, 2 * cy * t * (1 - t) + ay * t * t];
+        crown += '<path d="M0 3Q' + xy(cx, cy - 4) + " " + xy(ax, ay) + "Q" + xy(cx, cy + 3) + ' 0 5Z"/>';
+        for (let j = 1; j <= 24; j++) {
+          const t = j / 26,
+            [u, v] = point(t),
+            [uu, vv] = point(t + 0.053);
+          const h = (10 + 19 * Math.sin(t * Math.PI)) * (1.18 - t * 0.46) * (0.61 + r() * 0.62);
+          const deltaX = uu - u,
+            deltaY = vv - v,
+            mag = Math.hypot(deltaX, deltaY);
+          for (const side of [1, -1]) {
+            if (r() < 0.12) continue;
+            const dir = Math.atan2(deltaY, deltaX) + side * (1.25 - t * 0.79);
+            const l = h * (side === sign ? 1 : 0.58);
+            const end = xy(u + Math.cos(dir) * l, v + Math.sin(dir) * l + l * 0.48);
+            const mid = xy(u + Math.cos(dir) * l * 0.48, v + Math.sin(dir) * l * 0.46);
+            crown +=
+              '<path d="M' +
+              xy(u, v) +
+              "Q" +
+              mid +
+              " " +
+              end +
+              "Q" +
+              xy(uu + Math.cos(dir) * l * 0.34, vv + Math.sin(dir) * l * 0.33) +
+              " " +
+              xy(uu, vv) +
+              'Z"/>';
+          }
+        }
+      }
+      const lean = 54 + 42 * r();
+      return `<g transform="translate(${x} ${y}) scale(${flip * s} ${s})" fill="${fill}"><path d="M${lean} 240Q-18 59-4 0L4 0Q-7 66 ${lean + 20} 240Z"/><path d="M${lean} 240Q-18 59-4 0" fill="none" stroke="#f26fa2" stroke-width="2" opacity=".45"/><g transform="rotate(${r() * 26 - 13})">${crown}</g><ellipse cy="6" rx="11" ry="12"/></g>`;
+    }
+    function vaporSky(node) {
+      const night = phase === 3,
+        cloud = wet > 1;
+      const [a, b, c, d] = [
+        ["#241058", "#be47df", "#ff8e96", "#fff993"],
+        ["#112673", "#198fce", "#53fff3", "#fff6ad"],
+        ["#190c49", "#7c22c6", "#ff4195", "#ffbd65"],
+        ["#08082b", "#261267", "#6c29b5", "#ff55c7"],
+      ][phase];
+      const x = phase === 0 ? 865 : 942,
+        y = phase === 1 ? 161 : 181;
+      let seed = 932;
+      const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+      const grad = (id, colors, h = false) =>
+        '<linearGradient id="' +
+        id +
+        '" x2="' +
+        Number(h) +
+        '" y2="' +
+        Number(!h) +
+        '">' +
+        colors.map((v, i) => '<stop offset="' + i / (colors.length - 1) + '" stop-color="' + v + '"/>').join("") +
+        "</linearGradient>";
+      let s = `<defs>
+ ${grad("vsky", [a, b, c, d])}${grad("vsea", [night ? "#7829bb" : "#cc38ac", "#5533bd", "#171957", "#090e2f"])}
+ ${grad("vsun", ["#fff99e", "#ffac68", "#ff3987"])}
+ <radialGradient id="vlight"><stop stop-color="${night ? "#90ffff" : "#ff994d"}" stop-opacity=".73"/><stop offset="1" stop-color="${night ? "#884cff" : "#ff269d"}" stop-opacity="0"/></radialGradient>
+ <linearGradient id="vtext"><stop stop-color="#080820"/><stop offset=".34" stop-color="#140d37" stop-opacity=".94"/><stop offset=".65" stop-color="#230b4b" stop-opacity=".04"/></linearGradient>
+ <linearGradient id="vfloor" x2="0" y2="1"><stop stop-color="#100927" stop-opacity="0"/><stop offset=".33" stop-color="#100927" stop-opacity=".8"/><stop offset="1" stop-color="#080721"/></linearGradient>
+ <mask id="vscan"><rect width="1280" height="800" fill="white"/>${many(10, (i) => `<rect fill="black" width="1280" y="${y - 25 + i * 10}" height="${1.25 + i * 0.72}"/>`)}</mask>
+ </defs>
+ <rect width="1280" height="227" fill="url(#vsky)"/><ellipse cx="${x}" cy="${y}" rx="320" ry="260" fill="url(#vlight)"/>`;
+      if (!cloud)
+        s +=
+          many(
+            night ? 100 : 38,
+            () =>
+              `<circle cx="${480 + r() * 800}" cy="${r() * 152}" r="${0.6 + r()}" opacity="${0.4 + r() * 0.5}" fill="#dafaff"/>`,
+          ) +
+          many(
+            7,
+            () =>
+              `<path transform="translate(${520 + r() * 710} ${30 + r() * 136}) scale(${0.4 + r() * 0.65})" fill="#fff" d="M-7 0Q0 0 0-12Q0 0 7 0Q0 0 0 12Q0 0-7 0"/>`,
+          );
+      if (!cloud)
+        s += night
+          ? lunarIndex
+            ? lunarDisc(lunarIndex, 90, 903, 107)
+            : ""
+          : `<circle cx="${x}" cy="${y}" r="${phase === 1 ? 58 : 80}" fill="url(#vsun)" mask="url(#vscan)"/>`;
+      if (wet === 1)
+        s +=
+          '<g class="breeze" fill="#ffc1ec" opacity=".38"><path d="M500 177l186-7 45-12 46 6 25 6 90 4Z M982 159l74-7 41-12 29 5 13-1 110 15Z M766 202l65-7 55 5Z"/></g>';
+      if (cloud)
+        s +=
+          '<rect width="1280" height="228" fill="#17113b" opacity=".51"/><g class="breeze" opacity=".85">' +
+          many(
+            4,
+            (i) =>
+              `<path transform="translate(${400 + i * 245} ${(i % 2) * 28})" fill="#342059" d="M-45 157q46-53 101-41q72-64 160-8q57-19 126 21l90 17Z"/>`,
+          ) +
+          "</g>";
+      if (wet === 4) s += '<path d="M963 101l-53 65 31-6-54 67 90-89-36 9z" fill="#fff6ae"/>';
+      s +=
+        '<rect y="226" width="1280" height="574" fill="#0f0a2a"/><rect y="226" width="1280" height="151" fill="url(#vsea)"/><path d="M0 226H1280" stroke="#6efffc" stroke-width="2"/>';
+      s += many(144, (i) => {
+        const h = r() ** 2 * 112;
+        return `<rect x="${400 + r() * 880}" y="${226 + h}" height="${0.7 + h * 0.018}" width="${8 + r() * 95}" opacity="${r() * 0.6}" fill="${i % 3 ? "#55ecff" : "#fa68ff"}"/>`;
+      });
+      s += many(
+        48,
+        (i) =>
+          `<rect x="${x - (80 - i) * r()}" y="${227 + i * 1.8}" width="${(83 - i) * r() + 25}" height="${1 + r() * 2}" opacity="${0.86 - i * 0.016}" fill="${night ? "#a9ffff" : "#ffdb8a"}"/>`,
+      );
+      s +=
+        '<path d="M1280 218Q1150 228 1117 245Q988 263 1054 269Q1116 285 954 304L1280 387Z" fill="#261339" stroke="#fb6aca" stroke-width="3"/>';
+      s +=
+        palms(686, 182, 0.34, -1, "#24133e") +
+        palms(767, 156, 0.6, -1) +
+        palms(1186, 169, 0.39, -1, "#24133e") +
+        palms(1095, 158, 0.61) +
+        palms(1266, 141, 0.83);
+      s +=
+        '<path d="M0 176Q588 206 751 272L630 402H0ZM1280 238Q1213 216 1091 259L1020 406H1280Z" fill="#0c0925"/>';
+      if (wet === 5) s += '<rect width="1280" height="300" fill="#e0bde8" opacity=".31"/>';
+      if ([3, 4, 6].includes(wet))
+        s +=
+          '<g class="' +
+          (wet === 6 ? "flakes" : "showers") +
+          '">' +
+          many(360, () => {
+            const cx = r() * 1280,
+              cy = r() * 810 - 430;
+            return wet === 6
+              ? `<circle cx="${cx}" cy="${cy}" r="2.5" fill="white"/>`
+              : `<path d="M${cx} ${cy}l-6 15" stroke="#87eaff" stroke-width="1.7" opacity=".54"/>`;
+          }) +
+          "</g>";
+      node.innerHTML =
+        s +
+        '<rect width="1280" height="800" fill="url(#vtext)"/><rect y="245" width="1280" height="200" fill="url(#vfloor)"/>';
+      node.classList.toggle("moving", pref.animated);
+    }
+    const skyColors = [
+      ["363968", "ef98a2", "ffdf9b", "bd818b", "65567e", "253953"],
+      ["105798", "51afe3", "bee8ed", "6697b9", "356f89", "15374c"],
+      ["3c3964", "e57868", "ffc472", "d87353", "764458", "24324a"],
+      ["070e29", "192c60", "5267a1", "334478", "202c54", "0f182f"],
+    ];
+    const cloudsSky = [
+      null,
+      null,
+      ["526783", "94a8bf", "c9d3d4", "8294a6", "506784", "243b54"],
+      ["1d344b", "48677f", "98bec4", "568093", "355875", "172f44"],
+      ["151630", "403c68", "9b8cb9", "5a5680", "333951", "151b36"],
+      ["697f90", "becdce", "ffeacf", "94a6ab", "748792", "394f60"],
+      ["586c91", "9ebadd", "f1f5ff", "93a9c5", "6885a2", "324962"],
+    ];
+    function shoreArt(desert, night, hazy, x) {
+      let n = 912;
+      const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
+      const draw = (num, f) => Array.from({ length: num }, (_, i) => f(i)).join("");
+      const path = (d, c, op = 1) => '<path d="' + d + '" fill="' + c + '" opacity="' + op + '"/>';
+      const line = (d, c, w, op = 1) =>
+        '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" opacity="' + op + '"/>';
+      const group = (t, body) => '<g transform="' + t + '">' + body + "</g>";
+      const tint = night ? "#131836" : hazy ? "#364859" : desert ? "#b05346" : "#3d858e";
+      const dark = night ? "#0a1026" : desert ? "#331829" : "#092b35";
+      const light = night ? "#8faffc" : hazy ? "#b5cdd5" : desert ? "#ffb55f" : "#ffdfa0";
+      if (desert) {
+        const cactus = (cx, y, s, flip) =>
+          group(
+            "translate(" + cx + " " + y + ") scale(" + s * flip + " " + s + ")",
+            path(
+              "M-7 0L-8-49Q-32-49-32-71L-32-94Q-27-102-22-94L-21-72Q-21-61-8-62V-132Q0-147 8-132V-81Q23-79 23-91V-108Q29-118 34-107V-90Q34-69 8-68L9 0Z",
+              "#281020",
+            ) + line("M-5-130V-15M-29-91V-73Q-29-54-9-54", light, 1.3, 0.56),
+          );
+        const tower = (cx, y, w, h, flip = 1) =>
+          group(
+            "translate(" + cx + " " + y + ") scale(" + w * flip + " " + h + ")",
+            path(
+              "M-116 18L-60-4L-38-23L-31-41L-25-45L-24-81L-18-82L-17-96L-11-97L-9-101L19-100L23-92L27-51L32-39L42-42L43-75L49-80L55-77L57-39L65-19L97 3L138 20Z",
+              night ? "#30213f" : "#a83f38",
+            ) +
+              path(
+                "M-114 16L-60-5L-38-24L-30-42L-25-45L-24-80L-19-81L-16-96L-11-97L-9-101L-3-100L-8-80L-8-42L-14-32L-24-26L-37-8L-53 0Z",
+                light,
+                0.85,
+              ) +
+              path(
+                "M-10-43L-2-61L1-89L8-92L10-74L14-68L14-95L24-87L27-51L32-39L42-42L46-23L53-27L56-72L57-38L68-17L99 5L52 0L19-16L-26-8Z",
+                night ? "#261531" : "#642338",
+              ) +
+              line("M-32-30L-9-32M-49-17L-21-19M-61-6L-17-9M-5-58L10-59M44-74L44-48", light, 1.8, 0.52),
+          );
+        return (
+          path(
+            "M0 246L644 176L748 207L839 164L865 165L870 191L934 217L1051 191L1193 211L1280 169V800H0Z",
+            tint,
+            0.5,
+          ) +
+          tower(808, 213, 0.71, 0.67, -1) +
+          tower(1110, 228, 1, 1.13) +
+          tower(1245, 214, 0.62, 0.78) +
+          path("M0 204Q651 185 885 220L1053 211L1177 234L1280 214V800H0Z", night ? "#332041" : "#c95740") +
+          path("M0 220Q627 167 820 234T1280 233V800H0Z", night ? "#251733" : "#86313a") +
+          path("M699 221Q865 265 972 238Q1033 223 1108 236Q1030 230 974 250Q888 274 699 221Z", light, 0.5) +
+          path("M0 245Q477 164 873 261Q1061 295 1280 212V800H0Z", dark) +
+          cactus(716, 244, 0.86, 1) +
+          cactus(657, 247, 0.49, -1) +
+          cactus(1188, 252, 0.87, -1) +
+          cactus(1246, 237, 0.42, 1) +
+          draw(80, () => {
+            const a = 550 + rand() * 750,
+              b = 255 + rand() * 34;
+            return path("M" + a + " " + b + "l-7-13 9 10 1-17 3 15 8-8-6 16Z", dark);
+          })
+        );
+      }
+      const fir = (a, y, h, col) =>
+        group(
+          "translate(" + a + " " + y + ") scale(" + h / 50 + ")",
+          path(
+            "M0 3V-46M-1-50L-5-34L-2-36L-8-24L-4-26L-11-14L-6-17L-13-3L-1-6L0 5L2-6L13-3L5-16L10-14L4-26L8-23L3-36L5-34Z",
+            col,
+          ),
+        );
+      const stack = (a, y, s, wide) =>
+        group(
+          "translate(" + a + " " + y + ") scale(" + s * wide + " " + s + ")",
+          path(
+            "M-69 0L-51-15L-46-33L-38-36L-26-76L-18-87L-6-91L-1-98L10-93L23-70L31-66L36-42L47-32L51-13L72 0Z",
+            dark,
+          ) +
+            path("M-63-2L-43-21L-39-36L-26-76L-18-87L-6-91L-1-98L-9-74L-15-72L-20-45L-29-32L-32-15Z", tint) +
+            path("M-28-5L-6-38L3-74L9-61L7-43L-4-28L-3-18Z", tint, 0.5) +
+            draw(9, (i) => fir(-19 + 3 * i, -85 - (i % 6), 5 + rand() * 11, dark)),
+        );
+      let art =
+        '<defs><linearGradient id="pacific" x2="0" y2="1"><stop stop-color="' +
+        (night ? "#476084" : "#72c6c4") +
+        '"/><stop offset=".3" stop-color="' +
+        (night ? "#223151" : "#21727c") +
+        '"/><stop offset="1" stop-color="' +
+        dark +
+        '"/></linearGradient></defs>';
+      art += path("M0 195H1280V369H0Z", "url(#pacific)") + path("M0 360H1280V800H0Z", dark);
+      art += draw(134, () =>
+        line(
+          "M" + (498 + rand() * 790) + " " + (196 + rand() * 85) + "h" + (7 + rand() * 60),
+          "#d3fffb",
+          rand() * 2,
+          0.39,
+        ),
+      );
+      art += draw(47, (i) =>
+        line(
+          "M" + (x - rand() * 76) + " " + (196 + i * 1.25) + "h" + (8 + rand() * 80),
+          light,
+          1 + rand(),
+          0.67 - i / 94,
+        ),
+      );
+      art += path("M1280 145L1180 151L1110 175L1065 182L1020 196H1280Z", tint, 0.63);
+      art +=
+        stack(813, 217, 0.93, 0.96) +
+        stack(896, 212, 0.41, 0.66) +
+        stack(928, 208, 0.26, 0.4) +
+        stack(659, 220, 0.53, 1.6);
+      art += path("M1280 163L1210 171L1183 184L1112 193L1087 212L1153 220L1280 218Z", dark);
+      art += draw(39, (i) =>
+        fir(1109 + 5 * i, 200 - i * 0.9, (15 + rand() * 49) * Math.min(1, (i + 3) / 13), dark),
+      );
+      art += path("M1280 220Q989 229 1107 243T909 304L1280 402Z", night ? "#485069" : "#b8a590");
+      art += draw(3, (i) =>
+        group(
+          "translate(" + -14 * i + " " + -7 * i + ")",
+          line("M1280 221Q1012 230 1106 242Q1197 256 897 292", "#dbfff7", 3 - i, 0.84),
+        ),
+      );
+      art += line("M671 221Q806 217 859 222T989 219M891 233L1002 230", "#dafff9", 2, 0.83);
+      art += path("M0 186L673 215L766 273L914 318L1280 245V800H0Z", dark);
+      art += draw(18, (i) => fir(542 + i * 10, 214 + Math.max(0, i - 12) * 7, 32 + rand() * 64, dark));
+      art += draw(3, (i) =>
+        group(
+          "translate(" + (872 + i * 28) + " " + (124 + Math.sin(i * 4) * 16) + ") scale(" + (1 - i * 0.14) + ")",
+          line("M-10 0Q-3-1 0 4Q3-2 10-2", dark, 2.2),
+        ),
+      );
+      return art;
+    }
+    function cloudDeck() {
+      return `<defs><linearGradient id="marine" x2="0" y2="1"><stop stop-color="#0a1428"/><stop offset=".46" stop-color="#263e56"/><stop offset=".82" stop-color="#567487"/><stop offset="1" stop-color="#9a9290"/></linearGradient><linearGradient id="underside" x2=".08" y2="1"><stop stop-color="#12223c"/><stop offset=".76" stop-color="#263c55"/><stop offset="1" stop-color="#4a657b"/></linearGradient></defs>
+ <rect width="1280" height="280" fill="url(#marine)"/>
+ <g class="breeze">
+ <path fill="#648096" opacity=".49" d="M330 248Q610 182 705 211Q765 181 880 215Q953 205 987 221Q1095 186 1190 212Q1270 182 1375 193V268H330Z"/>
+ <path fill="url(#underside)" d="M300 0H1380V182Q1272 155 1194 186Q1131 175 1070 202Q1000 199 980 187Q912 195 881 174Q769 197 695 166Q645 188 300 140Z"/>
+ <path fill="#1b2f48" d="M300 0H1400V155Q1320 123 1235 146Q1173 129 1097 156Q1011 145 973 165Q887 167 845 140Q773 168 707 128Q520 176 300 110Z"/>
+ <path fill="#0e1d34" opacity=".81" d="M300 0H1400V90Q1260 130 1150 96Q1017 129 953 108Q893 144 804 117Q732 144 650 101L300 80Z"/>
+ </g>`;
+    }
+    function brokenClouds(night) {
+      const rim = night ? "#98b5ed" : phase === 1 ? "#fffefd" : "#ffe2ac";
+      const body = night ? "#374f80" : phase === 1 ? "#a8cdea" : "#e9a283";
+      const low = night ? "#233c67" : phase === 1 ? "#83b3da" : "#bf7974";
+      return `<defs>
+ <linearGradient id="cloudEdge" x2=".12" y2="1"><stop stop-color="${rim}"/><stop offset=".31" stop-color="${body}"/><stop offset="1" stop-color="${low}" stop-opacity=".38"/></linearGradient>
+ <linearGradient id="cloudLight" x2="0" y2="1"><stop stop-color="${rim}"/><stop offset=".76" stop-color="${body}" stop-opacity=".48"/><stop offset="1" stop-color="${low}" stop-opacity="0"/></linearGradient>
+ </defs>
+ <g class="breeze">
+ <path fill="url(#cloudEdge)" d="M488 195 Q535 175 601 173Q616 148 646 151Q666 122 702 130Q744 85 791 128Q817 122 834 145Q866 144 884 168Q932 171 942 184Q771 207 488 195"/>
+ <path fill="url(#cloudLight)" d="M580 216Q648 200 686 205Q734 187 774 195Q816 160 863 188Q917 178 964 209Q1016 207 1051 221L580 225Z"/>
+ <path fill="url(#cloudEdge)" d="M1057 175Q1084 156 1126 157Q1149 118 1183 130Q1209 85 1261 113Q1297 74 1371 105V182Q1176 191 1057 175Z"/>
+ <path opacity=".88" fill="url(#cloudLight)" d="M870 205Q909 196 951 196Q970 176 1004 182Q1037 148 1079 177Q1104 165 1138 191Q1191 184 1240 205Q1112 220 870 205Z"/>
+ </g>`;
+    }
+
+    if (palette === "Vapor") return vaporSky(node);
+    const night = phase === 3,
+      layer = cloudsSky[wet],
+      snow = wet === 6,
+      mist = wet === 5;
+    const mix = (a, b, f) =>
+      "#" +
+      [0, 2, 4]
+        .map((j) =>
+          Math.round(parseInt(a.slice(j, j + 2), 16) * (1 - f) + parseInt(b.slice(j, j + 2), 16) * f)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("");
+    const colors = skyColors[phase].map((c, i) =>
+      mix(c, layer ? layer[i] : c, layer ? (night ? 0.32 : phase === 1 ? 0.96 : 0.73) : 0),
+    );
+    if (palette === "Ocean") {
+      const targets = night
+        ? ["051929", "103346", "37718a", "235567", "144357", "062e38"]
+        : ["064460", "259294", "e5e8c5", "46858a", "155665", "053542"];
+      colors.forEach(
+        (c, i) =>
+          (colors[i] = mix(c.slice(1), targets[i], i > 2 ? 0.88 : i === 2 ? 0.24 : wet >= 2 ? 0.32 : 0.68)),
+      );
+    }
+    const biome = palette;
+    if (biome === "Ember" && !night && wet < 2)
+      colors.splice(
+        0,
+        3,
+        ...(phase === 1 ? ["#4e4e7d", "#f79e66", "#ffe097"] : ["#4a2147", "#ff7554", "#ffdd77"]),
+      );
+    const [topC, midC, lowC, ridge, near, base] = colors;
+    let state = 137;
+    const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+    const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+    const sunX = biome === "Ocean" ? 992 : biome === "Ember" ? 966 : [882, 1009, 1037, 984][phase],
+      sunY = biome === "Ocean" || biome === "Ember" ? (phase === 1 ? 154 : 190) : [224, 157, 218, 155][phase];
+    let svg = `<defs>
+ <linearGradient id="atmo" x2="0" y2="1"><stop stop-color="${topC}"/><stop offset=".22" stop-color="${midC}"/><stop offset=".37" stop-color="${lowC}"/><stop offset=".59" stop-color="${base}"/><stop offset="1" stop-color="#081727"/></linearGradient>
+ <linearGradient id="read" x2="1" y2="0"><stop stop-color="#08172d" stop-opacity=".97"/><stop offset=".38" stop-color="#102039" stop-opacity=".83"/><stop offset=".71" stop-color="#11233e" stop-opacity="0"/></linearGradient>
+ <linearGradient id="foot" x2="0" y2="1"><stop stop-color="#071525" stop-opacity=".42"/><stop offset=".14" stop-color="#071525" stop-opacity="0"/><stop offset=".29" stop-color="#071525" stop-opacity="0"/><stop offset=".37" stop-color="#071525" stop-opacity=".78"/><stop offset=".5" stop-color="#071525" stop-opacity=".34"/><stop offset="1" stop-color="#071525"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="${night ? "#a6dbff" : "#fff4bc"}" stop-opacity=".88"/><stop offset="1" stop-color="${night ? "#749bff" : "#ffdb95"}" stop-opacity="0"/></radialGradient>
+ <linearGradient id="puff" x2="0" y2="1"><stop stop-color="${layer ? topC : night ? "#7388b6" : "#fff9e6"}"/><stop offset="1" stop-color="${layer ? midC : lowC}" stop-opacity=".36"/></linearGradient>
+ </defs><rect width="1280" height="800" fill="url(#atmo)"/>`;
+    if (night && wet < 2)
+      svg += many(
+        wet === 1 ? 32 : 96,
+        () =>
+          `<circle cx="${500 + random() * 780}" cy="${random() * (wet === 1 ? 145 : 260)}" r="${0.5 + random() * 1.4}" opacity="${0.25 + random() * 0.75}" fill="#f6faff"/>`,
+      );
+    if (night && wet < 2 && lunarIndex)
+      svg +=
+        '<circle fill="url(#halo)" opacity=".38" cx="984" cy="155" r="145"/>' +
+        lunarDisc(lunarIndex, 96, 936, 107);
+    if (!night && (wet < 2 || mist))
+      svg += `<g opacity="${mist ? 0.38 : 1}"><circle fill="url(#halo)" opacity=".94" cx="${sunX}" cy="${sunY}" r="300"/><circle fill="#fff1b6" cx="${sunX}" cy="${sunY}" r="${phase === 1 ? 48 : biome === "Ocean" ? 56 : 70}"/></g>`;
+    if (night && wet === 2) svg += cloudDeck();
+    else if (wet === 1) svg += brokenClouds(night);
+    else if (wet) {
+      const bank = (x, y, w, h) =>
+        `<path transform="translate(${x} ${y}) scale(${w / 300} ${h / 100})" d="M0 90 Q28 75 51 76 Q76 42 105 50 Q153 -27 206 41 Q245 34 260 68 Q280 70 300 90 Q150 106 0 90" fill="url(#puff)"/>`;
+      const clouds = many(16, (i) =>
+        bank(180 + i * 72, random() * 142 - 55, 230 + random() * 420, 50 + random() * 120),
+      );
+      svg += '<g class="breeze" opacity="' + (night ? 0.42 : 0.78) + '">' + clouds + "</g>";
+    }
+    if (wet === 4)
+      svg +=
+        '<path d="M1050 102L987 161L1016 155L945 239L1044 144L1012 150Z" fill="#fff7fa" style="filter:drop-shadow(0 0 9px #bcb6ff)"/>';
+    state = 87;
+    if (biome === "Ocean" || biome === "Ember") svg += shoreArt(biome === "Ember", night, wet > 1, sunX);
+    else
+      for (let j = 0; j < 6; j++) {
+        let d = "M-2 810",
+          trees = "",
+          ice = "";
+        for (let x = 0; x <= 1280; x += 2) {
+          const y = Math.round(
+            242 +
+              j * 30 +
+              26 * Math.sin(x / 123 + j * 1.36) +
+              11 * Math.sin(x / 39 + j) +
+              4 * Math.cos(x / 11) +
+              random() * 4,
+          );
+          d += "L" + x + " " + y;
+          if (j > 0 && random() > 0.56) {
+            const h = Math.round((0.25 + random()) * j * 10);
+            trees += "M" + x + " " + (y + 4) + "l4 -" + h + "l4 " + h;
+            if (snow) ice += "M" + (x + 4) + " " + (y + 4 - h) + "l-2 6h4Z";
+          }
+        }
+        const col = j === 0 ? ridge : j === 1 ? near : j === 2 ? base : mix(base.slice(1), "081622", (j - 2) / 3);
+        svg +=
+          '<path fill="' +
+          col +
+          '" d="' +
+          d +
+          "V810Z" +
+          trees +
+          '"/>' +
+          (snow ? '<path fill="#eef7ff" opacity=".6" d="' + ice + '"/>' : "");
+        if (mist && j < 3)
+          svg +=
+            '<ellipse cx="935" cy="' +
+            (261 + j * 30) +
+            '" rx="605" ry="30" fill="' +
+            lowC +
+            '" opacity=".73" style="filter:blur(12px)"/>';
+      }
+    if (snow || wet === 3 || wet === 4) {
+      const particles = many(snow ? 230 : 330, () => {
+        const x = Math.round(random() * 970 + 390),
+          y = Math.round(random() * 420 - 80);
+        return snow
+          ? `<circle cx="${x}" cy="${y}" r="${1 + random() * 3}" fill="#fff"/>`
+          : `<path d="M${x} ${y}l-6 17" stroke="#cbebff" stroke-width="1.6"/>`;
+      });
+      svg +=
+        '<g class="' +
+        (snow ? "flakes" : "showers") +
+        '" opacity="' +
+        (snow ? 0.85 : 0.38) +
+        '">' +
+        particles +
+        '<g transform="translate(0 -420)">' +
+        particles +
+        "</g></g>";
+    }
+    node.innerHTML =
+      svg +
+      '<rect width="1280" height="800" fill="url(#read)"/><rect width="1280" height="800" fill="url(#foot)"/>';
+    node.classList.toggle("moving", pref.animated);
+  }
+
+  function backdrop(card) {
+    const root = card.shadowRoot.querySelector(".root");
+    let sky = root.querySelector(".focusSky");
+    if (!sky) {
+      root.insertAdjacentHTML("afterbegin", skyTag);
+      sky = root.querySelector(".focusSky");
+    }
+    landscape(sky, card._hass, "", null, false);
+  }
+  const skyTag =
+    '<svg class="focusSky" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="none"></svg>';
+  // Presentation layer for the forecast. Keep the original plot coordinates.
+  function polish(svg, rows, hours) {
+    const all = (s) => Array.from(svg.querySelectorAll(s));
+    const set = (el, attrs) => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    const width = svg.viewBox.baseVal.width / Math.max(7, rows.length),
+      unit = innerHeight / 800;
+    svg.querySelector("defs").insertAdjacentHTML(
+      "beforeend",
+      `
+ <linearGradient id="band" x2="0" y2="1">
+ <stop stop-color="#ffac77" stop-opacity=".31"/><stop offset=".48" stop-color="#e6b5c3" stop-opacity=".13"/><stop offset="1" stop-color="#86bfff" stop-opacity=".29"/></linearGradient>
+ <linearGradient id="today" x2="0" y2="1"><stop stop-color="#ffd69b" stop-opacity=".15"/><stop offset="1" stop-color="#ffdbac" stop-opacity=".035"/></linearGradient>
+ <linearGradient id="rainbar" x2="0" y2="1"><stop stop-color="#a4dfff"/><stop offset="1" stop-color="#589af4" stop-opacity=".62"/></linearGradient>
+ <radialGradient id="rays"><stop stop-color="#ffe7a6"/><stop offset="1" stop-color="#ffa441"/></radialGradient>
+ <linearGradient id="clouds" x2=".25" y2="1"><stop stop-color="#fffdf4"/><stop offset=".55" stop-color="#e9f0ff"/><stop offset="1" stop-color="#a6bad7"/></linearGradient>`,
+    );
+    const fade = (a, b, t) =>
+      "rgb(" + a.map((n, j) => Math.round(n + (b[j] - n) * Math.max(0, Math.min(1, t)))).join(",") + ")";
+    const high = rows
+      .filter((r) => r.hi != null)
+      .map((r) => fade([255, 221, 138], [255, 133, 100], (r.hi - 58) / 20));
+    const low = rows
+      .filter((r) => r.lo != null)
+      .map((r) => fade([128, 209, 255], [192, 163, 255], (r.lo - 43) / 12));
+    all("#ewcHi stop").forEach((s, i) => set(s, { "stop-color": high[i] }));
+    all("#ewcLo stop").forEach((s, i) => set(s, { "stop-color": low[i] }));
+    const paths = all(":scope > path[stroke]");
+    if (!hours && paths.length === 2 && rows.length > 1 && rows.every((r) => r.hi != null && r.lo != null)) {
+      const upper = paths[0].getAttribute("d"),
+        lower = paths[1].getAttribute("d");
+      const points = lower.match(/-?[\d.]+ -?[\d.]+/g).reverse();
+      let band = upper + " L" + points.shift();
+      while (points.length) band += " C" + points.splice(0, 3).join(" ");
+      paths[0].insertAdjacentHTML("beforebegin", '<path fill="url(#band)" d="' + band + ' Z"/>');
+    }
+    const points = [];
+    let ih = 0,
+      il = 0;
+    rows.forEach((row) => {
+      if (row.hi != null) points.push(high[ih++]);
+      if (row.lo != null) points.push(low[il++]);
+    });
+    all(":scope > circle").forEach((c, i) =>
+      set(c, { fill: points[i], stroke: "#152333", "stroke-width": 2 * unit, r: 6.8 * unit }),
+    );
+    all(":scope > rect").forEach((r) => {
+      set(r, { fill: "url(#rainbar)", rx: 8 });
+      r.style.filter = "drop-shadow(0 0 7px #76bdff48)";
+    });
+    if (!hours && rows[0].top === "Today")
+      svg.insertAdjacentHTML(
+        "afterbegin",
+        '<rect x="6" y="-10" width="' + (width - 12) + '" height="100%" rx="24" fill="url(#today)"/>',
+      );
+    all(":scope > svg").forEach((el, i) => {
+      if (rows[i].night) return;
+      const type = rows[i].condition;
+      const sun =
+        '<circle cx="50" cy="50" r="27" fill="url(#rays)" style="filter:drop-shadow(0 0 10px #ffb651a8)"/>';
+      const cloud =
+        '<path fill="url(#clouds)" d="M24 73a16 16 0 1 1 1-32 23 23 0 0 1 44-3 18 18 0 1 1 4 35Z" style="filter:drop-shadow(0 4px 5px #07152670)"/>';
+      if (type === "sunny") el.innerHTML = sun;
+      if (type === "partlycloudy")
+        el.innerHTML =
+          '<g transform="translate(29 -4) scale(.74)">' +
+          sun +
+          '</g><g transform="translate(0 19) scale(.85)">' +
+          cloud +
+          "</g>";
+      if (type === "cloudy")
+        el.innerHTML =
+          '<g opacity=".6" transform="translate(24 -2) scale(.78)">' +
+          cloud +
+          '</g><g transform="translate(0 12) scale(.86)">' +
+          cloud +
+          "</g>";
+      if (type === "rainy")
+        el.innerHTML =
+          '<g transform="translate(6 -3) scale(.9)">' +
+          cloud +
+          '</g><path stroke="#89d4ff" stroke-width="6" stroke-linecap="round" d="M31 72l-5 11m24-11-6 16m25-16-5 11"/>';
+    });
+    all(".txt text").forEach((el, i) => {
+      const txt = el.textContent;
+      if (i < rows.length * 2 && !txt.endsWith("°") && !txt.endsWith("%")) {
+        if (i % 2 === 1) set(el, { fill: "#bdc9dc", "font-weight": 450, "font-size": 25 * unit });
+        else set(el, { fill: i === 0 && !hours ? "#ffda95" : "#fffaf2", "font-weight": 600 });
+      } else if (txt.endsWith("°")) {
+        const isHigh = el.getAttribute("fill") === "#fff";
+        set(el, {
+          fill: isHigh ? "#fff4e3" : "#c6daff",
+          "font-size": (hours ? 30 : 33) * unit,
+          "font-weight": isHigh ? 600 : 500,
+          y: +el.getAttribute("y") + (isHigh ? -3 : 6),
+        });
+      } else if (txt.endsWith("%")) set(el, { "font-size": 29 * unit, fill: "#acdaff" });
+    });
+  }
+
+  function defaultNames(named) {
+    return [...new Set(named.concat(["Pasta", "Oven", "Rice", "Eggs", "Tea", "Bread"]))].slice(0, 6);
+  }
+  window.EchoFocus = {
+    defaultNames,
+    css,
+    skyTag,
+    backdrop,
+    landscape,
+    solar,
+    moonIcon,
+    moonIndex,
+    fractions,
+    polish,
+  };
+})();
 
 /* ===== echo-show-common.js ===== */
 /*
@@ -30,12 +724,12 @@
  *         device: office_echo_show_8
  *         node: office_echo_show_8      # its ESPHome node (esphome.<node>_vs_*); auto-detected
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "2.4.0";
+  var VERSION = "3.0.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -88,6 +782,8 @@
     media_room: null,            // entity of this display's room; null = card config
     media_follow: null,          // follow whatever is playing; null = card config
     notify_sound: null,          // alert chime on this display; null = dashboard config
+    timer_names: null,
+    weather_moon: true,
     theme: "midnight",           // colour theme (THEMES below)
     theme_night: "",             // another theme while the sun is down ("" = same)
     weather_sky: null,           // live sky colours behind the weather; null = theme default
@@ -208,7 +904,7 @@
   function rg(a, b, base) {
     return "radial-gradient(110% 90% at 0% 0%," + a + " 0%,transparent 60%),radial-gradient(90% 80% at 100% 100%," + b + " 0%,transparent 60%)," + base;
   }
-  var THEMES = [
+  var LEGACY = [
     { id: "midnight", name: "Midnight", sub: "Navy and amber (default)", sky: true },
     { id: "black", name: "Black", sub: "True black, amber accents", sky: false,
       bg: "#000", base: "#000", shade: "0,0,0", pan1: "#181818", pan2: "#0c0c0c", ov: "rgba(10,10,10,1)" },
@@ -236,8 +932,36 @@
       acc: "#39ff6a", acc1: "#6bff90", acc2: "#1fd14b", hi: "#6bff90", hi2: "#a6ffbd", onAcc: "#001a07",
       font: "'Droid Sans Mono','Roboto Mono',monospace" },
   ];
+  function palette(id, name, sub, base, panel, glow, accent, text) {
+    return {
+      id: id,
+      name: name,
+      sub: sub,
+      sky: true,
+      bg: rg(glow, panel, base),
+      base: base,
+      shade: hexRgb(base),
+      pan1: panel,
+      pan2: base,
+      ov: base,
+      acc: accent,
+      acc1: accent,
+      acc2: accent,
+      hi: accent,
+      hi2: accent,
+      onAcc: text,
+    };
+  }
+  var THEMES = [
+    palette("midnight", "Midnight", "Navy and amber", "#101d2e", "#1c3448", "#43323b", "#ffda97", "#171f2f"),
+    palette("ocean", "Ocean", "Deep teal and mint", "#051f29", "#0b3641", "#17485b", "#82efdf", "#052029"),
+    palette("ember", "Ember", "Charcoal and apricot", "#21181d", "#392227", "#64312d", "#ffad82", "#30141a"),
+    palette("vapor", "Vapor", "Neon pink and cyan", "#0e0a25", "#211445", "#4d1760", "#ff84de", "#200d30"),
+  ];
+
   function themeById(id) {
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    for (var j = 0; j < LEGACY.length; j++) if (LEGACY[j].id === id) return LEGACY[j];
     return THEMES[0];
   }
   function hexRgb(h) {
@@ -858,7 +1582,7 @@
     refresh: function () { if (tmKiosk()) tmKioskRead(); else tmFetch(); },
   };
 
-  // ---------- timer badges on the bottom buttons (weather, media, climate pages) ----------
+  // ---------- timer badges on the navigation buttons (weather, media, climate pages) ----------
   // A button with `timers: true` shows the soonest countdown, or "Done" while one rings.
   // open_on_done / open_on_start: jump to the button's page when a timer finishes or a new one
   // starts (by voice, say). Only changes seen while the page shows count: the first update after
@@ -904,10 +1628,13 @@
     var b = (card._config && card._config.buttons) || [], st = card._hass && card._hass.states;
     if (!card.shadowRoot || !st) return;
     for (var i = 0; i < b.length; i++) {
-      if (!b[i].climate) continue;
+      var entity = b[i].climate;
+      // A stock thermostat shortcut can omit the binding on a single-thermostat dashboard.
+      if (!entity && b[i].icon === "mdi:thermostat" && st["climate.thermostat"]) entity = "climate.thermostat";
+      if (!entity) continue;
       var btn = card.shadowRoot.querySelector('.btn[data-i="' + i + '"]');
       if (!btn) continue;
-      var c = st[b[i].climate], col = c ? RUN_COLORS[c.attributes.hvac_action] : null;
+      var c = st[entity], col = c && c.state !== "unavailable" && c.state !== "unknown" && RUN_COLORS[c.attributes.hvac_action];
       var dot = btn.querySelector(".esrun");
       if (!dot) {
         dot = document.createElement("span");
@@ -917,7 +1644,11 @@
         btn.appendChild(dot);
       }
       dot.style.display = col ? "block" : "none";
-      if (col) { dot.style.background = col; dot.style.boxShadow = "0 0 1vh " + col; }
+      if (col) {
+        dot.style.background = col;
+        dot.style.boxShadow = "0 0 0 2px #101d2e, 0 0 1vh " + col;
+        dot.title = c.attributes.hvac_action === "heating" ? "Heating" : "Cooling";
+      }
     }
   }
   function badgeUpdate(card) {
@@ -1122,7 +1853,7 @@
   EchoShowSettings.prototype._build = function () {
     if (this._built) return;
     var self = this, root = this.attachShadow({ mode: "open" });
-    root.innerHTML = "<style>" + SET_STYLE + "</style>" +
+    root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + "</style>" +
       '<div class="panel"><div class="rail"><h1>Settings</h1><div class="tabs"></div></div>' +
       '<div class="side"><div class="hd"><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
     this._tabsEl = root.querySelector(".tabs");
@@ -1143,6 +1874,9 @@
       self._tab = t.getAttribute("data-t");
       self._paintTabs();
       self._refresh(true);
+    });
+    this._bodyEl.addEventListener("input", function(ev){
+      if(ev.target.closest(".timerNames"))self._namesEditing=true;
     });
     this._bodyEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest("[data-a]") : null;
@@ -1200,12 +1934,26 @@
     var ae = this.shadowRoot.activeElement;
     if (ae && ae.tagName === "INPUT") return;      // don't wipe what is being typed
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
+    if(!force&&this._tab==="timers"&&this._namesEditing)return;
     if (!force && html === this._html) return;
     this._html = html;
     var top = force ? 0 : this._bodyEl.scrollTop;
     if (this._tab !== "timers" && this._alarmEl) { this._alarmEl._putBack && this._alarmEl._putBack(); this._alarmEl = null; }
     this._bodyEl.innerHTML = html;
     this._bodyEl.scrollTop = top;
+    if (this._tab === "look") {
+      this._bodyEl.querySelectorAll(".pv").forEach((el) => {
+        const t = THEMES.find((t) => el.classList.contains(t.id));
+        if (!t) return;
+        el.innerHTML = EchoFocus.skyTag;
+        const svg = el.firstChild;
+        svg.setAttribute("viewBox", "510 45 770 310");
+        EchoFocus.landscape(svg, null, "", null, false, t.name);
+        // Scope local gradient references across all four thumbnails.
+        svg.innerHTML = svg.innerHTML.replace(/id="/g, 'id="' + t.id + "-").replace(/url\(#/g, "url(#" + t.id + "-");
+      });
+    }
+
     if (this._tab === "timers") this._mountAlarm();
     if (this._tab === "alarms") this._bindPhrase();
   };
@@ -1389,7 +2137,7 @@
       var bg = t.bg || "radial-gradient(110% 90% at 0% 0%,#223567 0%,transparent 60%),radial-gradient(90% 80% at 100% 100%,#0d3b4f 0%,transparent 60%),#0a1022";
       var acc = t.acc || "#ff9f0a", acc2 = t.acc2 || "#ff8a00";
       h += '<div class="th' + (t.id === cur ? " sel" : "") + '" role="button" data-a="pref" data-k="theme" data-v="' + t.id + '"' + (t.font ? ' style="font-family:' + esc(t.font) + '"' : "") + ">" +
-        '<div class="pv" style="background:' + esc(bg) + '"></div><div class="bar" style="background:' + acc + '"></div><div class="bar bar2"></div>' +
+        '<div class="pv ' + t.id + '" style="background:' + esc(bg) + '"></div><div class="bar" style="background:' + acc + '"></div><div class="bar bar2"></div>' +
         '<div class="pill" style="background:linear-gradient(180deg,' + (t.acc1 || "#ffab2e") + "," + acc2 + ')"></div>' +
         '<div class="nm">' + esc(t.name) + "<small>" + esc(t.sub) + "</small></div>" + (t.id === cur ? '<div class="ck">✓</div>' : "") + "</div>";
     });
@@ -1398,7 +2146,7 @@
     h += '<div class="note">Switches automatically between sunset and sunrise (from Home Assistant\'s sun.sun).</div>';
     if (cardsOfType(this._dash || {}, "custom:echo-weather-card").length || !this._dash) {
       var th = themeById(activeTheme || cur), sky = p.weather_sky === null || p.weather_sky === undefined ? th.sky !== false : p.weather_sky;
-      h += '<div class="sec">Weather page</div>' + this._switchRow("Live sky background", "Blue by day, dark at night and grey when it rains. Off uses the theme's background.", sky, "prefbool", ' data-k="weather_sky" data-v="' + (sky ? "0" : "1") + '"');
+      h += '<div class="sec">Weather page</div>' + this._switchRow("Live sky background", "Matches the time of day and current conditions. Off uses the theme's background.", sky, "prefbool", ' data-k="weather_sky" data-v="' + (sky ? "0" : "1") + '"');
     }
     return h;
   };
@@ -1418,6 +2166,7 @@
     var p = Prefs.all();
     var anim = p.weather_animations === null ? c.animations !== false : p.weather_animations;
     h += '<div class="sec">Display</div>';
+    h += this._switchRow("Moon phase", "Show illumination alongside sunrise and sunset when a moon sensor is configured", p.weather_moon, "prefbool", ' data-k="weather_moon" data-v="' + (p.weather_moon ? "0" : "1") + '"');
     h += this._switchRow("Animated weather", "Rain, snow, clouds and sun effects", anim, "prefbool", ' data-k="weather_animations" data-v="' + (anim ? "0" : "1") + '"');
     h += this._switchRow("Wind in the hourly forecast", "Speed and direction under each hour", p.weather_wind !== false, "prefbool", ' data-k="weather_wind" data-v="' + (p.weather_wind !== false ? "0" : "1") + '"');
     return h;
@@ -1437,6 +2186,17 @@
     } else {
       h += this._noDevice();
     }
+    var config = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || {};
+    var named = (config.presets || []).filter((p) => p && p.name).map((p) => String(p.name));
+    var names = Prefs.get("timer_names") || EchoFocus.defaultNames(named);
+    h +=
+      '<div class="sec">Timer names</div><div class="note">Tap a name on New timer. Leave unwanted slots blank.</div><div class="timerNames">' +
+      Array.from(
+        { length: 6 },
+        (_, i) => '<input maxlength="30" placeholder="Name ' + (i + 1) + '" value="' + esc(names[i] || "") + '">'
+      ).join("") +
+      '</div><div class="chips"><div class="chip" role="button" data-a="saveNames">Save names</div><div class="chip" role="button" data-a="resetNames">Reset</div></div>';
+
     var mt = this._device ? this._dev("switch", "vs_mute_timers") : null;
     if (mt) h += this._switchRow("Mute timer alerts", "A finished timer shows its alert without the sound", this._isOn(mt), "toggle", ' data-id="' + esc(mt) + '"');
     return h + '<div class="sec">Alarm volume</div><div class="alarm"></div>' +
@@ -1749,7 +2509,11 @@
   // --- actions ---
   EchoShowSettings.prototype._act = function (a, el) {
     var h = this._hass, id = el.getAttribute("data-id"), v = el.getAttribute("data-v"), k = el.getAttribute("data-k");
-    if (a === "mic") {
+    if(a==="saveNames"||a==="resetNames"){
+      var names=Array.from(this._bodyEl.querySelectorAll(".timerNames input"),el=>el.value.trim()).filter(Boolean);
+      this._namesEditing=false;
+      Prefs.set("timer_names",a==="resetNames"?null:[...new Set(names)]);
+    } else if (a === "mic") {
       this._micToggle();
     } else if (a === "toggle" && id) {
       var on = this._isOn(id);
@@ -1901,13 +2665,56 @@
     var self = this;
     if (!this.shadowRoot) {
       var root = this.attachShadow({ mode: "open" });
-      root.innerHTML = "<style>" + OV_STYLE + '</style><div class="box" role="button"></div>';
+      root.innerHTML = "<style>" + OV_STYLE + EchoFocus.css.alerts + '</style><div class="box" role="button"></div>';
       this._box = root.querySelector(".box");
-      this._box.addEventListener("click", function (ev) { ev.stopPropagation(); if (self.path) navigate(self.path); });
-      this._onPrefs = function () { self._place(); self._paint(); };
+      this._box.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        const alarm = ev.target.closest("[data-press]");
+        if (alarm) {
+          lastHass.callService("button", "press", { entity_id: alarm.dataset.press });
+          return;
+        }
+        const btn = ev.target.closest("[data-finish]");
+        if (btn) {
+          if (self._busy) return;
+          self._busy = true;
+          // Some kiosks silence the entire group even for a single timer ID.
+          // Keep the other rows actionable until the user has handled them.
+          const done = self._finished();
+          const item = done.find((i) => i.t.id === btn.dataset.id);
+          const all = btn.dataset.finish === "all";
+          if (!all && !item) {
+            self._busy = false;
+            return;
+          }
+          const live = self._items.some((i) => i.s === "done" && (all || i.t.id === item.t.id));
+          const stop = live ? Timers.stop(all ? undefined : item.t.id) : Promise.resolve();
+          stop
+            .then(() => {
+              self._pendingDone = all ? [] : done.filter((i) => i !== item);
+              if (btn.dataset.finish === "more") return Timers.start(item.t.name || "", 60);
+            })
+            .catch(() => {
+              self._pendingDone = done;
+              self._problem = "Couldn’t update timers. Check connection.";
+            })
+            .finally(() => {
+              self._busy = false;
+              Timers.refresh();
+              self._paint();
+            });
+        } else if (!self.classList.contains("finished") && self.path) navigate(self.path);
+      });
+      this._onPrefs = function () {
+        self._place();
+        self._paint();
+      };
     }
     window.addEventListener("echo-show-prefs", this._onPrefs);
-    if (!this._unsub) this._unsub = Timers.subscribe(function () { self._fromList(); });
+    if (!this._unsub)
+      this._unsub = Timers.subscribe(function () {
+        self._fromList();
+      });
     this._place();
     this._fromList();
   };
@@ -1919,13 +2726,20 @@
   // "auto" lets each page pick a spot that doesn't cover its controls (attribute auto-pos).
   EchoTimerOverlay.prototype._place = function () {
     var pos = Prefs.get("overlay");
+    this.classList.toggle("custom", !!pos && pos !== "auto" && pos !== "off");
     if (pos === "auto" || !pos) pos = this.getAttribute("auto-pos") || "top-right";
-    ["top-right", "top-left", "bottom-right", "bottom-left", "media"].forEach(function (c) { this.classList.toggle(c, c === pos); }, this);
+    ["top-right", "top-left", "bottom-right", "bottom-left", "media"].forEach(function (c) {
+      this.classList.toggle(c, c === pos);
+    }, this);
   };
 
   // The page's card passes every hass update; the list itself comes from this display's Kiosk Satellite.
   EchoTimerOverlay.prototype.update = function (hass) {
-    if (hass && !lastHass) { lastHass = hass; activeTheme = null; applyTheme(); }
+    if (hass && !lastHass) {
+      lastHass = hass;
+      activeTheme = null;
+      applyTheme();
+    }
     lastHass = hass || lastHass;
     Timers.hass(hass);
     this._fromList();
@@ -1934,8 +2748,11 @@
     var items = Timers.list().map(function (t) {
       return { s: t.finished ? "done" : t.active ? "active" : "paused", n: tmLabel(t), t: t, dur: t.total };
     });
-    var order = { done: 0, active: 1, paused: 2 }, now = Date.now();
-    items.sort(function (a, b) { return (order[a.s] - order[b.s]) || (tmLeft(a.t, now) - tmLeft(b.t, now)); });
+    var order = { done: 0, active: 1, paused: 2 },
+      now = Date.now();
+    items.sort(function (a, b) {
+      return order[a.s] - order[b.s] || tmLeft(a.t, now) - tmLeft(b.t, now);
+    });
     this._items = items;
     this._paint();
     var self = this, live = items.some(function (i) { return i.s === "active"; });
@@ -1943,22 +2760,107 @@
     if (!live && this._tick) { untick(this._tick); this._tick = null; }
   };
 
+  EchoTimerOverlay.prototype._finished = function () {
+    const live = this._items.filter((it) => it.s === "done");
+    return live.concat((this._pendingDone || []).filter((it) => !this._items.some((i) => i.t.id === it.t.id)));
+  };
+
   EchoTimerOverlay.prototype._paint = function () {
     if (!this._box) return;
-    var show = this._items.length && Prefs.get("overlay") !== "off";
-    if (!show) { this.setAttribute("hidden", ""); return; }
-    this.removeAttribute("hidden");
-    var h = "", now = Date.now();
-    var R = 40, C = 2 * Math.PI * R;
-    this._items.forEach(function (it) {
-      var rem = tmLeft(it.t, now);
-      var f = it.dur > 0 ? clamp(rem / it.dur, 0, 1) : 0;
-      var col = it.s === "done" ? "#ff6b61" : it.s === "paused" ? "rgba(255,255,255,.45)" : "var(--es-hi,#ffb340)";
-      h += '<div class="t ' + it.s + '"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="' + R + '" stroke="rgba(255,255,255,.14)"/>' +
-        '<circle cx="50" cy="50" r="' + R + '" style="stroke:' + col + '" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - (it.s === "done" ? 1 : f))).toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>' +
-        '<div class="tx"><div class="nm">' + esc(it.s === "paused" ? it.n + " · paused" : it.s === "done" ? it.n + " · done" : it.n) + '</div><div class="tm">' + (it.s === "done" ? "Done" : fmtClock(rem)) + "</div></div></div>";
-    });
-    if (h !== this._last) { this._box.innerHTML = h; this._last = h; }
+    const done = this._finished();
+    const strip =
+      !done.length && this._items.length && Prefs.get("overlay") !== "off" && !this.hasAttribute("finished-only");
+    const slug = ownDevice(lastHass),
+      states = lastHass && lastHass.states;
+    const entity = (domain, suffix) => slug && states && states[devEnt(lastHass, slug, domain, suffix)];
+    const ringing = entity("binary_sensor", "alarm_ringing"),
+      until = entity("sensor", "alarm_snoozed_until");
+    const ring = ringing && ringing.state === "on",
+      snoozed = until && Date.parse(until.state) > Date.now();
+    const alarm = ring || snoozed;
+    const press = (kind, label) => {
+      const b = entity("button", kind + "_alarm");
+      return b ? '<button data-press="' + esc(b.entity_id) + '">' + label + "</button>" : "";
+    };
+    const showAlarm = alarm && !done.length && (ring || !this.hasAttribute("finished-only"));
+    this.hidden = !strip && !done.length && !showAlarm;
+    this.classList.toggle("finished", !!done.length || !!ring);
+    if (this.parentElement) {
+      const reserve = !done.length && !ring && !!(strip || showAlarm);
+      this.parentElement.classList.toggle("withStrip", reserve);
+      this.parentElement.classList.toggle(
+        "stripTop",
+        !!(reserve && this.classList.contains("custom") && /^top/.test(Prefs.get("overlay")))
+      );
+    }
+    if (this.hidden) return;
+    let h = "";
+    if (done.length) {
+      const button = (a, id, label) =>
+        '<button data-finish="' + a + '" data-id="' + esc(id) + '">' + label + "</button>";
+      h =
+        '<div class="finishTitle">✓ &nbsp; ' +
+        (done.length === 1 ? "Timer finished" : done.length + " timers finished") +
+        '</div><div class="doneList">' +
+        done
+          .map(
+            (it) =>
+              '<div class="finishedRow"><strong>' +
+              esc(it.n) +
+              "</strong>" +
+              button("more", it.t.id, "+1 min") +
+              button("stop", it.t.id, "Stop") +
+              "</div>"
+          )
+          .join("") +
+        "</div>" +
+        (done.length > 1 ? button("all", "", "Stop all finished") : "") +
+        esc(this._problem || "");
+    } else {
+      this._problem = "";
+      if (showAlarm && ring)
+        h =
+          '<div class="finishTitle">Alarm ringing</div><div class="finishedRow"><strong>' +
+          new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) +
+          "</strong>" +
+          press("snooze", "Snooze") +
+          press("stop", "Stop") +
+          "</div>";
+      else {
+        if (showAlarm)
+          h =
+            '<div class="snooze">Snoozed until ' +
+            new Date(until.state).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) +
+            press("stop", "Stop") +
+            "</div>";
+        const limit = showAlarm ? 2 : 3;
+        if (strip)
+          h +=
+            this._items
+              .slice(0, limit)
+              .map((it, i) => {
+                const rem = tmLeft(it.t, Date.now()),
+                  pct = clamp(rem / (it.dur || 1), 0, 1) * 100;
+                return (
+                  '<div class="t ' +
+                  it.s +
+                  '"><span class="nm">' +
+                  esc(it.n) +
+                  (it.s === "paused" ? " · Paused" : "") +
+                  '</span><b class="tm">' +
+                  fmtClock(rem) +
+                  '</b><i style="width:' +
+                  pct +
+                  '%"></i></div>'
+                );
+              })
+              .join("") + (this._items.length > limit ? "<b>+" + (this._items.length - limit) + "</b>" : "");
+      }
+    }
+    if (h !== this._last) {
+      this._box.innerHTML = h;
+      this._last = h;
+    }
   };
 
   if (!customElements.get("echo-timer-overlay")) customElements.define("echo-timer-overlay", EchoTimerOverlay);
@@ -1974,12 +2876,12 @@
     { s: "media_volume", n: "Media volume", i: "mdi:music-note" },
   ];
   var HUD_STYLE = [
-    ":host{position:fixed;z-index:9999;top:3vh;left:50%;transform:translate(-50%,-2vh);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;}",
+    ":host{position:fixed;z-index:9999;bottom:12vh;left:50%;transform:translate(-50%,2vh);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;}",
     ":host(.on){opacity:1;transform:translate(-50%,0);}",
-    ".box{display:flex;align-items:center;gap:2vh;min-width:42vw;padding:1.8vh 3vh;box-sizing:border-box;background:var(--es-ov,rgba(10,14,28,1));border:1px solid rgba(255,255,255,.14);border-radius:4vh;box-shadow:0 1.6vh 4vh rgba(0,0,0,.5);}",
+    ".box{display:flex;align-items:center;gap:2vh;min-width:52vw;padding:2.6vh 3.5vh;box-sizing:border-box;background:var(--es-ov,rgba(10,14,28,1));border:1px solid rgba(255,255,255,.14);border-radius:4vh;box-shadow:0 1.6vh 4vh rgba(0,0,0,.5);}",
     "ha-icon{--mdc-icon-size:4.4vh;width:4.4vh;height:4.4vh;display:inline-flex;color:var(--es-hi,#ffb340);flex:0 0 auto;}",
     ".mid{flex:1 1 auto;min-width:0;}",
-    ".nm{font-size:2.3vh;opacity:.75;margin-bottom:1vh;}",
+    ".nm{font-size:3vh;opacity:.95;margin-bottom:1vh;}",
     ".tr{height:1.2vh;border-radius:.6vh;background:rgba(255,255,255,.16);overflow:hidden;}",
     ".fill{height:100%;border-radius:.6vh;background:linear-gradient(90deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));transition:width .12s linear;}",
     ".pc{font-size:3.6vh;font-variant-numeric:tabular-nums;min-width:8vh;text-align:right;}",
@@ -2099,16 +3001,12 @@
 /*
  * echo-weather-card
  * A lightweight, full-screen weather card built for an Echo Show 8 kiosk.
- * Plain JavaScript, no dependencies, no build step. Everything is drawn with
- * HTML/CSS and one SVG, and all animations use transform/opacity only.
- *
- * Written to run on older Chromium-based browsers: no optional chaining,
- * no nullish coalescing, no class fields.
+ * Forecast and landscape artwork use local SVG. Run node build.js to bundle.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.7.6";
+  var VERSION = "2.0.0";
 
 
   // ---------- small helpers ----------
@@ -2162,7 +3060,6 @@
     "windy-variant": "Windy",
   };
 
-  var WET = ["rainy", "pouring", "lightning", "lightning-rainy", "hail", "snowy", "snowy-rainy", "fog", "exceptional"];
 
   // Temperature (°F) -> colour, used for the high-temperature line.
   var TEMP_STOPS = [
@@ -2187,17 +3084,6 @@
       }
     }
     return TEMP_STOPS[TEMP_STOPS.length - 1][1];
-  }
-
-  function feelsColor(tF) {
-    if (tF === null) return "#ffc107";
-    if (tF <= 32) return "#2979ff";
-    if (tF <= 45) return "#4fc3f7";
-    if (tF <= 55) return "#80deea";
-    if (tF <= 65) return "#8bc34a";
-    if (tF <= 75) return "#ffc107";
-    if (tF <= 85) return "#ff9800";
-    return "#f44336";
   }
 
   function aqiColor(a) {
@@ -2324,65 +3210,6 @@
     return '<svg class="' + (cls || "") + '" viewBox="0 0 100 110" preserveAspectRatio="xMidYMid meet">' + weatherIcon(cond, night) + "</svg>";
   }
 
-  // Moon with the correct lit fraction (illum 0..1). Northern hemisphere: waxing is lit on the right.
-  function moonPhaseSvg(illum, waxing) {
-    var r = 45, cx = 50, cy = 50;
-    var rx = Math.abs(1 - 2 * illum) * r;
-    var gibbous = illum > 0.5;
-    var lit = "M" + cx + " " + (cy - r) +
-      " A " + r + " " + r + " 0 0 1 " + cx + " " + (cy + r) +
-      " A " + rx + " " + r + " 0 0 " + (gibbous ? 1 : 0) + " " + cx + " " + (cy - r) + " Z";
-    return '<svg viewBox="0 0 100 100"><defs><radialGradient id="ewcMoonGlow"><stop offset="60%" stop-color="#fffbe6" stop-opacity="0.35"/><stop offset="100%" stop-color="#fffbe6" stop-opacity="0"/></radialGradient></defs>' +
-      '<circle cx="50" cy="50" r="50" fill="url(#ewcMoonGlow)"/>' +
-      '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#2a3246" opacity="0.55"/>' +
-      '<path d="' + lit + '" fill="#f4f1e4" transform="' + (waxing ? "" : "translate(100 0) scale(-1 1)") + '"/>' +
-      '<g fill="#d8d3c0" opacity="0.5"><circle cx="38" cy="36" r="7"/><circle cx="60" cy="58" r="9"/><circle cx="44" cy="66" r="5"/><circle cx="66" cy="32" r="4"/></g>' +
-      "</svg>";
-  }
-
-  // ---------- animated background tiles (data-URI SVG) ----------
-
-  function svgUri(svg) {
-    return "url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg).replace(/'/g, "%27") + "')";
-  }
-
-  function rainTile(color, count, len) {
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240">';
-    var seed = 7;
-    for (var i = 0; i < count; i++) {
-      seed = (seed * 9301 + 49297) % 233280;
-      var x = (seed / 233280) * 240;
-      seed = (seed * 9301 + 49297) % 233280;
-      var y = (seed / 233280) * 240;
-      s += '<line x1="' + x.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + (y + len).toFixed(1) +
-        '" stroke="' + color + '" stroke-width="2" stroke-linecap="round"/>';
-    }
-    return svgUri(s + "</svg>");
-  }
-
-  function dotTile(color, count, rMin, rMax, size) {
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '">';
-    var seed = 13;
-    for (var i = 0; i < count; i++) {
-      seed = (seed * 9301 + 49297) % 233280;
-      var x = (seed / 233280) * size;
-      seed = (seed * 9301 + 49297) % 233280;
-      var y = (seed / 233280) * size;
-      seed = (seed * 9301 + 49297) % 233280;
-      var r = rMin + (seed / 233280) * (rMax - rMin);
-      s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' + color + '"/>';
-    }
-    return svgUri(s + "</svg>");
-  }
-
-  var TILE_RAIN_A = rainTile("rgba(170,210,255,0.55)", 26, 22);
-  var TILE_RAIN_B = rainTile("rgba(170,210,255,0.35)", 20, 14);
-  var TILE_SNOW_A = dotTile("rgba(255,255,255,0.9)", 22, 2, 4, 260);
-  var TILE_SNOW_B = dotTile("rgba(255,255,255,0.6)", 30, 1.2, 2.4, 200);
-  var TILE_STARS = dotTile("rgba(255,255,255,0.85)", 40, 0.6, 1.6, 320);
-
-  var CLOUD_SVG_WHITE = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 14 97 74"><defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g fill="white" filter="url(#b)">' + CLOUD + "</g></svg>");
-
   // ---------- styles ----------
 
   var STYLE = [
@@ -2434,25 +3261,6 @@
     ".row .nm small{display:block;font-size:2.6vh;opacity:.65;margin-top:.4vh;}",
     ".row .tv{font-size:5vh;margin-left:2vh;}",
     ".row .ck{width:4vh;margin-left:2vh;text-align:center;opacity:.9;}",
-    /* animations */
-    ".layer{position:absolute;left:0;right:0;will-change:transform;}",
-    ".rain{top:-260px;bottom:0;animation-timing-function:linear;animation-iteration-count:infinite;transform:translate3d(0,0,0);}",
-    ".f200{animation-name:ewc-f200;}.f240{animation-name:ewc-f240;}.f260{animation-name:ewc-f260;}",
-    ".slant{position:absolute;left:-10%;right:-10%;top:0;bottom:0;transform:rotate(8deg);}",
-    "@keyframes ewc-f200{from{transform:translate3d(0,0,0);}to{transform:translate3d(0,200px,0);}}",
-    "@keyframes ewc-f240{from{transform:translate3d(0,0,0);}to{transform:translate3d(0,240px,0);}}",
-    "@keyframes ewc-f260{from{transform:translate3d(0,0,0);}to{transform:translate3d(0,260px,0);}}",
-    ".cloudf{position:absolute;background-repeat:no-repeat;background-size:contain;will-change:transform;animation:ewc-drift linear infinite;}",
-    "@keyframes ewc-drift{from{transform:translate3d(-40vw,0,0);}to{transform:translate3d(140vw,0,0);}}",
-    ".stars{position:absolute;left:0;top:0;right:0;height:60%;animation:ewc-twinkle 6s ease-in-out infinite alternate;}",
-    "@keyframes ewc-twinkle{from{opacity:.45;}to{opacity:.95;}}",
-    ".sunglow{position:absolute;width:70vh;height:70vh;right:-12vh;top:-34vh;border-radius:50%;background:radial-gradient(circle,rgba(255,236,150,.55) 0%,rgba(255,220,120,.18) 38%,rgba(255,220,120,0) 70%);}",
-    ".moon{position:absolute;width:15vh;height:15vh;left:calc(60% - 7.5vh);top:-5vh;opacity:.95;}",
-    ".moon svg{width:100%;height:100%;}",
-    ".flash{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;opacity:0;animation:ewc-flash 9s infinite;}",
-    "@keyframes ewc-flash{0%,86%,100%{opacity:0;}87%{opacity:.55;}88%{opacity:.05;}90%{opacity:.4;}93%{opacity:0;}}",
-    ".fogband{position:absolute;left:-50%;width:200%;height:22vh;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,.14),rgba(255,255,255,0));animation:ewc-fog 40s ease-in-out infinite alternate;}",
-    "@keyframes ewc-fog{from{transform:translate3d(-10%,0,0);}to{transform:translate3d(10%,0,0);}}",
   ].join("\n");
 
   // ---------- the card ----------
@@ -2472,7 +3280,6 @@
     self._fcWasDown = false;
     self._conn = null;
     self._sig = "";
-    self._fxSig = "";
     self._chartSig = "";
     self._built = false;
     self._sourceIndex = 0;
@@ -2562,11 +3369,14 @@
       this._ensureSubscriptions();
     }
     var self = this;
+    this._minute=setInterval(function(){
+      if(self._built && self._hass){self._renderTop(); self._renderFx();}
+    },30000);
     // Settings panel changes (source, animations, hourly wind).
     if (!this._onPrefs) this._onPrefs = function (ev) {
       if (!self._config || !self._built) return;
       if (ev.detail && ev.detail.key === "weather_source") { self._sourceIndex = self._loadSource(); self._ensureSubscriptions(); }
-      self._sig = ""; self._fxSig = ""; self._chartSig = "";
+      self._sig = ""; self._chartSig = "";
       self._update();
       self._renderChart();
     };
@@ -2578,6 +3388,7 @@
   };
 
   EchoWeatherCard.prototype.disconnectedCallback = function () {
+    clearInterval(this._minute);
     if (this._onPrefs) window.removeEventListener("echo-show-prefs", this._onPrefs);
     this._unsubscribe();
     this._unwatchConnection();
@@ -2598,17 +3409,15 @@
         (buttons[i].timers ? '<span class="bdg" data-i="' + i + '"></span>' : "") + "</div>";
     }
     root.innerHTML =
-      "<style>" + STYLE + "</style>" +
-      '<div class="root">' +
+      "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.weather + "</style>" +
+      '<div class="root weather">' +
       '<div class="bg"></div><div class="fx"></div>' +
       '<div class="content">' +
       '<div class="top">' +
       '<div class="col now" role="button"></div>' +
-      '<div class="col"><div class="temp"></div></div>' +
-      '<div class="col"><div class="stack s1"></div></div>' +
-      '<div class="col"><div class="stack s2"></div></div>' +
-      '<div class="col"><div class="stack s3"></div></div>' +
-      "</div>" +
+      '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div><div class="sg" role="button" data-mode="details">Details</div></div>' +
+      '<div class="hero"><div class="temp"></div><div class="summary"></div></div>' +
+      '<div class="facts"></div></div>' +
       '<div class="fc" role="button"><div class="scroller"></div><div class="mode"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       "</div>" +
@@ -2622,9 +3431,6 @@
     this._fxEl = root.querySelector(".fx");
     this._nowEl = root.querySelector(".now");
     this._tempEl = root.querySelector(".temp");
-    this._s1 = root.querySelector(".s1");
-    this._s2 = root.querySelector(".s2");
-    this._s3 = root.querySelector(".s3");
     this._fcEl = root.querySelector(".fc");
     this._scrollEl = root.querySelector(".scroller");
     this._modeEl = root.querySelector(".mode");
@@ -2636,6 +3442,13 @@
       if (self._config.tap_sound && window.EchoAlarmSound && window.EchoAlarmSound.tick &&
           ev.target.closest && ev.target.closest('[role="button"]')) window.EchoAlarmSound.tick();
     }, true);
+    root.querySelector(".seg").onclick = function(ev){
+      if(!ev.target.dataset.mode)return;
+      self._mode=ev.target.dataset.mode;
+      self._chartSig="";
+      self._scrollEl.scrollLeft=0;
+      self._renderChart();
+    };
     this._nowEl.addEventListener("click", function () { self._openPicker(); });
     this._fcEl.addEventListener("click", function () {
       self._mode = self._mode === "daily" ? "hourly" : "daily";
@@ -2899,119 +3712,121 @@
   EchoWeatherCard.prototype._renderTop = function () {
     var cfg = this._config;
     var cur = this._current();
-    var night = this._isNight();
     var label = CONDITION_LABELS[cur.condition] || cur.condition;
     var srcCount = cfg.sources.length;
 
+    var F = EchoFocus,
+      root = this.shadowRoot;
     this._nowEl.innerHTML =
-      '<div class="cond">' + esc(label) + "</div>" +
-      iconSvg(cur.condition, night, "") +
-      (srcCount > 1 ? '<div class="src">' + esc(cur.name) + "</div>" : "");
-
-    this._tempEl.textContent = cur.temp === null ? "--" : Math.round(cur.temp) + "°";
-
-    var rise = this._state(cfg.sunrise), set = this._state(cfg.sunset);
-    this._s1.innerHTML =
-      '<div class="item"><ha-icon icon="mdi:weather-sunset-up" style="color:#ff9800"></ha-icon>' + esc(this._fmtTime(rise ? rise.state : null)) + "</div>" +
-      '<div class="item"><ha-icon icon="mdi:weather-sunset-down" style="color:#ff6d3a"></ha-icon>' + esc(this._fmtTime(set ? set.state : null)) + "</div>";
-
-    var aqiSt = this._state(cfg.aqi);
-    var aqi = aqiSt ? num(aqiSt.state) : null;
-    this._s2.innerHTML =
-      '<div class="item"><ha-icon icon="mdi:water-percent" style="color:#4fc3f7"></ha-icon>' + (cur.humidity === null ? "--" : Math.round(cur.humidity) + "%") + "</div>" +
-      (cfg.aqi ? '<div class="item"><ha-icon icon="mdi:air-filter" style="color:' + aqiColor(aqi) + '"></ha-icon>AQI ' + (aqi === null ? "--" : Math.round(aqi)) + "</div>" : "");
-
-    var feelsF = toF(cur.feels, cur.tUnit);
-    var dir = cur.bearing === null ? "" : " " + COMPASS[Math.round(((cur.bearing % 360) + 360) % 360 / 45) % 8];
-    this._s3.innerHTML =
-      '<div class="item"><ha-icon icon="mdi:thermometer" style="color:' + feelsColor(feelsF) + '"></ha-icon>Feels ' + (cur.feels === null ? "--" : Math.round(cur.feels) + "°") + "</div>" +
-      '<div class="item"><ha-icon icon="mdi:weather-windy" style="color:#4fc3f7"></ha-icon>' + (cur.wind === null ? "--" : Math.round(cur.wind) + dir) + "</div>";
+      '<span class="place">' +
+      esc(cur.name || "Weather") +
+      (srcCount > 1 ? " ⌄" : "") +
+      "</span><time>" +
+      esc(this._fmtTime(Date.now())) +
+      "</time>";
+    this._tempEl.textContent = cur.temp === null ? "–" : Math.round(cur.temp) + "°";
+    root.querySelector(".summary").innerHTML =
+      "<strong>" +
+      esc(label) +
+      "</strong>" +
+      (cur.feels == null ? "" : "<small>Feels like " + Math.round(cur.feels) + "°</small>");
+    var facts = [],
+      details = [];
+    function add(name, icon, value, full) {
+      if (!value) return;
+      facts.push('<div class="item">' + icon + esc(value) + "</div>");
+      details.push("<div><small>" + esc(name) + "</small>" + esc(full || value) + "</div>");
+    }
+    var sun = this._state("sun.sun"),
+      attrs = sun ? sun.attributes : {};
+    var rise = this._state(cfg.sunrise),
+      set = this._state(cfg.sunset);
+    if (rise || attrs.next_rising)
+      add("Sunrise", F.solar(true), this._fmtTime(rise ? rise.state : attrs.next_rising));
+    if (set || attrs.next_setting)
+      add("Sunset", F.solar(false), this._fmtTime(set ? set.state : attrs.next_setting));
+    var moon = this._state(cfg.moon),
+      mi = F.moonIndex(moon);
+    if (mi >= 0 && EchoShow.prefs.get("weather_moon") !== false) {
+      var illum = num(moon.attributes.illumination_fraction);
+      var pct = illum == null ? null : illum > 1 ? illum : illum * 100;
+      var phase = moon.state.replace(/_/g, " ");
+      add(
+        "Moon",
+        F.moonIcon(mi, 44),
+        pct === null
+          ? ["New", "Waxing", "First ¼", "Waxing", "Full", "Waning", "Last ¼", "Waning"][mi]
+          : Math.round(pct) + "%",
+        phase + (pct === null ? "" : " · " + Math.round(pct) + "%")
+      );
+    }
+    function glyph(d, color) {
+      return (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="' +
+        color +
+        '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+        d +
+        '"/></svg>'
+      );
+    }
+    if (cur.humidity !== null)
+      add(
+        "Humidity",
+        glyph("M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13ZM9 15q0 3 3 3", "#79ccff"),
+        Math.round(cur.humidity) + "%"
+      );
+    var dir = cur.bearing === null ? "" : COMPASS[Math.round((((cur.bearing % 360) + 360) % 360) / 45) % 8] + " ";
+    if (cur.wind !== null)
+      add(
+        "Wind",
+        glyph("M3 8h10a3 3 0 1 0-3-3M1 12h18a2.5 2.5 0 1 0-2-4M5 16h9a3 3 0 1 1-3 3", "#9cdcff"),
+        dir + Math.round(cur.wind) + " " + cur.windUnit
+      );
+    var a = this._state(cfg.aqi),
+      aqi = a ? num(a.state) : null;
+    if (cfg.aqi) {
+      var quality =
+        aqi == null
+          ? ""
+          : aqi <= 50
+            ? "Good"
+            : aqi <= 100
+              ? "Moderate"
+              : aqi <= 150
+                ? "Sensitive"
+                : aqi <= 200
+                  ? "Unhealthy"
+                  : aqi <= 300
+                    ? "Very unhealthy"
+                    : "Hazardous";
+      add(
+        "Air quality",
+        glyph("M2 7q4-4 10-1t10-1M2 13q4-4 10-1t10-1M2 19q4-4 10-1t10-1", aqiColor(aqi)),
+        "AQI " + (aqi == null ? "–" : Math.round(aqi)) + (quality === "Good" ? " · Good" : ""),
+        aqi == null ? "Unavailable" : Math.round(aqi) + " · " + quality
+      );
+    }
+    root.querySelector(".facts").innerHTML = facts.join("");
+    if (cur.temp != null)
+      details.unshift("<div><small>Temperature</small>" + Math.round(cur.temp) + esc(cur.tUnit) + "</div>");
+    this._details = '<div class="detailGrid">' + details.join("") + "</div>";
+    if (this._mode === "details") this._scrollEl.innerHTML = this._details;
   };
 
-  // ---------- background + animations (rebuilt only when the scene changes) ----------
-
   EchoWeatherCard.prototype._renderFx = function () {
-    var cur = this._current();
-    var night = this._isNight();
-    var c = cur.condition;
-    var wet = WET.indexOf(c) !== -1;
-    var cloudyish = c === "cloudy" || c === "partlycloudy" || c === "windy-variant";
-    var pAnim = window.EchoShow ? window.EchoShow.prefs.get("weather_animations") : null;
-    var anim = pAnim !== null && pAnim !== undefined ? !!pAnim : this._config.animations !== false;
-
-    var moonSt = this._state(this._config.moon);
-    var illum = 0.5, waxing = true;
-    if (moonSt) {
-      var f = num(moonSt.attributes.illumination_fraction);
-      if (f !== null) illum = f > 1 ? f / 100 : f;
-      waxing = moonSt.state.indexOf("waning") !== -1 || moonSt.state === "last_quarter" ? false : true;
+    if (EchoShow.prefs.get("weather_sky") === false) {
+      this._fxEl.innerHTML = "";
+      return;
     }
-
-    var sig = [c, night, anim, Math.round(illum * 50), waxing, window.EchoShow && window.EchoShow.theme ? window.EchoShow.theme().id : "", window.EchoShow ? window.EchoShow.prefs.get("weather_sky") : ""].join("|");
-    if (sig === this._fxSig) return;
-    this._fxSig = sig;
-
-    var ES = window.EchoShow, th = ES && ES.theme ? ES.theme() : null;
-    var skyP = ES ? ES.prefs.get("weather_sky") : null;
-    var sky = skyP !== null && skyP !== undefined ? !!skyP : !th || th.sky !== false;
-    var bg;
-    if (!sky) {
-      bg = "var(--es-bg,#0a1022)";
-    } else if (night) {
-      bg = wet || c === "cloudy" ? "linear-gradient(170deg,#0e131c 0%,#19212e 55%,#263041 100%)"
-        : "linear-gradient(170deg,#0a1128 0%,#141e44 55%,#22305f 100%)";
-    } else if (wet) {
-      bg = "linear-gradient(170deg,#3a4556 0%,#525f75 55%,#6b7890 100%)";
-    } else if (c === "cloudy") {
-      bg = "linear-gradient(170deg,#4a5d7a 0%,#6a7e9b 55%,#8a9cb5 100%)";
-    } else {
-      bg = "linear-gradient(170deg,#1d5bb0 0%,#377fd2 55%,#64a5e8 100%)";
-    }
-    this._bgEl.style.background = bg;
-    var wantShadow = anim && cloudyish && !night;
-    if (wantShadow !== this._rootEl.classList.contains("shadow")) this._chartSig = "";
-    this._rootEl.classList.toggle("shadow", wantShadow);
-
-    if (!anim) { this._fxEl.innerHTML = ""; return; }
-
-    var h = "";
-    if (night && !wet && c !== "cloudy") {
-      h += '<div class="stars" style="background-image:' + TILE_STARS + '"></div>';
-    }
-    if (night && !wet && c !== "cloudy") {
-      h += '<div class="moon">' + moonPhaseSvg(illum, waxing) + "</div>";
-    }
-    if (!night && (c === "sunny" || c === "partlycloudy")) {
-      h += '<div class="sunglow"></div>';
-    }
-    if (cloudyish || wet) {
-      var n = c === "partlycloudy" ? 3 : 5;
-      var op = night ? 0.14 : (wet ? 0.28 : (c === "cloudy" ? 0.6 : 0.5));
-      for (var i = 0; i < n; i++) {
-        var w = 28 + (i * 13) % 22;
-        var top = -4 + (i * 11) % 30;
-        var dur = 70 + i * 17;
-        var delay = -(i * 23 + 7);
-        h += '<div class="cloudf" style="width:' + w + "vw;height:" + (w * 0.55) + "vw;top:" + top + "vh;opacity:" + op +
-          ";background-image:" + CLOUD_SVG_WHITE + ";animation-duration:" + dur + "s;animation-delay:" + delay + 's"></div>';
-      }
-    }
-    if (c === "rainy" || c === "pouring" || c === "lightning-rainy" || c === "snowy-rainy") {
-      var fast = c === "pouring" ? 0.7 : 1.1;
-      h += '<div class="slant"><div class="layer rain f240" style="background-image:' + TILE_RAIN_A + ";animation-duration:" + fast + 's"></div>' +
-        '<div class="layer rain f240" style="background-image:' + TILE_RAIN_B + ";animation-duration:" + (fast * 1.6) + 's"></div></div>';
-    }
-    if (c === "snowy" || c === "snowy-rainy" || c === "hail") {
-      h += '<div class="layer rain f260" style="background-image:' + TILE_SNOW_A + ';animation-duration:14s"></div>' +
-        '<div class="layer rain f200" style="background-image:' + TILE_SNOW_B + ';animation-duration:22s"></div>';
-    }
-    if (c === "lightning" || c === "lightning-rainy") {
-      h += '<div class="flash"></div>';
-    }
-    if (c === "fog") {
-      h += '<div class="fogband" style="top:30vh"></div><div class="fogband" style="top:60vh;animation-duration:55s"></div>';
-    }
-    this._fxEl.innerHTML = h;
+    if (!this._fxEl.firstChild) this._fxEl.innerHTML = EchoFocus.skyTag;
+    var animated = EchoShow.prefs.get("weather_animations");
+    EchoFocus.landscape(
+      this._fxEl.firstChild,
+      this._hass,
+      this._current().condition,
+      this._state(this._config.moon),
+      animated == null ? this._config.animations !== false : animated
+    );
   };
 
   // ---------- forecast processing ----------
@@ -3165,10 +3980,14 @@
 
   EchoWeatherCard.prototype._renderChart = function () {
     if (!this._built || !this._hass) return;
-    var W = this._fcEl.clientWidth, H = this._fcEl.clientHeight;
+    var W = this._scrollEl.clientWidth, H = this._scrollEl.clientHeight;
     if (!W || !H) return;
+    var mode=this._mode;
+    this.shadowRoot.querySelectorAll(".sg").forEach(function(el){el.classList.toggle("sel",el.dataset.mode===mode);});
+    if(mode==="details"){this._scrollEl.innerHTML=this._details||"";return;}
     var data = this._mode === "hourly" ? this._hourlyData() : this._dailyData();
-    if (this._mode === "hourly" && !data.length) { this._mode = "daily"; data = this._dailyData(); }
+    if(mode==="daily" && data.length && data[0].top===this._fmt(new Date(),{weekday:"short"}))data[0].top="Today";
+
     var ent = this._forecastEntity();
     var shadowOn = this._rootEl.classList.contains("shadow");
     var sig = [this._mode, W, H, ent, shadowOn, data.length,
@@ -3176,7 +3995,7 @@
     if (sig === this._chartSig) return;
     this._chartSig = sig;
 
-    if (!data.length) { this._scrollEl.innerHTML = ""; return; }
+    if (!data.length) { this._scrollEl.innerHTML = '<div class="empty">Forecast unavailable</div>'; return; }
 
     var st = this._state(ent);
     var tUnit = st ? st.attributes.temperature_unit || "°F" : "°F";
@@ -3189,7 +4008,7 @@
     var fs = 3.4 * vh;            // chart label font
     var topFs = (this._mode === "hourly" ? 3.8 : 4.5) * vh;
     var subFs = 3 * vh;
-    var iconS = 8 * vh;
+    var iconS = (H<48*vh?6.4:8) * vh;
 
     var yTop = topFs * 0.95;
     var ySub = yTop + subFs * 1.2;
@@ -3198,7 +4017,7 @@
 
     var yPrecipText = H - 2.2 * vh;
     var barBottom = yPrecipText - fs * 1.05;
-    var barBand = 4.5 * vh;
+    var barBand = (H<48*vh?2.5:4.5) * vh;
     var barTop = barBottom - barBand;
     // Hourly view: a wind row (direction arrow + speed) between the lines and the rain bars.
     var pWind = window.EchoShow ? window.EchoShow.prefs.get("weather_wind") : true;
@@ -3310,6 +4129,9 @@
 
     s += '<g class="txt"' + (shadowOn ? ' filter="url(#ewcTs)"' : "") + ">" + t + "</g></svg>";
     this._scrollEl.innerHTML = s;
+    EchoFocus.polish(this._scrollEl.firstChild,data.map(function(row){
+      return Object.assign({},row,{hi:toFf(row.hi),lo:toFf(row.lo)});
+    }),this._mode==="hourly");
   };
 
   // ---------- source picker ----------
@@ -3350,7 +4172,6 @@
     this._sourceIndex = i;
     this._saveSource(i);
     this._sig = "";
-    this._fxSig = "";
     this._chartSig = "";
     this._ensureSubscriptions();
     this._update();
@@ -3372,27 +4193,26 @@
 /* ===== echo-clock-card.js ===== */
 /*
  * echo-clock-card (also registered as echo-timer-card)
- * Full-screen Clock page for an Echo Show 8 kiosk, laid out like the iOS Clock app:
+ * Full-screen Clock page for an Echo Show 8 kiosk:
  *  - Alarms: the Kiosk Satellite app's own alarms. They live on the tablet and ring with no
  *    Home Assistant, network or dashboard; the card lists, adds, edits and switches them.
  *  - Stopwatch: start/stop, laps (best and worst marked), kept per display across reloads.
  *  - Timers: this display's Kiosk Satellite timers (EchoShow.timers in echo-show-common), the
  *    same ones voice sets, with countdown rings, pause/resume, adjust and cancel; new ones are
- *    picked on hour/minute/second wheels. Kiosk Satellite rings them.
+ *    entered on a touch keypad. Kiosk Satellite rings them.
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "3.1.2";
+  var VERSION = "4.0.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
   var DEFAULT_PRESETS = [1, 3, 5, 10, 15, 20, 30, 60];
   // Adjust slider stops (minutes either side of zero).
   var ADJ = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60];
-  var CIRC = 2 * Math.PI * 45;
 
   function timers() { return window.EchoShow && window.EchoShow.timers; }
 
@@ -4332,7 +5152,7 @@
     /* toast */
     ".toast{position:absolute;left:50%;bottom:17vh;z-index:40;transform:translate(-50%,2vh);max-width:80vw;padding:2vh 3.2vh;border-radius:2.4vh;background:rgba(20,24,38,.96);border:1px solid rgba(255,255,255,.14);font-size:2.8vh;line-height:1.3;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 1vh 3vh rgba(0,0,0,.5);}",
     ".toast.on{opacity:1;transform:translate(-50%,0);}",
-    /* bottom buttons (same look as echo-weather-card) */
+    /* navigation buttons (same look as echo-weather-card) */
     ".btns{display:flex;gap:1.5vh;margin-top:2vh;height:9vh;flex:0 0 auto;}",
     ".btn{flex:1 1 0;border-radius:1.6vh;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;cursor:pointer;}",
     ".btn.active{background:rgba(255,255,255,.24);}",
@@ -4340,9 +5160,10 @@
   ].join("");
 
   var TABS = [
+    { id: "timers", icon: "mdi:timer-outline", label: "Timers" },
+    { id: "history", icon: "mdi:history", label: "History" },
     { id: "alarms", icon: "mdi:alarm", label: "Alarms" },
     { id: "stopwatch", icon: "mdi:timer-outline", label: "Stopwatch" },
-    { id: "timers", icon: "mdi:timer-sand", label: "Timers" },
   ];
 
   // ---------- the card ----------
@@ -4354,7 +5175,7 @@
     self._tick = null;
     self._pending = {};
     self._adj = null;                       // { id, delta } while a timer is being adjusted
-    self._tw = { h: 0, m: 5, s: 0 };        // the new-timer wheels
+    self._digits = "";
     self._sw = swLoad();
     self._alarms = null;                    // last list from the kiosk
     self._alarmBusy = {};
@@ -4409,7 +5230,7 @@
       settings: config.settings || {},
       block_swipe: config.block_swipe !== false,
       tap_sound: !!config.tap_sound,
-      tabs: config.tabs || ["alarms", "stopwatch", "timers"],
+      tabs: config.tabs || ["timers", "alarms", "stopwatch"],
       default_tab: config.default_tab || null,
       alarms: config.alarms !== false,               // Kiosk Satellite alarms tab
       kiosk: config.kiosk || null,                   // Kiosk Satellite device name (default: this display's)
@@ -4431,6 +5252,7 @@
       if (!this._built) { this._build(); this._startIdle(); }
       this._update();
       this._alarmState();
+      this.shadowRoot.querySelector("echo-timer-overlay").update(hass);
       if (first) { this._alarmsShow(); this._subscribeAlarmEvents(); }
       if (window.EchoShow && window.EchoShow.runDots) window.EchoShow.runDots(this);
       if (this._settingsEl) this._settingsEl.hass = hass;
@@ -4439,7 +5261,14 @@
   });
 
   EchoClockCard.prototype.connectedCallback = function () {
-    this._sw = swLoad();                 // another page may have used it
+    this._sw = swLoad();
+    this._focusPrefs = ev=>{
+      if(!this._built)return;
+      if(ev.detail && ev.detail.key==="timer_names")this._render();
+      EchoFocus.backdrop(this);
+    };
+    window.addEventListener("echo-show-prefs",this._focusPrefs);
+    this._minute=every(()=>{if(this._built){this._paintTimes();EchoFocus.backdrop(this);}},30000);
     if (this._built) {
       this._pickTabOnShow();
       this._update();
@@ -4452,6 +5281,8 @@
   };
 
   EchoClockCard.prototype.disconnectedCallback = function () {
+    if(this._minute) stopEvery(this._minute);
+    window.removeEventListener("echo-show-prefs",this._focusPrefs);
     this._stopTick();
     if (this._tmUnsub) { this._tmUnsub(); this._tmUnsub = null; }
     if (this._otUnsub) { this._otUnsub(); this._otUnsub = null; }
@@ -4480,7 +5311,7 @@
     this._touch();
     if (this._idleT || !this._config || !this._config.idle_timeout || !this._config.idle_path) return;
     this._idleT = setInterval(function () {
-      var busy = (self._items && self._items.length) || self._settingsEl || self._adj || self._sheet || self._sw.start;
+      var busy = (self._items && self._items.length) || self._adding || self._settingsEl || self._adj || self._sheet || self._sw.start;
       if (busy) { self._touch(); return; }
       if (Date.now() - self._lastAct >= self._config.idle_timeout * 1000) {
         self._touch();
@@ -4503,12 +5334,15 @@
       btnHtml += '<div class="btn' + (buttons[i].active ? " active" : "") + '" role="button" data-i="' + i + '"><ha-icon icon="' + esc(buttons[i].icon || "mdi:help") + '"></ha-icon></div>';
     }
     var seg = "";
-    TABS.forEach(function (t) {
-      if (cfg.tabs.indexOf(t.id) === -1) return;
+    TABS.slice().sort(function(a,b){
+      function order(t){return t.id==="history"?cfg.tabs.indexOf("timers")+.5:cfg.tabs.indexOf(t.id);}
+      return order(a)-order(b);
+    }).forEach(function (t) {
+      if (cfg.tabs.indexOf(t.id==="history"?"timers":t.id) === -1) return;
       seg += '<div class="sg" role="button" data-tab="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + '<span class="bdg"></span></div>';
     });
-    root.innerHTML = "<style>" + STYLE + "</style>" +
-      '<div class="root"><div class="content">' +
+    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.clock + "</style>" +
+      '<div class="root timepage"><div class="content">' +
       '<div class="top">' + (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
       '<div class="tbl edit-alarms" role="button">Edit</div>' +
       '<div class="tb add-alarm" role="button"><ha-icon icon="mdi:plus"></ha-icon></div></div>' +
@@ -4531,6 +5365,11 @@
     this._swD = root.querySelector(".swd");
     this._lapsEl = root.querySelector(".laps");
     this._aNext = root.querySelector(".anext");
+    EchoFocus.backdrop(this);
+    root.querySelector(".root").insertAdjacentHTML("beforeend",'<echo-timer-overlay finished-only hidden></echo-timer-overlay>');
+    root.querySelector(".p-sw").insertAdjacentHTML("beforeend",stopwatchFace());
+    this._hand=root.querySelector(".secondsHand");
+    this._mins=root.querySelector(".minutesHand");
     this._aRing = root.querySelector(".aring");
     this._aList = root.querySelector(".alist");
     var self = this;
@@ -4544,7 +5383,14 @@
     var segEl = root.querySelector(".seg");
     if (segEl) segEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest(".sg") : null;
-      if (t) self._setTab(t.getAttribute("data-tab"), true);
+      if(t){
+        self._history=t.dataset.tab==="history";
+        self._adding=false;
+        self._adj=null;
+        const target=self._history?"timers":t.dataset.tab;
+        if(target===self._tab && target==="timers")self._render();
+        else self._setTab(target,true);
+      }
     });
     root.querySelector(".add-alarm").addEventListener("click", function () { self._openSheet(null); });
 
@@ -4593,11 +5439,11 @@
       var act = t.getAttribute("data-oact");
       T.controlOther(o, act).then(null, function (e) { self._toast("Couldn't " + act + " the " + o.room + " timer" + (e && e.message ? ": " + e.message : ".")); });
     });
-    // The new timer's name: kept across re-renders; Enter closes the keyboard.
-    this._mainEl.addEventListener("input", function (ev) { if (ev.target.classList.contains("tname")) self._tname = ev.target.value; });
+    // Keep custom names through updates. Enter closes the keyboard.
+    this._mainEl.addEventListener("input", function (ev) { if (ev.target.classList.contains("tname")) {self._tname = ev.target.value;self._pname="";self._paintAdder();} });
     this._mainEl.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.blur) ev.target.blur(); });
     this._mainEl.addEventListener("focusout", function () {
-      setTimeout(function () { if (self._renderLater && !self._typing() && !self._wheelBusy()) { self._renderLater = false; self._render(); } }, 0);
+      setTimeout(function () { if (self._renderLater && !self._typing()) { self._renderLater = false; self._render(); } }, 0);
     });
     var drag = null;
     this._mainEl.addEventListener("pointerdown", function (ev) {
@@ -4660,8 +5506,7 @@
     else if (this._editing) { this._editing = false; this._paintAlarms(); }
   };
 
-  // Which tab a visit opens on: Timers when one is ringing or just started (by voice, say),
-  // otherwise the tab last used on this display.
+  // Default to timers, including newly started voice timers and ringing timers.
   EchoClockCard.prototype._pickTabOnShow = function () {
     var items = this._hass ? this._timerItems() : [];
     var want = null;
@@ -4671,8 +5516,9 @@
     }
     if (!want) {
       var p = window.EchoShow && window.EchoShow.prefs ? window.EchoShow.prefs.get("clock_tab") : null;
-      want = p || this._config.default_tab || (items.length ? "timers" : this._config.tabs[0]);
+      want = this._config.default_tab || (this._config.tabs.includes("timers")?"timers":p||this._config.tabs[0]);
     }
+    this._history=false;
     this._tab = null;
     this._setTab(want, false);
   };
@@ -4776,6 +5622,8 @@
       var t = fmtSw(e);
       if (self._swD.textContent !== t) {
         self._swD.textContent = t;
+        self._hand.setAttribute("transform","rotate("+((e%60000)*.006)+")");
+        self._mins.setAttribute("transform","rotate("+((e%3600000)*.0001)+")");
         var long = t.length > 8;
         if (long !== self._swD.classList.contains("long")) self._swD.classList.toggle("long");
       }
@@ -4827,7 +5675,7 @@
 
   // Show what we know right away (cached), then ask the kiosk.
   EchoClockCard.prototype._alarmsShow = function () {
-    if (!this._built || !this._config.alarms || this._tab !== "alarms") return;
+    if (!this._built || !this._config.alarms || !this._config.tabs.includes("alarms")) return;
     if (this._alarms === null) {
       try {
         var c = JSON.parse(window.localStorage.getItem(this._cacheKey()) || "null");
@@ -4836,11 +5684,11 @@
     }
     this._paintAlarms();
     if (!this._lastLoad || Date.now() - this._lastLoad > 20000) this._alarmsLoad(false);
-    this._volLoad();
+    if(this._tab==="alarms")this._volLoad();
     var self = this;
     if (!this._nextT) this._nextT = every(function () {
       if (!self.isConnected) { stopEvery(self._nextT); self._nextT = null; return; }
-      if (self._tab === "alarms") self._paintNext();
+      self._paintNext();
     }, 30000);
   };
 
@@ -4903,6 +5751,22 @@
     }
     if (this._alarmsStale && list.length) h += '<span class="off"><ha-icon icon="mdi:cloud-off-outline"></ha-icon>Last known list</span>';
     else if (this._loading) h += '<span class="off">Updating…</span>';
+    this._nextSummary = h;
+    var next = this.shadowRoot.querySelector(".nextSummary");
+    if (next) next.innerHTML = h;
+    if (bestA && best > Date.now() - 60000)
+      h =
+        "<strong>" +
+        this._fmtTime(bestA.time, true) +
+        "</strong><div><small>Next alarm</small>" +
+        esc(bestA.label || "Alarm") +
+        "<span>" +
+        dayWord(best) +
+        " · " +
+        fmtIn(best - Date.now()) +
+        (this._alarmsStale ? " · Last known list" : "") +
+        "</span></div>";
+
     if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
   };
 
@@ -5331,10 +6195,10 @@
   EchoClockCard.prototype._timerItems = function () {
     var T = timers();
     if (!T) return [];
-    var order = { done: 0, active: 1, paused: 1 };
+    var order = { done: 0, active: 1, paused: 2 };
     return T.list().map(function (t) {
       return { id: t.id, name: T.label(t), state: t.finished ? "done" : t.active ? "active" : "paused", duration: t.total, t: t };
-    }).sort(function (a, b) { return order[a.state] - order[b.state]; });
+    }).sort(function (a, b) { return order[a.state] - order[b.state] || T.left(a.t)-T.left(b.t); });
   };
 
   EchoClockCard.prototype._item = function (id) {
@@ -5409,53 +6273,179 @@
 
   EchoClockCard.prototype._render = function () {
     if (!this._built || this._tab !== "timers") return;
-    if (this._wheelBusy() || this._typing()) { this._renderLater = true; return; }
+    if (this._typing()) {
+      this._renderLater = true;
+      return;
+    }
     var items = this._items || [];
-    var host = this.shadowRoot.host;
     if (this._status !== "ok" && !items.length) {
       this._mainEl.className = "main solo";
       this._mainEl.innerHTML = this._unsupportedHtml();
-      this._twWheels = [];
       return;
     }
-    if (!items.length) this._adding = false;
-    var showAdd = !items.length || this._adding;
-    // Adding with three or more timers: the new-timer wheels get the whole page.
-    var only = showAdd && items.length >= 3;
-    var many = !only && items.length >= 4;
-    var cols = only ? 1 : many ? Math.min(3, Math.ceil(items.length / 2)) : items.length + (showAdd ? 1 : 0);
-    this._mainEl.className = "main" + (cols <= 1 && !many ? " solo" : "") + (many ? " many" : "");
-    // With the other kiosks' row below, the tall parts give up its height.
-    var row = !!(this._others && this._others.length), k = row ? .8 : 1, kw = row ? .7 : 1;
-    host.style.setProperty("--ring", (many ? (row ? 16.5 : 19) : cols <= 1 ? 50 * k : cols === 2 ? 38 : 31) + "vh");
-    host.style.setProperty("--clock", (many ? (row ? 4.4 : 5.2) : cols >= 3 ? 7.4 : cols === 2 ? 9 : 11.5) + "vh");
-    host.style.setProperty("--gow", (cols <= 1 ? 52 : cols === 2 ? 44 : 36) + "vh");
-    // Tall wheels: big rows are easier to flick and to land on with a finger.
-    host.style.setProperty("--ww", (cols <= 1 ? 20 : cols === 2 ? 15 : 11.6) + "vh");
-    host.style.setProperty("--wrow", (cols <= 1 ? (row ? 9 : 7.6) : cols === 2 ? (row ? 8.2 : 7.6) : 7.4) * kw + "vh");
-    host.style.setProperty("--wfs", (cols <= 1 ? (row ? 6 : 5.4) : cols === 2 ? 5.2 : 4.6) * k + "vh");
-    host.style.setProperty("--mcols", String(cols));
-
-    var h = "";
-    if (!only) {
-      for (var i = 0; i < items.length; i++) {
-        h += (this._adj && this._adj.id === items[i].id) ? this._adjustHtml(items[i], i) : this._timerHtml(items[i], i);
-      }
-      if (many) h = '<div class="mgrid">' + h + "</div>";       // scrolls; the corner button stays outside it
+    var list = this._mainEl.querySelector(".liveList");
+    var offset = list ? list.scrollTop : 0;
+    this.shadowRoot
+      .querySelectorAll(".sg")
+      .forEach((el) => el.classList.toggle("sel", el.dataset.tab === (this._history ? "history" : "timers")));
+    this._mainEl.className = "main focusTimers" + (items.length > 3 ? " many" : "");
+    this._rootEl.classList.toggle("resting", !items.length && !this._adding && !this._history);
+    if (this._adj) this._mainEl.innerHTML = this._adjustHtml(this._item(this._adj.id));
+    else if (this._adding) this._mainEl.innerHTML = this._adderHtml();
+    else if (this._history) this._mainEl.innerHTML = historyHtml();
+    else {
+      const presets = this._config.presets.map(presetOf).filter(Boolean);
+      const plain = presets.filter((p) => !p.name);
+      const picks = historyList()
+        .concat(
+          presets.filter((p) => p.name),
+          plain
+        )
+        .filter((v, i, l) => l.findIndex((w) => w.name === v.name && w.secs === v.secs) === i)
+        .slice(0, 3);
+      const quick =
+        '<div class="quick">' +
+        plain.map((p) => quickButton(p, false)).join("") +
+        '</div><button class="corner plus focusPrimary" data-act="add-open">＋ Timer</button>';
+      const alarm = this._config.tabs.includes("alarms")
+        ? '<button class="alarmJump" data-act="alarms"><span class="nextSummary">' +
+          (this._nextSummary || "") +
+          "</span><b>All alarms  ›</b></button>"
+        : "";
+      const rows = items.map((it, i) => this._timerHtml(it, i)).join("");
+      this._mainEl.innerHTML =
+        (items.length
+          ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + "</div></div>"
+          : '<div class="idleClock"><div class="wallTime"></div>No timers running</div><div class="shortcuts"><strong>Quick start</strong><div>' +
+            picks.map((p) => quickButton(p, true)).join("") +
+            "</div></div>") +
+        '<div class="fastRow">' +
+        quick +
+        "</div>" +
+        alarm;
+      if (items.length) this._mainEl.querySelector(".liveList").scrollTop = offset;
     }
-    if (showAdd) h += this._adderHtml(only ? 0 : items.length, cols);
-    if (items.length && !showAdd) {
-      h += '<div class="corner plus" role="button" data-act="add-open"><ha-icon icon="mdi:plus"></ha-icon></div>';
-    } else if (showAdd && items.length) {
-      h += '<div class="corner" role="button" data-act="add-close"><ha-icon icon="mdi:close"></ha-icon></div>';
-    }
-    this._mainEl.innerHTML = h;
     var nin = this._mainEl.querySelector(".tname");
-    if (nin) nin.value = this._tname || "";
-    this._mountTimerWheels();
+    if (nin) {
+      nin.value = this._tname || "";
+      this._paintAdder();
+    }
     this._paintAdjust();
     this._paintTimes();
   };
+
+  const colors = ["var(--accent)", "#79e1d4", "#bba2ff", "#ff997f", "#8ecbff"];
+  function historyList() {
+    try {
+      const list = JSON.parse(localStorage.getItem("echo-focus-history") || "null");
+      if (Array.isArray(list)) return list.filter((p) => p && p.secs > 0 && typeof p.name === "string");
+    } catch (e) {}
+    return recentsLoad().map((secs) => ({ secs, name: "", uses: 1 }));
+  }
+  function remember(name, secs) {
+    let list = historyList(),
+      old = list.find((p) => p.name === name && p.secs === secs);
+    list = list.filter((p) => p !== old);
+    list.unshift({ name, secs, uses: old ? old.uses + 1 : 1 });
+    try {
+      localStorage.setItem("echo-focus-history", JSON.stringify(list.slice(0, 40)));
+    } catch (e) {}
+    recentsAdd(secs);
+  }
+  function quickButton(p, full) {
+    return (
+      '<button data-act="quick" data-sec="' +
+      Number(p.secs) +
+      '" data-name="' +
+      esc(p.name) +
+      '">' +
+      (full
+        ? "<span>" + esc(p.name || "Timer") + "</span><b>" + fmtClock(p.secs) + "</b><i>▶</i>"
+        : esc(fmtLen(p.secs))) +
+      "</button>"
+    );
+  }
+  function historyHtml() {
+    const list = historyList();
+    return (
+      '<div class="historyList"><h2>Frequently used</h2><div>' +
+      list
+        .slice()
+        .sort((a, b) => b.uses - a.uses)
+        .slice(0, 3)
+        .map((p) => quickButton(p, true))
+        .join("") +
+      "</div><h2>Recent timers</h2><div>" +
+      list.map((p) => quickButton(p, true)).join("") +
+      "</div>" +
+      (!list.length ? "Your timers appear here after you start them." : "") +
+      "</div>"
+    );
+  }
+  function marks(count) {
+    return Array.from(
+      { length: count },
+      (_, i) =>
+        '<path transform="rotate(' +
+        (360 * i) / count +
+        ')" stroke="currentColor" stroke-width="' +
+        (i % 5 ? 0.6 : 1.4) +
+        '" d="M0 -96v' +
+        (i % 5 ? 3 : 6) +
+        '"/>'
+    ).join("");
+  }
+  function stopwatchFace() {
+    return (
+      '<svg class="dialWatch" viewBox="-105 -105 210 210"><circle r="100" fill="#faf6ea" stroke="#678094" stroke-width="3"/>' +
+      marks(60) +
+      Array.from(
+        { length: 12 },
+        (_, i) =>
+          '<text x="' +
+          Math.sin((i * Math.PI) / 6) * 79 +
+          '" y="' +
+          (Math.cos((i * Math.PI) / 6) * -79 + 4) +
+          '">' +
+          (i * 5 || 60) +
+          "</text>"
+      ).join("") +
+      '<g transform="translate(0 -40) scale(.25)"><circle r="100" fill="#cdd9da"/>' +
+      marks(60) +
+      '<path class="minutesHand" stroke="#14293a" stroke-width="7" d="M0 10V-80"/></g><text y="41" style="font-size:6px;letter-spacing:1px">SECONDS</text><path class="secondsHand" stroke="#ea4d23" stroke-width="2.4" d="M0 18V-92"/><circle r="5" fill="#132c43"/><circle r="2.6" fill="#ea4d23"/></svg>'
+    );
+  }
+  function timerFace(items) {
+    const span = Math.max(
+      300,
+      Math.ceil(Math.max(...items.slice(0, 3).map((it) => Math.max(it.duration || 0, timers().left(it.t)))) / 300) *
+        300
+    );
+    const rings = items
+      .slice(0, 3)
+      .map((it, i) => {
+        const base = '<circle cx="0" cy="0" r="' + (84 - i * 12) + '" stroke-width="8" fill="none" ';
+        return (
+          base +
+          'stroke="' +
+          colors[i] +
+          '" opacity=".14"/>' +
+          base +
+          'class="timerArc" data-span="' +
+          span +
+          '" pathLength="100" stroke="' +
+          colors[i] +
+          '" stroke-linecap="round" transform="rotate(-90)"/>'
+        );
+      })
+      .join("");
+    return (
+      '<div class="timerFace"><svg viewBox="-100 -100 200 200">' +
+      marks(60) +
+      rings +
+      '</svg><div class="wallTime"></div></div>'
+    );
+  }
 
   // What's missing on this display for timers to show here.
   EchoClockCard.prototype._unsupportedHtml = function () {
@@ -5471,12 +6461,6 @@
     return !!(ae && ae.classList && ae.classList.contains("tname"));
   };
 
-  EchoClockCard.prototype._wheelBusy = function () {
-    var w = this._twWheels || [];
-    for (var i = 0; i < w.length; i++) if (w[i].dragging || w[i]._raf) return true;
-    return false;
-  };
-
   EchoClockCard.prototype._timerHtml = function (it, n) {
     var ctl, id = esc(it.id);
     if (it.state === "done") {
@@ -5487,21 +6471,14 @@
       var paused = it.state === "paused";
       ctl = '<div class="ctl">' +
         '<div class="rb" role="button" data-act="cancel" data-id="' + id + '"><ha-icon icon="mdi:close"></ha-icon></div>' +
+        '<div class="rb minute" role="button" data-act="minute" data-id="' + id + '">+1 min</div>' +
         '<div class="rb" role="button" data-act="adjust" data-id="' + id + '"><ha-icon icon="mdi:plus-minus-variant"></ha-icon></div>' +
         '<div class="rb ' + (paused ? "play" : "pause") + '" role="button" data-act="' + (paused ? "resume" : "pause") + '" data-id="' + id + '">' +
         '<ha-icon icon="' + (paused ? "mdi:play" : "mdi:pause") + '"></ha-icon></div></div>';
     }
-    var gid = "g" + n;
-    var c1 = it.state === "done" ? "#ff7a70" : "var(--es-hi2,#ffc15e)", c2 = it.state === "done" ? "#ff3b30" : "var(--es-acc2,#ff8a00)";
-    return '<div class="tile tcol ' + it.state + '" data-id="' + id + '">' +
-      '<div class="head"><span class="dot"></span><span class="nm">' + esc(it.name) + "</span></div>" +
-      '<div class="ring"' + (it.state === "done" ? "" : ' data-act="adjust" data-id="' + id + '"') + '>' +
-      '<svg viewBox="0 0 100 100"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" style="stop-color:' + c1 + '"/><stop offset="1" style="stop-color:' + c2 + '"/></linearGradient></defs>' +
-      '<circle class="trk" cx="50" cy="50" r="45"/>' +
-      '<circle class="arc" cx="50" cy="50" r="45" stroke="url(#' + gid + ')" transform="rotate(-90 50 50)" stroke-dasharray="' + CIRC.toFixed(2) + '" stroke-dashoffset="0"/></svg>' +
-      '<div class="mid"><div class="clock"></div><div class="sub"></div></div></div>' +
-      ctl + "</div>";
+    return '<div class="tcol '+it.state+'" style="--tone:'+colors[n%colors.length]+'" data-id="'+id+'">'+
+      '<div class="rowTop"><span class="nm">'+esc(it.name)+'</span><span class="sub"></span></div>'+
+      '<div class="rowControls"><div class="ring" role="button" data-act="adjust" data-id="'+id+'"><div class="clock"></div></div>'+ctl+'</div><div class="progress"><div></div></div></div>';
   };
 
   EchoClockCard.prototype._adjustHtml = function (it) {
@@ -5525,56 +6502,88 @@
     return secs > 0 ? { secs: secs, name: String(p.name || "") } : null;
   }
 
-  EchoClockCard.prototype._adderHtml = function (count, cols) {
-    // Named presets always; then recently used lengths, newest first (like iOS), or the plain presets until there are any.
-    var rec = recentsLoad(), named = [], plain = [];
-    this._config.presets.forEach(function (p) { var o = presetOf(p); if (o) (o.name ? named : plain).push(o); });
-    var list = named.concat((rec.length ? rec.map(function (x) { return { secs: x, name: "" }; }) : plain));
-    var chips = "", max = cols >= 3 ? 2 : cols === 2 ? 3 : 6;
-    for (var i = 0; i < list.length && i < max; i++) {
-      chips += '<div class="chip" role="button" data-act="preset" data-sec="' + list[i].secs + '" data-name="' + esc(list[i].name) + '">' +
-        esc(list[i].name ? list[i].name + " · " + fmtLen(list[i].secs) : fmtLen(list[i].secs)) + "</div>";
-    }
-    return '<div class="tile add">' +
-      '<div class="cap">' + (count ? "Add a timer" : "New timer") + "</div>" +
-      '<div class="wheels tw"></div>' +
-      '<input class="tname" type="text" maxlength="30" placeholder="Name (optional)" autocomplete="off" spellcheck="false">' +
-      '<div class="recents"><div class="rlbl">' + (rec.length || named.length ? "Recents" : "Quick picks") + '</div><div class="chips">' + chips + "</div></div>" +
-      '<div class="go" role="button" data-act="start"><ha-icon icon="mdi:play"></ha-icon>Start</div>' +
-      "</div>";
+  EchoClockCard.prototype._adderHtml = function () {
+    const names = EchoShow.prefs.get("timer_names");
+    const presets = this._config.presets.map(presetOf).filter(Boolean);
+    const named = presets.filter((p) => p.name);
+    const options = Array.isArray(names) ? names : EchoFocus.defaultNames(named.map((p) => p.name));
+    const chips = options
+      .map((name) => {
+        const preset = named.find((p) => p.name === name);
+        return (
+          '<button class="chip" data-act="preset" data-name="' +
+          esc(name) +
+          '" data-sec="' +
+          (preset ? preset.secs : 0) +
+          '">' +
+          esc(name) +
+          "</button>"
+        );
+      })
+      .join("");
+    const lengths = presets
+      .filter((p) => !p.name || !options.includes(p.name))
+      .map(
+        (p) =>
+          '<button class="chip" data-act="preset" data-name="' +
+          esc(p.name) +
+          '" data-sec="' +
+          p.secs +
+          '">' +
+          esc((p.name ? p.name + " · " : "") + fmtLen(p.secs)) +
+          "</button>"
+      )
+      .join("");
+    return (
+      '<div class="tile add"><div class="entry"><div class="entryTitle">New timer <button data-act="add-close">×</button></div><div class="digits"></div><div class="units"><span>hours</span><span>minutes</span><span>seconds</span></div><div class="ends"></div><div class="nudges">' +
+      [-60, -15, 15, 60]
+        .map(
+          (n) =>
+            '<button data-act="nudge" data-sec="' +
+            n +
+            '">' +
+            (n < 0 ? "−" : "+") +
+            (Math.abs(n) === 60 ? "1 min" : "15 sec") +
+            "</button>"
+        )
+        .join("") +
+      '</div><div class="lengths">' +
+      lengths +
+      '</div><input class="tname" maxlength="30" placeholder="Custom name (optional)" autocomplete="off"><div class="names">' +
+      chips +
+      '</div></div><div class="pad">' +
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Clear", "0", "⌫"]
+        .map((k) => '<button data-act="digit">' + k + "</button>")
+        .join("") +
+      '<button class="go focusPrimary" data-act="start">▶ Start timer</button></div></div>'
+    );
   };
 
-  EchoClockCard.prototype._mountTimerWheels = function () {
-    var host = this._mainEl.querySelector(".wheels.tw"), self = this;
-    this._twWheels = [];
-    if (!host) return;
-    var tw = this._tw;
-    function onSpin() {
-      tw.h = self._twWheels[0].value(); tw.m = self._twWheels[1].value(); tw.s = self._twWheels[2].value();
-      self._paintAdder();
-    }
-    function onSettle() { onSpin(); if (self._renderLater && !self._typing()) { self._renderLater = false; self._render(); } }
-    var opts = [["h", 0, 23, "hours", " hrs"], ["m", 0, 59, "min", ""], ["s", 0, 59, "sec", ""]];
-    opts.forEach(function (o) {
-      var w = new Wheel({ values: range(o[1], o[2]), index: tw[o[0]], unit: o[3], cls: "unitd" + o[4], onSpin: function () { if (self._twWheels.length === 3) onSpin(); }, onChange: onSettle });
-      host.appendChild(w.el);
-      self._twWheels.push(w);
-    });
-    requestAnimationFrame(function () { self._twWheels.forEach(function (w) { w.paint(); }); });
-    this._paintAdder();
+  EchoClockCard.prototype._twSecs = function () {
+    const d = (this._digits || "").padStart(6, "0");
+    return Number(d.slice(0, 2)) * 3600 + Number(d.slice(2, 4)) * 60 + Number(d.slice(-2));
   };
-
-  EchoClockCard.prototype._twSecs = function () { return this._tw.h * 3600 + this._tw.m * 60 + this._tw.s; };
-
+  EchoClockCard.prototype._setDuration = function (n) {
+    n = Math.max(0, Math.min(n, 86399));
+    this._digits = [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
+      .map((x) => String(x).padStart(2, "0"))
+      .join("")
+      .replace(/^0+/, "");
+  };
   EchoClockCard.prototype._paintAdder = function () {
-    var secs = this._twSecs();
-    var chips = this._mainEl.querySelectorAll(".chip");
-    for (var i = 0; i < chips.length; i++) {
-      var on = parseInt(chips[i].getAttribute("data-sec"), 10) === secs && (chips[i].getAttribute("data-name") || "") === (this._pname || "");
-      if (on !== chips[i].classList.contains("sel")) chips[i].classList.toggle("sel");
-    }
-    var go = this._mainEl.querySelector(".go");
-    if (go && (secs === 0) !== go.classList.contains("off")) go.classList.toggle("off");
+    const el = this._mainEl,
+      secs = this._twSecs();
+    el.querySelector(".digits").textContent = (this._digits || "").padStart(6, "0").match(/../g).join(" : ");
+    el.querySelector(".ends").textContent =
+      secs >= 86400
+        ? "Maximum 23 hours 59 minutes"
+        : secs
+          ? "Ends at " + fmtEnds(Date.now() + secs * 1000)
+          : "Enter a duration";
+    el.querySelectorAll(".chip").forEach((c) =>
+      c.classList.toggle("sel", c.dataset.name ? c.dataset.name === this._pname : +c.dataset.sec === secs)
+    );
+    el.querySelector(".go").disabled = !secs || secs >= 86400;
   };
 
   // ---- adjust mode ----
@@ -5626,6 +6635,14 @@
   EchoClockCard.prototype._paintTimes = function () {
     if (this._tab !== "timers") return;
     this._paintOthers();
+    var wall = this._mainEl.querySelector(".wallTime");
+    if (wall) {
+      const parts = this._fmtTime(fmtHM(Date.now())).split(" ");
+      const time = parts[0] + "<small>" + (parts[1] || "") + "</small>";
+      if (wall.innerHTML !== time) wall.innerHTML = time;
+    }
+    var arcs = this._mainEl.querySelectorAll(".timerArc");
+
     var items = this._items || [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
@@ -5649,7 +6666,8 @@
         var long = txt.length > 5;
         if (long !== clock.classList.contains("long")) clock.classList.toggle("long");
       }
-      col.querySelector(".arc").setAttribute("stroke-dashoffset", (CIRC * (1 - frac)).toFixed(2));
+      col.querySelector(".progress div").style.width=(frac*100)+"%";
+      if(arcs[i])arcs[i].setAttribute("stroke-dasharray",Math.min(100,left/arcs[i].dataset.span*100)+" 100");
       var sub = col.querySelector(".sub");
       var subHtml;
       if (it.state === "active") subHtml = '<ha-icon icon="mdi:bell-outline"></ha-icon>' + fmtEnds(Date.now() + left * 1000);
@@ -5679,42 +6697,78 @@
   };
 
   EchoClockCard.prototype._action = function (act, id, el) {
-    var hass = this._hass, T = timers(), self = this;
+    var hass = this._hass,
+      T = timers(),
+      self = this;
     if (!hass || !T) return;
     var it = id ? this._item(id) : null;
-    if (act === "preset") {
-      var sec = parseInt(el.getAttribute("data-sec"), 10);
-      this._pname = el.getAttribute("data-name") || "";
-      this._tw = { h: Math.floor(sec / 3600), m: Math.floor(sec / 60) % 60, s: sec % 60 };
-      var tw = this._tw, w = this._twWheels || [];
-      if (w.length === 3) { w[0].set(tw.h, true); w[1].set(tw.m, true); w[2].set(tw.s, true); }
+    if (act === "alarms") {
+      this._setTab("alarms", true);
+      return;
+    }
+    if (act === "minute") {
+      this._ctl(id, "add", 60);
+      return;
+    }
+    if (act === "digit" || act === "nudge" || act === "preset") {
+      if (act === "digit") {
+        const k = el.textContent,
+          d = this._digits || "";
+        this._digits = k === "Clear" ? "" : k === "⌫" ? d.slice(0, -1) : (d + k).replace(/^0+/, "").slice(0, 6);
+      } else if (act === "nudge") this._setDuration(this._twSecs() + Number(el.dataset.sec));
+      else {
+        if (el.dataset.name) {
+          this._pname = this._pname === el.dataset.name ? "" : el.dataset.name;
+          this._tname = this._mainEl.querySelector(".tname").value = "";
+        }
+        if (+el.dataset.sec) this._setDuration(+el.dataset.sec);
+      }
       this._paintAdder();
-    } else if (act === "start") {
-      var now = Date.now(), secs = this._twSecs();
-      if (!secs) return;
+    } else if (act === "start" || act === "quick") {
+      var now = Date.now(),
+        secs = act === "quick" ? Number(el.dataset.sec) : this._twSecs();
+      if (!secs || secs >= 86400) return;
       if (this._pending.start && now - this._pending.start < 1500) return; // debounce double taps
       this._pending.start = now;
-      // The name typed, else the preset's, else none (shown as "10 min timer").
-      var pre = this._pname && this._mainEl.querySelector(".chip.sel") ? this._pname : "";
-      var name = (this._tname || "").trim() || pre;
+      var name = act === "quick" ? el.dataset.name : (this._tname || "").trim() || this._pname || "";
+      this._digits = "";
+      this._history = false;
       this._adding = false;
       this._tname = "";
       this._pname = "";
       var ae = this.shadowRoot.activeElement;
-      if (ae && ae.blur) ae.blur();                                    // closes the keyboard
-      recentsAdd(secs);
-      T.start(name, secs).then(null, function (e) { self._toast("Couldn't start the timer" + (e && e.message ? ": " + e.message : ".")); });
+      if (ae && ae.blur) ae.blur(); // closes the keyboard
+      T.start(name, secs).then(
+        function () {
+          remember(name, secs);
+        },
+        function (e) {
+          self._toast("Couldn't start the timer" + (e && e.message ? ": " + e.message : "."));
+        }
+      );
       this._render();
     } else if (act === "pause" || act === "resume" || act === "cancel") {
       this._ctl(id, act);
     } else if (act === "stop") {
-      T.stop(id).then(null, function (e) { self._toast("Couldn't stop the alert" + (e && e.message ? ": " + e.message : ".")); });
+      T.stop(id).then(null, function (e) {
+        self._toast("Couldn't stop the alert" + (e && e.message ? ": " + e.message : "."));
+      });
     } else if (act === "more") {
       // A finished timer can't take more time: silence it and start the same name again for a minute.
       var nm = it && it.t.name ? it.t.name : "";
-      T.stop(id).then(function () { return T.start(nm, 60); }).then(null, function (e) { self._toast("Couldn't add a minute" + (e && e.message ? ": " + e.message : ".")); });
+      T.stop(id)
+        .then(function () {
+          return T.start(nm, 60);
+        })
+        .then(null, function (e) {
+          self._toast("Couldn't add a minute" + (e && e.message ? ": " + e.message : "."));
+        });
     } else if (act === "add-open") {
       this._adding = true;
+      this._history = false;
+      this._digits = "";
+      this._tname = "";
+      this._pname = "";
       this._render();
     } else if (act === "add-close") {
       this._adding = false;
@@ -5770,12 +6824,12 @@
  *  - Queue: live from the Music Assistant server when ma_url + ma_token are set.
  *  - Goes back to the home view after a timeout, but never while music is playing.
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.16.0";
+  var VERSION = "2.0.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -6070,7 +7124,7 @@
     /* toast */
     ".toast{position:absolute;left:50%;bottom:15vh;z-index:30;transform:translateX(-50%);background:rgba(28,37,64,.97);border:1px solid rgba(255,255,255,.12);padding:1.8vh 3.4vh;border-radius:3.4vh;font-size:2.8vh;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 1vh 3vh rgba(0,0,0,.4);}",
     ".toast.show{opacity:1;}",
-    /* bottom buttons (same look as the weather/timer cards) */
+    /* navigation buttons (same look as the weather/timer cards) */
     ".btns{display:flex;gap:1.5vh;margin-top:2vh;height:9vh;flex:0 0 auto;}",
     ".btn{flex:1 1 0;border-radius:1.6vh;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;cursor:pointer;}",
     ".btn.active{background:rgba(255,255,255,.24);}",
@@ -6644,8 +7698,8 @@
       btnHtml += '<div class="btn' + (buttons[i].active ? " active" : "") + '" role="button" data-i="' + i + '"><ha-icon icon="' + esc(buttons[i].icon || "mdi:help") + '"></ha-icon>' +
         (buttons[i].timers ? '<span class="bdg" data-i="' + i + '"></span>' : "") + "</div>";
     }
-    root.innerHTML = "<style>" + STYLE + "</style>" +
-      '<div class="root"><div class="bg0"></div><div class="bgart"></div><div class="bgshade"></div>' +
+    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.media + "</style>" +
+      '<div class="root media"><div class="bg0"></div><div class="bgart"></div><div class="bgshade"></div>' +
       '<div class="content"><div class="main">' +
       // now playing
       '<div class="np noart"><div class="art"><img alt=""></div><div class="info">' + headerHtml(true) +
@@ -6669,7 +7723,7 @@
       '<div class="qf"></div></div></div>' +
       // overlays
       // timer countdown: below the panels (z-index 5), so browse / speakers / queue cover it
-      '<echo-timer-overlay hidden auto-pos="media" style="z-index:4"></echo-timer-overlay>' +
+      '<echo-timer-overlay hidden auto-pos="media" ></echo-timer-overlay>' +
       '<div class="ov browse hidden"></div>' +
       '<div class="ov spk hidden"></div>' +
       '<div class="ov queue hidden"></div>' +
@@ -6680,6 +7734,8 @@
     this._rootEl = root.querySelector(".root");
     this._mainEl = root.querySelector(".main");
     this._npEl = root.querySelector(".np");
+    this._npEl.insertAdjacentHTML("beforeend",'<div class="mediaTools">'+
+      [["browse","music-box-multiple-outline","Browse"],["queue","playlist-music","Queue"],["speakers","speaker-multiple","Speakers"]].map(x=>'<div role="button" data-act="'+x[0]+'"><ha-icon icon="mdi:'+x[1]+'"></ha-icon>'+x[2]+'</div>').join("")+'</div>');
     this._artEl = root.querySelector(".art");
     this._imgEl = root.querySelector(".art img");
     this._bgArt = root.querySelector(".bgart");
@@ -6687,6 +7743,7 @@
     this._spEl = root.querySelector(".ov.spk");
     this._quEl = root.querySelector(".ov.queue");
     this._ovEl = root.querySelector("echo-timer-overlay");
+    this._rootEl.appendChild(this._ovEl);
     this._toastEl = root.querySelector(".toast");
     var self = this;
 
@@ -6747,11 +7804,12 @@
     this._built = true;
   };
 
-  // Square art as tall as the page allows, but never more than ~47% of the width.
+  // Square art as tall as the page allows, but never more than 38% of the width.
   EchoMediaCard.prototype._layoutArt = function () {
     var h = this._npEl.clientHeight, w = this._npEl.clientWidth;
     if (!h || !w) return;
-    var size = Math.floor(Math.min(h - 8, w * 0.47));
+    var size = Math.floor(Math.min(h - innerHeight*.315, w * 0.38));
+    if(size<=0)return;
     this._artEl.style.width = size + "px";
     this._artEl.style.height = size + "px";
   };
@@ -7677,7 +8735,7 @@
       '<div class="tab" role="button" data-act="tab" data-t="spot"><ha-icon icon="mdi:spotify"></ha-icon>Spotify</div>' +
       '<div class="grow"></div><div class="tgt" role="button" data-act="target-pick"></div>' +
       '<div class="ib" role="button" data-act="close"><ha-icon icon="mdi:close"></ha-icon></div></div>' +
-      '<div class="ovf"></div><div class="grid"></div>';
+      '<div class="ovf"></div><div class="grid"></div><div class="mini"></div>';
     this._gridEl = this._brEl.querySelector(".grid");
     this._ovfEl = this._brEl.querySelector(".ovf");
     this._gridEl.addEventListener("scroll", function () {
@@ -7698,6 +8756,32 @@
     var el = this._brEl.querySelector(".tgt");
     if (!el) return;
     var coord = this._coord(), n = this._membersOf(coord).length;
+    const mini = this._brEl.querySelector(".mini"),
+      act = this._activeOf(coord);
+    if (mini) {
+      const a = act && act.attributes;
+      const icon = act && PLAYING[act.state] ? (a.supported_features & F_PAUSE ? "pause" : "stop") : "play";
+      const content = act
+        ? '<div role="button" data-act="close"><b>' +
+          esc(a.media_title || a.media_channel || this._roomName(coord)) +
+          "</b> " +
+          esc(a.media_artist || "") +
+          "</div>" +
+          '<button data-act="playpause" aria-label="' +
+          icon +
+          '"><ha-icon icon="mdi:' +
+          icon +
+          '"></ha-icon></button>' +
+          (a.supported_features & F_NEXT
+            ? '<button data-act="next" aria-label="Next"><ha-icon icon="mdi:skip-next"></ha-icon></button>'
+            : "")
+        : "";
+      if (mini.dataset.html !== content) {
+        mini.innerHTML = content;
+        mini.dataset.html = content;
+      }
+    }
+
     var h = '<ha-icon icon="mdi:speaker"></ha-icon>Play on <b>' + esc(this._roomName(coord)) + (n > 1 ? " +" + (n - 1) : "") + '</b><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>';
     if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
   };
@@ -7945,11 +9029,11 @@
         '<div class="tx"><div class="tt1">' + esc(it.title) + '</div><div class="ts1">' + esc(it.sub || "") + "</div></div>" +
         '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div></div>';
     }
-    var round = it.mtype === "artist";
+    var round = it.mtype === "artist" || it.mtype === "radio";
     return '<div class="tile' + (round ? " round" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
       '<div class="ti"><ha-icon icon="' + (TYPE_ICON[it.mtype] || "mdi:music") + '"></ha-icon>' +
       (it.img ? '<img loading="lazy" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
-      (withMore && it.kind === "ma" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
+      (withMore && it.kind === "ma" && it.mtype !== "radio" && it.mtype !== "somafm" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
       '<div class="tt">' + esc(it.title) + '</div><div class="ts">' + esc(it.sub || "") + "</div></div>";
   };
 
@@ -8274,7 +9358,7 @@
  * echo-climate-card
  * Full-screen thermostat page for an Echo Show 8 kiosk, driven by the Echo Show climate
  * package (homeassistant/packages/echo_climate.yaml + echo_house.yaml):
- *  - Now: a dial with the room temperature and draggable heat/cool setpoints, what the
+ *  - Now: a horizontal scale with the room temperature and draggable heat/cool setpoints, what the
  *    system is doing and why (schedule, hold, away, smart recovery), hold lengths, comfort
  *    profiles, mode and fan, room sensors and today's schedule.
  *  - Schedule: the weekly program; tap a day to edit it (times on wheels, copy to days).
@@ -8283,12 +9367,12 @@
  *  - The house-mode pill (top left) shows Home / Night / Away / Vacation and opens a sheet
  *    to override presence when it acts up, and to set guests and vacation.
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.0.5";
+  var VERSION = "2.0.0";
 
   // An entity's name (EchoShow.entName, which also works without friendly_name).
   function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
@@ -8591,7 +9675,7 @@
     /* toast */
     ".toast{position:absolute;left:50%;bottom:16vh;z-index:40;transform:translate(-50%,2vh);max-width:80vw;padding:2vh 3.2vh;border-radius:2.4vh;background:rgba(20,24,38,.96);border:1px solid rgba(255,255,255,.14);font-size:2.8vh;line-height:1.3;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 1vh 3vh rgba(0,0,0,.5);}",
     ".toast.on{opacity:1;transform:translate(-50%,0);}",
-    /* bottom buttons */
+    /* navigation buttons */
     ".btns{display:flex;gap:1.5vh;margin-top:2vh;height:9vh;flex:0 0 auto;}",
     ".btn{flex:1 1 0;border-radius:1.6vh;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;}",
     ".btn.active{background:rgba(255,255,255,.24);}",
@@ -8681,10 +9765,12 @@
   });
 
   EchoClimateCard.prototype.connectedCallback = function () {
+    if(this._onTheme)window.addEventListener("echo-show-prefs",this._onTheme);
     if (this._built) { this._sig = ""; this._update(); }
     this._startIdle();
   };
   EchoClimateCard.prototype.disconnectedCallback = function () {
+    window.removeEventListener("echo-show-prefs",this._onTheme);
     this._stopIdle();
     this._closeSheet();
     if (window.EchoShow && window.EchoShow.timerBadgesDetach) window.EchoShow.timerBadgesDetach(this);
@@ -8772,8 +9858,8 @@
       if (cfg.tabs.indexOf(t.id) === -1) return;
       seg += '<div class="sg" role="button" data-tab="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + '<span class="bdg"></span></div>';
     });
-    root.innerHTML = "<style>" + STYLE + "</style>" +
-      '<div class="root"><div class="content">' +
+    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.climate + "</style>" +
+      '<div class="root climate"><div class="content">' +
       '<div class="top"><div class="house" role="button"></div>' +
       (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
       '<div class="tright"><div class="undo" role="button">Undo</div><div class="save" role="button">Save</div></div></div>' +
@@ -8781,6 +9867,8 @@
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><echo-timer-overlay hidden auto-pos="top-right"></echo-timer-overlay><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
+    this._onTheme=()=>{if(this._hass&&this._tab==="now")EchoFocus.backdrop(this);};
+    window.addEventListener("echo-show-prefs",this._onTheme);
     this._houseEl = root.querySelector(".house");
     this._nowEl = root.querySelector(".p-now");
     this._schedEl = root.querySelector(".p-sched");
@@ -8865,7 +9953,7 @@
     var pl = this._st(this._config.plan), se = this._st(this._config.settings);
     var ho = this._st(this._config.house), hs = this._st(this._config.house_settings);
     var store = this._store(), rooms = store.rooms || [];
-    var sig = [c && c.last_updated, pl && pl.last_updated, se && se.last_updated, ho && ho.last_updated, hs && hs.last_updated, this._tab, Math.floor(Date.now() / 60000)];
+    var sig = [EchoShow.theme().id,c && c.last_updated, pl && pl.last_updated, se && se.last_updated, ho && ho.last_updated, hs && hs.last_updated, this._tab, Math.floor(Date.now() / 60000)];
     for (var i = 0; i < rooms.length; i++) {
       var r = this._st(rooms[i].entity), rh = this._st(rooms[i].humidity);
       sig.push(r ? r.state : "", rh ? rh.state : "");
@@ -9019,94 +10107,145 @@
   };
 
   EchoClimateCard.prototype._renderNow = function () {
+    EchoFocus.backdrop(this);
     var c = this._st(this._config.entity);
-    if (!c) { this._nowEl.innerHTML = '<div class="loading">' + esc(this._config.entity) + " not found</div>"; return; }
+    if (!c) { this._nowBuilt=false; this._nowEl.innerHTML = '<div class="loading">' + esc(this._config.entity) + " not found</div>"; return; }
     if (!this._nowBuilt) {
-      this._nowEl.innerHTML = '<div class="dialw"><div class="dial"><div class="glow"></div><svg viewBox="0 0 200 200"></svg>' +
+      this._nowEl.innerHTML = '<div class="dialw"><div class="dial"><div class="glow"></div><svg viewBox="0 0 1100 120" preserveAspectRatio="none"></svg>' +
         '<div class="mid"></div><div class="pm minus" role="button" data-a="minus"><ha-icon icon="mdi:minus"></ha-icon></div>' +
-        '<div class="pm plus" role="button" data-a="plus"><ha-icon icon="mdi:plus"></ha-icon></div></div></div><div class="side"></div>';
+        '<div class="pm plus" role="button" data-a="plus"><ha-icon icon="mdi:plus"></ha-icon></div></div></div><div class="readouts"></div><div class="side"></div>';
       this._nowBuilt = true;
     }
     this._paintDial();
     this._paintSide();
   };
 
-  var A0 = 135, SWEEP = 270;
-  function pt(a, r) { var t = a * Math.PI / 180; return [100 + r * Math.cos(t), 100 + r * Math.sin(t)]; }
-
-  EchoClimateCard.prototype._ang = function (v) {
-    var rg = this._rg;
-    return A0 + (clamp(v, rg[0], rg[1]) - rg[0]) / (rg[1] - rg[0]) * SWEEP;
+  EchoClimateCard.prototype._scaleX = function (v) {
+    const rg = this._rg;
+    return 40 + (1020 * (clamp(v, rg[0], rg[1]) - rg[0])) / (rg[1] - rg[0]);
   };
 
   EchoClimateCard.prototype._paintDial = function () {
-    var sp = this._setpoints(), u = this._unit();
+    var sp = this._setpoints(),
+      u = this._unit();
     if (!this._draft || !this._draft.dragging) this._rg = this._range(sp);
-    var rg = this._rg, mode = sp.mode;
-    var heatOn = mode === "heat" || mode === "heat_cool", coolOn = mode === "cool" || mode === "heat_cool";
+    var rg = this._rg,
+      mode = sp.mode;
+    var heatOn = mode === "heat" || mode === "heat_cool",
+      coolOn = mode === "cool" || mode === "heat_cool";
     if (!this._sel || (this._sel === "heat" && !heatOn) || (this._sel === "cool" && !coolOn)) {
-      this._sel = mode === "cool" ? "cool" : mode === "heat" ? "heat" :
-        (sp.cur !== null && sp.high !== null && sp.low !== null && Math.abs(sp.cur - sp.high) < Math.abs(sp.cur - sp.low) ? "cool" : "heat");
+      this._sel =
+        mode === "cool"
+          ? "cool"
+          : mode === "heat"
+            ? "heat"
+            : sp.cur !== null &&
+                sp.high !== null &&
+                sp.low !== null &&
+                Math.abs(sp.cur - sp.high) < Math.abs(sp.cur - sp.low)
+              ? "cool"
+              : "heat";
     }
-    var stepT = u === "C" ? 0.5 : 1, s = "";
-    var heating = sp.action === "heating", cooling = sp.action === "cooling";
-    for (var v = rg[0]; v <= rg[1] + 0.001; v += stepT) {
-      var a = this._ang(v), major = Math.abs(v % (u === "C" ? 2.5 : 5)) < 0.01;
-      var p1 = pt(a, major ? 76 : 79), p2 = pt(a, 88);
-      var col = "rgba(255,255,255,.18)";
-      if (mode !== "off") {
-        if (heatOn && sp.low !== null && v <= sp.low) col = "rgba(255,122,61,.38)";
-        if (coolOn && sp.high !== null && v >= sp.high) col = "rgba(58,168,255,.38)";
-        if (heating && sp.cur !== null && v >= sp.cur && v <= sp.low) col = HEAT;
-        if (cooling && sp.cur !== null && v <= sp.cur && v >= sp.high) col = COOL;
-      }
-      s += '<line x1="' + p1[0].toFixed(2) + '" y1="' + p1[1].toFixed(2) + '" x2="' + p2[0].toFixed(2) + '" y2="' + p2[1].toFixed(2) + '" style="stroke:' + col + ';stroke-width:' + (major ? 1.3 : 0.9) + ';stroke-linecap:round"/>';
+    var stepT = u === "C" ? 0.5 : 1,
+      s = "";
+    var heating = sp.action === "heating",
+      cooling = sp.action === "cooling";
+    const pos = (v) => this._scaleX(v);
+    s =
+      '<defs><linearGradient id="range"><stop stop-color="#ff9e55"/><stop offset="1" stop-color="#75ceff"/></linearGradient></defs>' +
+      '<path d="M40 42H1060" stroke="#ffffff32" stroke-linecap="round" stroke-width="13"/>';
+    if (heatOn && coolOn && sp.low != null && sp.high != null)
+      s += '<path d="M' + pos(sp.low) + " 42H" + pos(sp.high) + '" stroke="url(#range)" stroke-width="12"/>';
+    for (let v = rg[0], i = 0; v <= rg[1] + 0.001; v += stepT, i++) {
+      const x = pos(v),
+        major = i % Math.ceil((rg[1] - rg[0]) / stepT / 13) === 0;
+      s += '<path stroke="#ffffff90" stroke-width="2" d="M' + x + " 64v" + (major ? 15 : 7) + '"/>';
+      if (major)
+        s +=
+          '<text x="' +
+          x +
+          '" y="109" fill="#dae4ed" font-size="24" text-anchor="middle">' +
+          fmtT(v, u) +
+          "°</text>";
     }
-    // scale numbers at the ends
-    var e0 = pt(A0, 66), e1 = pt(A0 + SWEEP, 66);
-    s += '<text x="' + e0[0] + '" y="' + (e0[1] + 6) + '" style="fill:rgba(255,255,255,.35);font-size:6px" text-anchor="middle">' + rg[0] + "</text>";
-    s += '<text x="' + e1[0] + '" y="' + (e1[1] + 6) + '" style="fill:rgba(255,255,255,.35);font-size:6px" text-anchor="middle">' + rg[1] + "</text>";
-    // current temperature marker
-    if (sp.cur !== null) {
-      // a small pointer just inside the scale, so it never hides under a knob
-      var ca = this._ang(sp.cur), c0 = pt(ca, 73.5), cl = pt(ca - 3.2, 68), cr = pt(ca + 3.2, 68);
-      s += '<path d="M' + c0[0].toFixed(2) + " " + c0[1].toFixed(2) + "L" + cl[0].toFixed(2) + " " + cl[1].toFixed(2) + "L" + cr[0].toFixed(2) + " " + cr[1].toFixed(2) + 'Z" style="fill:#fff"/>';
+    if (sp.cur != null) s += '<path fill="white" d="M' + pos(sp.cur) + ' 20l-11-15h22Z"/>';
+    function knob(value, color, side) {
+      return (
+        '<g data-k="' +
+        side +
+        '"><circle cx="' +
+        pos(value) +
+        '" cy="42" r="16" fill="#102237" stroke="' +
+        color +
+        '" stroke-width="11"/></g>'
+      );
     }
-    // setpoint knobs
-    var self = this;
-    var knob = function (val, col, side) {
-      var k = pt(self._ang(val), 83), sel = self._sel === side && mode === "heat_cool";
-      return '<g data-k="' + side + '">' + (sel ? '<circle cx="' + k[0].toFixed(2) + '" cy="' + k[1].toFixed(2) + '" r="13.5" style="fill:none;stroke:' + col + ';stroke-width:1;opacity:.6"/>' : "") +
-        '<circle cx="' + k[0].toFixed(2) + '" cy="' + k[1].toFixed(2) + '" r="10.5" style="fill:' + col + ';stroke:rgba(10,16,34,.9);stroke-width:2"/>' +
-        '<text x="' + k[0].toFixed(2) + '" y="' + (k[1] + 3.4).toFixed(2) + '" text-anchor="middle" style="fill:#160a02;font-size:9.5px;font-weight:700">' + fmtT(val, u) + "</text></g>";
-    };
-    if (mode !== "off" && mode !== "unavailable") {
-      if (heatOn && sp.low !== null) s += knob(sp.low, HEAT, "heat");
-      if (coolOn && sp.high !== null) s += knob(sp.high, COOL, "cool");
-    }
-    var svg = this._nowEl.querySelector("svg");
+    if (heatOn && sp.low != null) s += knob(sp.low, HEAT, "heat");
+    if (coolOn && sp.high != null) s += knob(sp.high, COOL, "cool");
+    var svg = this._nowEl.querySelector(".dial > svg");
     svg.innerHTML = s;
     var dial = this._nowEl.querySelector(".dial");
     dial.className = "dial" + (heating ? " heating" : cooling ? " cooling" : "");
 
     // middle
-    var plan = this._plan(), rooms = this._store().rooms || [];
-    var act = mode === "off" ? "Off" : heating ? "Heating" : cooling ? "Cooling" : sp.action === "fan" ? "Fan" : "Idle";
-    var aicon = heating ? "mdi:fire" : cooling ? "mdi:snowflake" : mode === "off" ? "mdi:power" : "mdi:check-circle-outline";
-    var used = (plan.rooms_used || []).filter(function (k) { return k !== "thermostat"; });
+    var plan = this._plan(),
+      rooms = this._store().rooms || [];
+    var act =
+      mode === "off" ? "Off" : heating ? "Heating" : cooling ? "Cooling" : sp.action === "fan" ? "Fan" : "Idle";
+    var aicon = heating
+      ? "mdi:fire"
+      : cooling
+        ? "mdi:snowflake"
+        : mode === "off"
+          ? "mdi:power"
+          : "mdi:check-circle-outline";
+    var used = (plan.rooms_used || []).filter(function (k) {
+      return k !== "thermostat";
+    });
     var roomTxt = "";
     if (used.length && plan.room !== null && plan.room !== undefined) {
-      var names = rooms.filter(function (r) { return used.indexOf(r.key) !== -1; }).map(function (r) { return r.name; });
+      var names = rooms
+        .filter(function (r) {
+          return used.indexOf(r.key) !== -1;
+        })
+        .map(function (r) {
+          return r.name;
+        });
       roomTxt = esc(names.join(" + ")) + " " + fmtT(plan.room, u) + "°";
     } else if (sp.hum !== null) roomTxt = "Humidity " + Math.round(sp.hum) + "%";
+    if (used.length && sp.hum !== null && roomTxt.indexOf("Humidity") !== 0)
+      roomTxt += (roomTxt ? " · " : "") + Math.round(sp.hum) + "% humidity";
     var pend = this._draft ? " pend" : "";
     var chips = "";
-    if (heatOn && sp.low !== null) chips += '<div class="sp heat' + (mode === "heat_cool" && this._sel === "heat" ? " sel" : "") + pend + '" role="button" data-a="sel-heat"><small>Heat</small>' + fmtT(sp.low, u) + "°</div>";
-    if (coolOn && sp.high !== null) chips += '<div class="sp cool' + (mode === "heat_cool" && this._sel === "cool" ? " sel" : "") + pend + '" role="button" data-a="sel-cool"><small>Cool</small>' + fmtT(sp.high, u) + "°</div>";
-    var mid = '<div class="act"><ha-icon icon="' + aicon + '"></ha-icon>' + act + "</div>" +
-      '<div class="big">' + fmtT(sp.cur, u) + "<sup>°</sup></div>" +
+    if (heatOn && sp.low !== null)
+      chips +=
+        '<div class="sp heat' +
+        (mode === "heat_cool" && this._sel === "heat" ? " sel" : "") +
+        pend +
+        '" role="button" data-a="sel-heat"><small>Heat</small>' +
+        fmtT(sp.low, u) +
+        "°</div>";
+    if (coolOn && sp.high !== null)
+      chips +=
+        '<div class="sp cool' +
+        (mode === "heat_cool" && this._sel === "cool" ? " sel" : "") +
+        pend +
+        '" role="button" data-a="sel-cool"><small>Cool</small>' +
+        fmtT(sp.high, u) +
+        "°</div>";
+    var mid =
+      '<div class="act"><ha-icon icon="' +
+      aicon +
+      '"></ha-icon>' +
+      act +
+      "</div>" +
+      '<div class="big">' +
+      fmtT(sp.cur, u) +
+      "<sup>°</sup></div>" +
       (roomTxt ? '<div class="roomlbl">' + roomTxt + "</div>" : "") +
-      (mode === "off" ? '<div class="offmsg">Tap a mode to turn it on</div>' : '<div class="sps">' + chips + "</div>");
+      (mode === "off"
+        ? '<div class="offmsg">Tap a mode to turn it on</div>'
+        : '<div class="sps">' + chips + "</div>");
     var midEl = this._nowEl.querySelector(".mid");
     if (midEl.innerHTML !== mid) midEl.innerHTML = mid;
     var off = mode === "off" || mode === "unavailable";
@@ -9144,6 +10283,8 @@
       '<div class="st"><div class="t1">' + t1 + '</div><div class="t2">' + t2 + "</div></div>" +
       (resume ? '<div class="resume" role="button" data-a="resume"><ha-icon icon="mdi:calendar-sync"></ha-icon>Resume</div>' : "") + "</div>";
 
+    var summary=h;
+    h="";
     // hold length
     var hasPkg = src !== "none";
     var opts = store.options || {};
@@ -9191,7 +10332,9 @@
       }
     }
     // rooms
-    h += '<div class="rooms">' + this._roomsHtml() + "</div>";
+    var readouts=this._nowEl.querySelector(".readouts");
+    summary+='<div class="rooms">'+this._roomsHtml()+'</div>';
+    if(readouts.dataset.html!==summary){readouts.dataset.html=summary;readouts.innerHTML=summary;}
     // today
     if (hasPkg) h += this._todayHtml();
     var side = this._nowEl.querySelector(".side");
@@ -9207,20 +10350,12 @@
   EchoClimateCard.prototype._roomsHtml = function () {
     var store = this._store(), rooms = store.rooms || [], plan = this._plan(), u = this._unit();
     var used = plan.rooms_used || [];
-    var c = this._st(this._config.entity);
     var self = this, h = "";
     rooms.forEach(function (r) {
-      var v, hum, dead = false, bat = null;
-      if (r.key === "thermostat") {
-        v = c ? num(c.attributes.current_temperature) : null;
-        hum = c ? num(c.attributes.current_humidity) : null;
-      } else {
-        var s = self._st(r.entity), sh = self._st(r.humidity), sb = self._st(r.battery);
-        v = s ? num(s.state) : null;
-        hum = sh ? num(sh.state) : null;
-        bat = sb ? num(sb.state) : null;
-        dead = v === null;
-      }
+      if (r.key === "thermostat") return;
+      var s = self._st(r.entity), sh = self._st(r.humidity), sb = self._st(r.battery);
+      var v = s ? num(s.state) : null, hum = sh ? num(sh.state) : null;
+      var bat = sb ? num(sb.state) : null, dead = v === null;
       var isUsed = used.indexOf(r.key) !== -1 && used.length && !(used.length === 1 && used[0] === "thermostat" && rooms.length === 1);
       h += '<div class="room' + (isUsed ? " used" : "") + (dead ? " dead" : "") + '"><div class="rn">' + (isUsed ? '<ha-icon icon="mdi:target"></ha-icon>' : "") + esc(r.name) +
         (bat !== null && bat <= 20 ? ' <ha-icon icon="mdi:battery-alert-variant-outline" style="color:#ffd60a"></ha-icon>' : "") + "</div>" +
@@ -9351,29 +10486,25 @@
     }, ms);
   };
 
-  // Drag the knobs around the dial.
+  // Drag the heat and cool targets along the scale.
   EchoClimateCard.prototype._bindDial = function () {
     var self = this, drag = null;
     function valAt(ev, svg) {
       var r = svg.getBoundingClientRect();
-      var x = (ev.clientX - r.left) / r.width * 200 - 100, y = (ev.clientY - r.top) / r.height * 200 - 100;
-      var a = Math.atan2(y, x) * 180 / Math.PI; if (a < 0) a += 360;
-      var rel = (a - A0 + 360) % 360;
-      if (rel > SWEEP) rel = rel > SWEEP + (360 - SWEEP) / 2 ? 0 : SWEEP;
-      var rg = self._rg, step = self._step();
-      var v = rg[0] + rel / SWEEP * (rg[1] - rg[0]);
-      return { v: Math.round(v / step) * step, a: A0 + rel, dist: Math.sqrt(x * x + y * y) };
+      var x=clamp((ev.clientX-r.left)/r.width*1100,40,1060);
+      var rg=self._rg,step=self._step();
+      var v=rg[0]+(x-40)/1020*(rg[1]-rg[0]);
+      return {v:Math.round(v/step)*step,a:x};
     }
     this._nowEl.addEventListener("pointerdown", function (ev) {
-      var svg = ev.target.closest ? ev.target.closest("svg") : null;
+      var svg = ev.target.closest ? ev.target.closest(".dial > svg") : null;
       if (!svg) return;
       var sp = self._setpoints();
       if (sp.mode === "off" || sp.mode === "unavailable") return;
       var hit = valAt(ev, svg);
-      if (hit.dist < 55) return;            // the middle isn't a handle
       var cands = [];
-      if ((sp.mode === "heat" || sp.mode === "heat_cool") && sp.low !== null) cands.push(["heat", self._ang(sp.low)]);
-      if ((sp.mode === "cool" || sp.mode === "heat_cool") && sp.high !== null) cands.push(["cool", self._ang(sp.high)]);
+      if ((sp.mode === "heat" || sp.mode === "heat_cool") && sp.low !== null) cands.push(["heat", self._scaleX(sp.low)]);
+      if ((sp.mode === "cool" || sp.mode === "heat_cool") && sp.high !== null) cands.push(["cool", self._scaleX(sp.high)]);
       if (!cands.length) return;
       cands.sort(function (a, b) { return Math.abs(a[1] - hit.a) - Math.abs(b[1] - hit.a); });
       if (Math.abs(cands[0][1] - hit.a) > 40) return;
@@ -9611,6 +10742,7 @@
 
   EchoClimateCard.prototype._paintTopRight = function () {
     var dirty = this._tab === "comfort" && !!this._comfDraft;
+    this._rootEl.classList.toggle("dirty",dirty);
     if (this._saveEl) this._saveEl.classList.toggle("on", dirty);
     if (this._undoEl) this._undoEl.classList.toggle("on", dirty);
   };
@@ -9881,12 +11013,12 @@
  *                            the kiosk's HA user to be an administrator).
  * Other cards / the browser console can use window.echoNotify.show({...}).
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.3.1";
+  var VERSION = "2.0.0";
   if (window.echoNotify && window.echoNotify.version) return;  // loaded twice
 
   var LS_DISMISSED = "echo-notify-dismissed";
@@ -10101,7 +11233,14 @@
       if (!t) return;
       ev.stopPropagation();
       if (t.getAttribute("data-act") === "dismiss") self.onDismiss();
-      else if (t.getAttribute("data-act") === "all") self.onDismissAll();
+      else if(t.dataset.act==="pick")self.onPick(t.dataset.key);
+      else if(t.dataset.act==="all"){
+        if(t.dataset.ask==="yes")self.onDismissAll();
+        else{
+          t.dataset.ask="yes";t.textContent="Confirm all";
+          setTimeout(()=>{t.dataset.ask="";t.textContent="Dismiss all";},4000);
+        }
+      }
     });
     document.body.appendChild(host);
     this.host = host; this.root = root;
@@ -10110,39 +11249,92 @@
     if (this.host) { this.host.remove(); this.host = null; this.root = null; }
     this._shown = null;
   };
-  Overlay.prototype.render = function (n, pos, total) {
+  Overlay.prototype.render = function (n, pos, total, queue) {
     this._ensure();
-    var sig = n.key + "|" + pos + "|" + total;
+    var sig = n.key + "|" + JSON.stringify(queue.map((x) => [x.key, x.severity, x.title, x.message, x.ts]));
     if (this._shown === sig) return;
     var first = !this._shown || this._shown.split("|")[0] !== n.key;
     this._shown = sig;
     var s = SEV[n.severity];
     var col = n.color || s.color;
-    var meta = (n.meta || []).filter(Boolean).map(function (m) { return '<span class="chip">' + esc(m) + "</span>"; }).join("");
+    var meta = (n.meta || [])
+      .filter(Boolean)
+      .map(function (m) {
+        return '<span class="chip">' + esc(m) + "</span>";
+      })
+      .join("");
     var html =
-      "<style>" + STYLE + "</style>" +
-      '<div class="wrap lv' + s.rank + '" style="--c:' + esc(col) + ";--c22:" + rgba(col, .22) + ";--c14:" + rgba(col, .14) + '">' +
+      "<style>" +
+      STYLE +
+      EchoFocus.css.alerts +
+      "</style>" +
+      '<div class="wrap lv' +
+      s.rank +
+      '" style="--c:' +
+      esc(col) +
+      ";--c22:" +
+      rgba(col, 0.22) +
+      ";--c14:" +
+      rgba(col, 0.14) +
+      '">' +
       '<div class="panel" role="alertdialog" aria-modal="true">' +
-      '<div class="bar"></div>' +
+      (total > 1
+        ? "<nav>" +
+          queue
+            .map(
+              (x) =>
+                '<button data-act="pick" class="' +
+                (n.key === x.key ? "picked" : "") +
+                '" data-key="' +
+                esc(x.key) +
+                '" style="--tone:' +
+                SEV[x.severity].color +
+                '"><small>' +
+                SEV[x.severity].label +
+                "</small>" +
+                esc(x.title || "Notification") +
+                "</button>"
+            )
+            .join("") +
+          "</nav>"
+        : "") +
+      '<section class="beacon"><div class="bar"></div>' +
       '<div class="hd">' +
-      '<div class="ic"><ha-icon icon="' + esc(n.icon || s.icon) + '"></ha-icon></div>' +
+      '<div class="ic"><ha-icon icon="' +
+      esc(n.icon || s.icon) +
+      '"></ha-icon></div>' +
       '<div class="tt">' +
-      (n.kicker ? '<div class="kick">' + esc(n.kicker) + "</div>" : "") +
-      '<div class="title">' + esc(n.title || "Notification") + "</div>" +
+      '<div class="kick">' +
+      s.label +
+      (n.kicker ? " · " + esc(n.kicker) : "") +
+      "</div>" +
+      '<div class="title">' +
+      esc(n.title || "Notification") +
+      "</div>" +
       (n.subtitle ? '<div class="sub">' + esc(n.subtitle) + "</div>" : "") +
       "</div>" +
       (total > 1 ? '<div class="count">' + pos + " of " + total + "</div>" : "") +
       "</div>" +
       (meta ? '<div class="meta">' + meta + "</div>" : "") +
-      '<div class="body">' + (n.html || plainText(n.message)) +
-      (n.instruction ? '<div class="inst"><h4>What to do</h4>' + (n.instructionHtml || plainText(n.instruction)) + "</div>" : "") +
+      '<div class="body">' +
+      (n.html || plainText(n.message)) +
+      (n.instruction
+        ? '<div class="inst"><h4>What to do</h4>' + (n.instructionHtml || plainText(n.instruction)) + "</div>"
+        : "") +
       "</div>" +
       '<div class="ft">' +
       (total > 1 ? '<div class="btn all" data-act="all">Dismiss all</div>' : "") +
-      '<div class="btn" data-act="dismiss"><ha-icon icon="mdi:check"></ha-icon>' + esc(n.button || (total > 1 ? "Dismiss & next" : "Dismiss")) + "</div>" +
-      "</div></div></div>";
+      '<div class="btn" data-act="dismiss"><ha-icon icon="mdi:check"></ha-icon>' +
+      esc(n.button || (total > 1 ? "Dismiss & next" : "Dismiss")) +
+      "</div>" +
+      "</div></section></div></div>";
     this.root.innerHTML = html;
-    if (!first) { var w = this.root.querySelector(".wrap"), p = this.root.querySelector(".panel"); if (w) w.style.animation = "none"; if (p) p.style.animation = "none"; }
+    if (!first) {
+      var w = this.root.querySelector(".wrap"),
+        p = this.root.querySelector(".panel");
+      if (w) w.style.animation = "none";
+      if (p) p.style.animation = "none";
+    }
   };
 
   // ---------- the manager ----------
@@ -10265,7 +11457,11 @@
     var q = this.cfg ? this._queue() : [];
     if (!q.length) { this.overlay.hide(); this._stopRepeat(); return; }
     var top = q[0];
-    this.overlay.render(top, 1, q.length);
+    if(this._priority!==top.key)this._selected=null;
+    this._priority=top.key;
+    this.overlay.onPick=key=>{this._selected=key;this._paint();};
+    const current=this.items[this._selected]||top;
+    this.overlay.render(current,q.indexOf(current)+1,q.length,q);
     if (!this._seen[top.key]) {
       this._seen[top.key] = true;
       if (this._sound() && top.sound !== false) Chime.play(SEV[top.severity].rank);
@@ -10292,7 +11488,8 @@
   };
   Manager.prototype._dismissTop = function () {
     var q = this._queue();
-    if (q.length) this._dismiss(q[0]);
+    if (q.length) this._dismiss(this.items[this._selected]||q[0]);
+    this._selected=null;
     this._paint();
   };
   Manager.prototype._dismissAll = function () {
@@ -10468,6 +11665,6 @@
 })();
 
 ;(function () {
-  window.EchoShowDashboard = { version: "1.20.0", cards: ["echo-show-common 2.4.0","echo-weather-card 1.7.6","echo-clock-card 3.1.2","echo-media-card 1.16.0","echo-climate-card 1.0.5","echo-notify 1.3.1"] };
-  console.info("%c Echo Show Dashboard 1.20.0 ", "background:#ff8a00;color:#000;border-radius:3px");
+  window.EchoShowDashboard = { version: "2.0.0", cards: ["echo-focus 1.0.0","echo-show-common 3.0.0","echo-weather-card 2.0.0","echo-clock-card 4.0.0","echo-media-card 2.0.0","echo-climate-card 2.0.0","echo-notify 2.0.0"] };
+  console.info("%c Echo Show Dashboard 2.0.0 ", "background:#ff8a00;color:#000;border-radius:3px");
 })();

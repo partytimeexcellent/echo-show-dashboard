@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 — Focus
+
+- Rebuilt the dashboard layout for the 1280×800 LineageOS kiosk. Midnight, Ocean, Ember and Vapor each have their own landscape, with weather and daylight variations.
+- Added a timer keypad, editable shortcut names, local history, a shared countdown dial, per-timer bars, a countdown strip and grouped finished alerts. Timers opens first. Alarms and Stopwatch each have distinct layouts.
+- Preserved the forecast graph and added explicit daily, hourly and detail views. The thermostat uses a horizontal scale and read-only room readings.
+- Added a record sleeve layout, one-tap stations, a Browse mini player and a severity-sorted alert inbox. Updated Settings, volume display, startup and reconnect status.
+- Rebuild both distribution files together. The custom page still loads the dashboard resource configured in Home Assistant.
+
 ## 1.20.0
 
 - **The dashboard rests behind the screensaver.** While Kiosk Satellite's screensaver covers the page, the countdowns, the song progress and the stopwatch stop repainting and the volume check slows down. Everything is right again the moment the screensaver ends or the screen is touched. The Dim and Home Assistant Dashboard screensavers leave a page in view, so nothing rests behind those.

@@ -1,0 +1,160 @@
+:host {
+  --accent: var(--es-acc, #ffda97);
+  --ink: var(--es-on-acc, #111d2c);
+  --glass: rgba(5, 14, 29, 0.68);
+  --line: 1px solid #ffffff24;
+  color: #fffaf5;
+  font-family: var(--es-font, Roboto, "Helvetica Neue", Arial, sans-serif);
+}
+.root {
+  background: var(--es-bg, #101d2e);
+  letter-spacing: -0.035vh;
+}
+.root .content {
+  padding: 3vh 2.8vw 2.5vh;
+}
+.focusSky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.root .btns,
+.root .seg {
+  display: flex;
+  gap: 0.45vh;
+  background: var(--glass);
+  border: var(--line);
+  border-radius: 6vh;
+  padding: 0.6vh;
+  box-sizing: border-box;
+  height: 8.4vh;
+  align-items: center;
+}
+.root .btns {
+  position: absolute;
+  right: 2.8vw;
+  top: 3vh;
+  z-index: 3;
+  margin: 0;
+  max-width: 32vw;
+}
+.root .btns .btn,
+.root .seg .sg {
+  min-width: 0;
+  height: 7vh;
+  border-radius: 5vh;
+  padding: 0 1.7vh;
+  flex: auto;
+  white-space: nowrap;
+  background: transparent;
+  color: #fff;
+  font-size: 2.9vh;
+}
+.root .btns .btn ha-icon {
+  width: 4.2vh;
+  height: 4.2vh;
+  --mdc-icon-size: 4.2vh;
+  color: inherit;
+}
+.root .btns .bdg {
+  display: none;
+}
+.root .btns .active {
+  background: rgba(var(--es-acc-rgb), 0.18);
+  color: var(--accent);
+}
+.root .seg .sg.sel,
+.root .focusPrimary {
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.root .top {
+  justify-content: flex-start;
+}
+.root button {
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+}
+.root [role="button"]:active,
+.root button:active {
+  filter: brightness(1.25);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moving .breeze {
+    animation: drifting 38s ease-in-out infinite alternate;
+  }
+  .moving .showers {
+    animation: falling 1.65s linear infinite;
+  }
+  .moving .flakes {
+    animation: falling 14s linear infinite;
+  }
+  @keyframes drifting {
+    to {
+      transform: translateX(58px);
+    }
+  }
+  @keyframes falling {
+    to {
+      transform: translateY(420px);
+    }
+  }
+}
+.root.withStrip .content {
+  padding-bottom: 10vh;
+}
+.root.stripTop .content {
+  padding-bottom: 2vh;
+}
+.root.stripTop .top {
+  margin-bottom: 10vh;
+}
+.root.weather.stripTop .top {
+  height: 46vh;
+  grid-template-rows: 8vh 29vh 8vh;
+}
+.root.weather.stripTop .hero {
+  margin-top: 8vh;
+}
+.root.media.stripTop .main {
+  margin-top: 9vh;
+}
+.root.media.stripTop .np .hdr {
+  top: -9vh;
+}
+.root.media.stripTop .idle .hdr {
+  transform: translateY(-9vh);
+}
+.root .seg .sg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.root .btns .btn,
+.root .btns .btn ha-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.root .btns .btn.active {
+  color: var(--accent);
+}
+/* When the strip is disabled, keep the configured navigation countdown. */
+.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) {
+  padding: 0 1vh;
+  flex-direction: column;
+}
+.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) ha-icon {
+  --mdc-icon-size: 3vh;
+  height: 3vh;
+}
+.root:not(.withStrip) .btns .bdg:not(:empty) {
+  display: block;
+  margin: 0;
+  font-size: 2.5vh;
+  line-height: 1;
+}

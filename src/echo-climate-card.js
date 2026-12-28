@@ -2,7 +2,7 @@
  * echo-climate-card
  * Full-screen thermostat page for an Echo Show 8 kiosk, driven by the Echo Show climate
  * package (homeassistant/packages/echo_climate.yaml + echo_house.yaml):
- *  - Now: a dial with the room temperature and draggable heat/cool setpoints, what the
+ *  - Now: a horizontal scale with the room temperature and draggable heat/cool setpoints, what the
  *    system is doing and why (schedule, hold, away, smart recovery), hold lengths, comfort
  *    profiles, mode and fan, room sensors and today's schedule.
  *  - Schedule: the weekly program; tap a day to edit it (times on wheels, copy to days).
@@ -11,12 +11,12 @@
  *  - The house-mode pill (top left) shows Home / Night / Away / Vacation and opens a sheet
  *    to override presence when it acts up, and to set guests and vacation.
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.0.5";
+  var VERSION = "2.0.0";
 
   // An entity's name (EchoShow.entName, which also works without friendly_name).
   function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
@@ -319,7 +319,7 @@
     /* toast */
     ".toast{position:absolute;left:50%;bottom:16vh;z-index:40;transform:translate(-50%,2vh);max-width:80vw;padding:2vh 3.2vh;border-radius:2.4vh;background:rgba(20,24,38,.96);border:1px solid rgba(255,255,255,.14);font-size:2.8vh;line-height:1.3;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 1vh 3vh rgba(0,0,0,.5);}",
     ".toast.on{opacity:1;transform:translate(-50%,0);}",
-    /* bottom buttons */
+    /* navigation buttons */
     ".btns{display:flex;gap:1.5vh;margin-top:2vh;height:9vh;flex:0 0 auto;}",
     ".btn{flex:1 1 0;border-radius:1.6vh;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;}",
     ".btn.active{background:rgba(255,255,255,.24);}",
@@ -409,10 +409,12 @@
   });
 
   EchoClimateCard.prototype.connectedCallback = function () {
+    if(this._onTheme)window.addEventListener("echo-show-prefs",this._onTheme);
     if (this._built) { this._sig = ""; this._update(); }
     this._startIdle();
   };
   EchoClimateCard.prototype.disconnectedCallback = function () {
+    window.removeEventListener("echo-show-prefs",this._onTheme);
     this._stopIdle();
     this._closeSheet();
     if (window.EchoShow && window.EchoShow.timerBadgesDetach) window.EchoShow.timerBadgesDetach(this);
@@ -500,8 +502,8 @@
       if (cfg.tabs.indexOf(t.id) === -1) return;
       seg += '<div class="sg" role="button" data-tab="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + '<span class="bdg"></span></div>';
     });
-    root.innerHTML = "<style>" + STYLE + "</style>" +
-      '<div class="root"><div class="content">' +
+    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.climate + "</style>" +
+      '<div class="root climate"><div class="content">' +
       '<div class="top"><div class="house" role="button"></div>' +
       (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
       '<div class="tright"><div class="undo" role="button">Undo</div><div class="save" role="button">Save</div></div></div>' +
@@ -509,6 +511,8 @@
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><echo-timer-overlay hidden auto-pos="top-right"></echo-timer-overlay><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
+    this._onTheme=()=>{if(this._hass&&this._tab==="now")EchoFocus.backdrop(this);};
+    window.addEventListener("echo-show-prefs",this._onTheme);
     this._houseEl = root.querySelector(".house");
     this._nowEl = root.querySelector(".p-now");
     this._schedEl = root.querySelector(".p-sched");
@@ -593,7 +597,7 @@
     var pl = this._st(this._config.plan), se = this._st(this._config.settings);
     var ho = this._st(this._config.house), hs = this._st(this._config.house_settings);
     var store = this._store(), rooms = store.rooms || [];
-    var sig = [c && c.last_updated, pl && pl.last_updated, se && se.last_updated, ho && ho.last_updated, hs && hs.last_updated, this._tab, Math.floor(Date.now() / 60000)];
+    var sig = [EchoShow.theme().id,c && c.last_updated, pl && pl.last_updated, se && se.last_updated, ho && ho.last_updated, hs && hs.last_updated, this._tab, Math.floor(Date.now() / 60000)];
     for (var i = 0; i < rooms.length; i++) {
       var r = this._st(rooms[i].entity), rh = this._st(rooms[i].humidity);
       sig.push(r ? r.state : "", rh ? rh.state : "");
@@ -747,94 +751,145 @@
   };
 
   EchoClimateCard.prototype._renderNow = function () {
+    EchoFocus.backdrop(this);
     var c = this._st(this._config.entity);
-    if (!c) { this._nowEl.innerHTML = '<div class="loading">' + esc(this._config.entity) + " not found</div>"; return; }
+    if (!c) { this._nowBuilt=false; this._nowEl.innerHTML = '<div class="loading">' + esc(this._config.entity) + " not found</div>"; return; }
     if (!this._nowBuilt) {
-      this._nowEl.innerHTML = '<div class="dialw"><div class="dial"><div class="glow"></div><svg viewBox="0 0 200 200"></svg>' +
+      this._nowEl.innerHTML = '<div class="dialw"><div class="dial"><div class="glow"></div><svg viewBox="0 0 1100 120" preserveAspectRatio="none"></svg>' +
         '<div class="mid"></div><div class="pm minus" role="button" data-a="minus"><ha-icon icon="mdi:minus"></ha-icon></div>' +
-        '<div class="pm plus" role="button" data-a="plus"><ha-icon icon="mdi:plus"></ha-icon></div></div></div><div class="side"></div>';
+        '<div class="pm plus" role="button" data-a="plus"><ha-icon icon="mdi:plus"></ha-icon></div></div></div><div class="readouts"></div><div class="side"></div>';
       this._nowBuilt = true;
     }
     this._paintDial();
     this._paintSide();
   };
 
-  var A0 = 135, SWEEP = 270;
-  function pt(a, r) { var t = a * Math.PI / 180; return [100 + r * Math.cos(t), 100 + r * Math.sin(t)]; }
-
-  EchoClimateCard.prototype._ang = function (v) {
-    var rg = this._rg;
-    return A0 + (clamp(v, rg[0], rg[1]) - rg[0]) / (rg[1] - rg[0]) * SWEEP;
+  EchoClimateCard.prototype._scaleX = function (v) {
+    const rg = this._rg;
+    return 40 + (1020 * (clamp(v, rg[0], rg[1]) - rg[0])) / (rg[1] - rg[0]);
   };
 
   EchoClimateCard.prototype._paintDial = function () {
-    var sp = this._setpoints(), u = this._unit();
+    var sp = this._setpoints(),
+      u = this._unit();
     if (!this._draft || !this._draft.dragging) this._rg = this._range(sp);
-    var rg = this._rg, mode = sp.mode;
-    var heatOn = mode === "heat" || mode === "heat_cool", coolOn = mode === "cool" || mode === "heat_cool";
+    var rg = this._rg,
+      mode = sp.mode;
+    var heatOn = mode === "heat" || mode === "heat_cool",
+      coolOn = mode === "cool" || mode === "heat_cool";
     if (!this._sel || (this._sel === "heat" && !heatOn) || (this._sel === "cool" && !coolOn)) {
-      this._sel = mode === "cool" ? "cool" : mode === "heat" ? "heat" :
-        (sp.cur !== null && sp.high !== null && sp.low !== null && Math.abs(sp.cur - sp.high) < Math.abs(sp.cur - sp.low) ? "cool" : "heat");
+      this._sel =
+        mode === "cool"
+          ? "cool"
+          : mode === "heat"
+            ? "heat"
+            : sp.cur !== null &&
+                sp.high !== null &&
+                sp.low !== null &&
+                Math.abs(sp.cur - sp.high) < Math.abs(sp.cur - sp.low)
+              ? "cool"
+              : "heat";
     }
-    var stepT = u === "C" ? 0.5 : 1, s = "";
-    var heating = sp.action === "heating", cooling = sp.action === "cooling";
-    for (var v = rg[0]; v <= rg[1] + 0.001; v += stepT) {
-      var a = this._ang(v), major = Math.abs(v % (u === "C" ? 2.5 : 5)) < 0.01;
-      var p1 = pt(a, major ? 76 : 79), p2 = pt(a, 88);
-      var col = "rgba(255,255,255,.18)";
-      if (mode !== "off") {
-        if (heatOn && sp.low !== null && v <= sp.low) col = "rgba(255,122,61,.38)";
-        if (coolOn && sp.high !== null && v >= sp.high) col = "rgba(58,168,255,.38)";
-        if (heating && sp.cur !== null && v >= sp.cur && v <= sp.low) col = HEAT;
-        if (cooling && sp.cur !== null && v <= sp.cur && v >= sp.high) col = COOL;
-      }
-      s += '<line x1="' + p1[0].toFixed(2) + '" y1="' + p1[1].toFixed(2) + '" x2="' + p2[0].toFixed(2) + '" y2="' + p2[1].toFixed(2) + '" style="stroke:' + col + ';stroke-width:' + (major ? 1.3 : 0.9) + ';stroke-linecap:round"/>';
+    var stepT = u === "C" ? 0.5 : 1,
+      s = "";
+    var heating = sp.action === "heating",
+      cooling = sp.action === "cooling";
+    const pos = (v) => this._scaleX(v);
+    s =
+      '<defs><linearGradient id="range"><stop stop-color="#ff9e55"/><stop offset="1" stop-color="#75ceff"/></linearGradient></defs>' +
+      '<path d="M40 42H1060" stroke="#ffffff32" stroke-linecap="round" stroke-width="13"/>';
+    if (heatOn && coolOn && sp.low != null && sp.high != null)
+      s += '<path d="M' + pos(sp.low) + " 42H" + pos(sp.high) + '" stroke="url(#range)" stroke-width="12"/>';
+    for (let v = rg[0], i = 0; v <= rg[1] + 0.001; v += stepT, i++) {
+      const x = pos(v),
+        major = i % Math.ceil((rg[1] - rg[0]) / stepT / 13) === 0;
+      s += '<path stroke="#ffffff90" stroke-width="2" d="M' + x + " 64v" + (major ? 15 : 7) + '"/>';
+      if (major)
+        s +=
+          '<text x="' +
+          x +
+          '" y="109" fill="#dae4ed" font-size="24" text-anchor="middle">' +
+          fmtT(v, u) +
+          "°</text>";
     }
-    // scale numbers at the ends
-    var e0 = pt(A0, 66), e1 = pt(A0 + SWEEP, 66);
-    s += '<text x="' + e0[0] + '" y="' + (e0[1] + 6) + '" style="fill:rgba(255,255,255,.35);font-size:6px" text-anchor="middle">' + rg[0] + "</text>";
-    s += '<text x="' + e1[0] + '" y="' + (e1[1] + 6) + '" style="fill:rgba(255,255,255,.35);font-size:6px" text-anchor="middle">' + rg[1] + "</text>";
-    // current temperature marker
-    if (sp.cur !== null) {
-      // a small pointer just inside the scale, so it never hides under a knob
-      var ca = this._ang(sp.cur), c0 = pt(ca, 73.5), cl = pt(ca - 3.2, 68), cr = pt(ca + 3.2, 68);
-      s += '<path d="M' + c0[0].toFixed(2) + " " + c0[1].toFixed(2) + "L" + cl[0].toFixed(2) + " " + cl[1].toFixed(2) + "L" + cr[0].toFixed(2) + " " + cr[1].toFixed(2) + 'Z" style="fill:#fff"/>';
+    if (sp.cur != null) s += '<path fill="white" d="M' + pos(sp.cur) + ' 20l-11-15h22Z"/>';
+    function knob(value, color, side) {
+      return (
+        '<g data-k="' +
+        side +
+        '"><circle cx="' +
+        pos(value) +
+        '" cy="42" r="16" fill="#102237" stroke="' +
+        color +
+        '" stroke-width="11"/></g>'
+      );
     }
-    // setpoint knobs
-    var self = this;
-    var knob = function (val, col, side) {
-      var k = pt(self._ang(val), 83), sel = self._sel === side && mode === "heat_cool";
-      return '<g data-k="' + side + '">' + (sel ? '<circle cx="' + k[0].toFixed(2) + '" cy="' + k[1].toFixed(2) + '" r="13.5" style="fill:none;stroke:' + col + ';stroke-width:1;opacity:.6"/>' : "") +
-        '<circle cx="' + k[0].toFixed(2) + '" cy="' + k[1].toFixed(2) + '" r="10.5" style="fill:' + col + ';stroke:rgba(10,16,34,.9);stroke-width:2"/>' +
-        '<text x="' + k[0].toFixed(2) + '" y="' + (k[1] + 3.4).toFixed(2) + '" text-anchor="middle" style="fill:#160a02;font-size:9.5px;font-weight:700">' + fmtT(val, u) + "</text></g>";
-    };
-    if (mode !== "off" && mode !== "unavailable") {
-      if (heatOn && sp.low !== null) s += knob(sp.low, HEAT, "heat");
-      if (coolOn && sp.high !== null) s += knob(sp.high, COOL, "cool");
-    }
-    var svg = this._nowEl.querySelector("svg");
+    if (heatOn && sp.low != null) s += knob(sp.low, HEAT, "heat");
+    if (coolOn && sp.high != null) s += knob(sp.high, COOL, "cool");
+    var svg = this._nowEl.querySelector(".dial > svg");
     svg.innerHTML = s;
     var dial = this._nowEl.querySelector(".dial");
     dial.className = "dial" + (heating ? " heating" : cooling ? " cooling" : "");
 
     // middle
-    var plan = this._plan(), rooms = this._store().rooms || [];
-    var act = mode === "off" ? "Off" : heating ? "Heating" : cooling ? "Cooling" : sp.action === "fan" ? "Fan" : "Idle";
-    var aicon = heating ? "mdi:fire" : cooling ? "mdi:snowflake" : mode === "off" ? "mdi:power" : "mdi:check-circle-outline";
-    var used = (plan.rooms_used || []).filter(function (k) { return k !== "thermostat"; });
+    var plan = this._plan(),
+      rooms = this._store().rooms || [];
+    var act =
+      mode === "off" ? "Off" : heating ? "Heating" : cooling ? "Cooling" : sp.action === "fan" ? "Fan" : "Idle";
+    var aicon = heating
+      ? "mdi:fire"
+      : cooling
+        ? "mdi:snowflake"
+        : mode === "off"
+          ? "mdi:power"
+          : "mdi:check-circle-outline";
+    var used = (plan.rooms_used || []).filter(function (k) {
+      return k !== "thermostat";
+    });
     var roomTxt = "";
     if (used.length && plan.room !== null && plan.room !== undefined) {
-      var names = rooms.filter(function (r) { return used.indexOf(r.key) !== -1; }).map(function (r) { return r.name; });
+      var names = rooms
+        .filter(function (r) {
+          return used.indexOf(r.key) !== -1;
+        })
+        .map(function (r) {
+          return r.name;
+        });
       roomTxt = esc(names.join(" + ")) + " " + fmtT(plan.room, u) + "°";
     } else if (sp.hum !== null) roomTxt = "Humidity " + Math.round(sp.hum) + "%";
+    if (used.length && sp.hum !== null && roomTxt.indexOf("Humidity") !== 0)
+      roomTxt += (roomTxt ? " · " : "") + Math.round(sp.hum) + "% humidity";
     var pend = this._draft ? " pend" : "";
     var chips = "";
-    if (heatOn && sp.low !== null) chips += '<div class="sp heat' + (mode === "heat_cool" && this._sel === "heat" ? " sel" : "") + pend + '" role="button" data-a="sel-heat"><small>Heat</small>' + fmtT(sp.low, u) + "°</div>";
-    if (coolOn && sp.high !== null) chips += '<div class="sp cool' + (mode === "heat_cool" && this._sel === "cool" ? " sel" : "") + pend + '" role="button" data-a="sel-cool"><small>Cool</small>' + fmtT(sp.high, u) + "°</div>";
-    var mid = '<div class="act"><ha-icon icon="' + aicon + '"></ha-icon>' + act + "</div>" +
-      '<div class="big">' + fmtT(sp.cur, u) + "<sup>°</sup></div>" +
+    if (heatOn && sp.low !== null)
+      chips +=
+        '<div class="sp heat' +
+        (mode === "heat_cool" && this._sel === "heat" ? " sel" : "") +
+        pend +
+        '" role="button" data-a="sel-heat"><small>Heat</small>' +
+        fmtT(sp.low, u) +
+        "°</div>";
+    if (coolOn && sp.high !== null)
+      chips +=
+        '<div class="sp cool' +
+        (mode === "heat_cool" && this._sel === "cool" ? " sel" : "") +
+        pend +
+        '" role="button" data-a="sel-cool"><small>Cool</small>' +
+        fmtT(sp.high, u) +
+        "°</div>";
+    var mid =
+      '<div class="act"><ha-icon icon="' +
+      aicon +
+      '"></ha-icon>' +
+      act +
+      "</div>" +
+      '<div class="big">' +
+      fmtT(sp.cur, u) +
+      "<sup>°</sup></div>" +
       (roomTxt ? '<div class="roomlbl">' + roomTxt + "</div>" : "") +
-      (mode === "off" ? '<div class="offmsg">Tap a mode to turn it on</div>' : '<div class="sps">' + chips + "</div>");
+      (mode === "off"
+        ? '<div class="offmsg">Tap a mode to turn it on</div>'
+        : '<div class="sps">' + chips + "</div>");
     var midEl = this._nowEl.querySelector(".mid");
     if (midEl.innerHTML !== mid) midEl.innerHTML = mid;
     var off = mode === "off" || mode === "unavailable";
@@ -872,6 +927,8 @@
       '<div class="st"><div class="t1">' + t1 + '</div><div class="t2">' + t2 + "</div></div>" +
       (resume ? '<div class="resume" role="button" data-a="resume"><ha-icon icon="mdi:calendar-sync"></ha-icon>Resume</div>' : "") + "</div>";
 
+    var summary=h;
+    h="";
     // hold length
     var hasPkg = src !== "none";
     var opts = store.options || {};
@@ -919,7 +976,9 @@
       }
     }
     // rooms
-    h += '<div class="rooms">' + this._roomsHtml() + "</div>";
+    var readouts=this._nowEl.querySelector(".readouts");
+    summary+='<div class="rooms">'+this._roomsHtml()+'</div>';
+    if(readouts.dataset.html!==summary){readouts.dataset.html=summary;readouts.innerHTML=summary;}
     // today
     if (hasPkg) h += this._todayHtml();
     var side = this._nowEl.querySelector(".side");
@@ -935,20 +994,12 @@
   EchoClimateCard.prototype._roomsHtml = function () {
     var store = this._store(), rooms = store.rooms || [], plan = this._plan(), u = this._unit();
     var used = plan.rooms_used || [];
-    var c = this._st(this._config.entity);
     var self = this, h = "";
     rooms.forEach(function (r) {
-      var v, hum, dead = false, bat = null;
-      if (r.key === "thermostat") {
-        v = c ? num(c.attributes.current_temperature) : null;
-        hum = c ? num(c.attributes.current_humidity) : null;
-      } else {
-        var s = self._st(r.entity), sh = self._st(r.humidity), sb = self._st(r.battery);
-        v = s ? num(s.state) : null;
-        hum = sh ? num(sh.state) : null;
-        bat = sb ? num(sb.state) : null;
-        dead = v === null;
-      }
+      if (r.key === "thermostat") return;
+      var s = self._st(r.entity), sh = self._st(r.humidity), sb = self._st(r.battery);
+      var v = s ? num(s.state) : null, hum = sh ? num(sh.state) : null;
+      var bat = sb ? num(sb.state) : null, dead = v === null;
       var isUsed = used.indexOf(r.key) !== -1 && used.length && !(used.length === 1 && used[0] === "thermostat" && rooms.length === 1);
       h += '<div class="room' + (isUsed ? " used" : "") + (dead ? " dead" : "") + '"><div class="rn">' + (isUsed ? '<ha-icon icon="mdi:target"></ha-icon>' : "") + esc(r.name) +
         (bat !== null && bat <= 20 ? ' <ha-icon icon="mdi:battery-alert-variant-outline" style="color:#ffd60a"></ha-icon>' : "") + "</div>" +
@@ -1079,29 +1130,25 @@
     }, ms);
   };
 
-  // Drag the knobs around the dial.
+  // Drag the heat and cool targets along the scale.
   EchoClimateCard.prototype._bindDial = function () {
     var self = this, drag = null;
     function valAt(ev, svg) {
       var r = svg.getBoundingClientRect();
-      var x = (ev.clientX - r.left) / r.width * 200 - 100, y = (ev.clientY - r.top) / r.height * 200 - 100;
-      var a = Math.atan2(y, x) * 180 / Math.PI; if (a < 0) a += 360;
-      var rel = (a - A0 + 360) % 360;
-      if (rel > SWEEP) rel = rel > SWEEP + (360 - SWEEP) / 2 ? 0 : SWEEP;
-      var rg = self._rg, step = self._step();
-      var v = rg[0] + rel / SWEEP * (rg[1] - rg[0]);
-      return { v: Math.round(v / step) * step, a: A0 + rel, dist: Math.sqrt(x * x + y * y) };
+      var x=clamp((ev.clientX-r.left)/r.width*1100,40,1060);
+      var rg=self._rg,step=self._step();
+      var v=rg[0]+(x-40)/1020*(rg[1]-rg[0]);
+      return {v:Math.round(v/step)*step,a:x};
     }
     this._nowEl.addEventListener("pointerdown", function (ev) {
-      var svg = ev.target.closest ? ev.target.closest("svg") : null;
+      var svg = ev.target.closest ? ev.target.closest(".dial > svg") : null;
       if (!svg) return;
       var sp = self._setpoints();
       if (sp.mode === "off" || sp.mode === "unavailable") return;
       var hit = valAt(ev, svg);
-      if (hit.dist < 55) return;            // the middle isn't a handle
       var cands = [];
-      if ((sp.mode === "heat" || sp.mode === "heat_cool") && sp.low !== null) cands.push(["heat", self._ang(sp.low)]);
-      if ((sp.mode === "cool" || sp.mode === "heat_cool") && sp.high !== null) cands.push(["cool", self._ang(sp.high)]);
+      if ((sp.mode === "heat" || sp.mode === "heat_cool") && sp.low !== null) cands.push(["heat", self._scaleX(sp.low)]);
+      if ((sp.mode === "cool" || sp.mode === "heat_cool") && sp.high !== null) cands.push(["cool", self._scaleX(sp.high)]);
       if (!cands.length) return;
       cands.sort(function (a, b) { return Math.abs(a[1] - hit.a) - Math.abs(b[1] - hit.a); });
       if (Math.abs(cands[0][1] - hit.a) > 40) return;
@@ -1339,6 +1386,7 @@
 
   EchoClimateCard.prototype._paintTopRight = function () {
     var dirty = this._tab === "comfort" && !!this._comfDraft;
+    this._rootEl.classList.toggle("dirty",dirty);
     if (this._saveEl) this._saveEl.classList.toggle("on", dirty);
     if (this._undoEl) this._undoEl.classList.toggle("on", dirty);
   };

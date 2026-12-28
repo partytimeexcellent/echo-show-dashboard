@@ -1,0 +1,113 @@
+.panel {
+  height: 100vh;
+  width: 100vw;
+  border-radius: 0;
+  border: none;
+  background: var(--es-bg);
+  flex-direction: row-reverse;
+}
+.rail {
+  background: #0611203d;
+  padding: 3.5vh 2vh;
+  border-left: 1px solid #ffffff19;
+}
+.rail h1 {
+  font-weight: 600;
+  margin-bottom: 2.5vh;
+}
+.tab {
+  border-radius: 5vh;
+  height: 7.5vh;
+  font-size: 3.25vh;
+}
+.tab.sel,
+.chip.sel {
+  background: var(--es-acc);
+  color: var(--es-on-acc);
+  font-weight: 600;
+}
+.hd h2 {
+  font-size: 5.2vh;
+  letter-spacing: -0.16vh;
+  font-weight: 550;
+}
+.side {
+  min-width: 0;
+}
+.body,
+.hd {
+  padding-left: 4vh;
+  padding-right: 4vh;
+}
+.row {
+  background: none;
+  border-bottom: 1px solid #ffffff1c;
+  border-radius: 0;
+  padding: 0 1vh;
+}
+.row .t {
+  font-size: 3.25vh;
+}
+.row .t small,
+.note {
+  font-size: 2.55vh;
+  opacity: 0.78;
+}
+.sec {
+  font-size: 2.5vh;
+  opacity: 1;
+  color: var(--es-acc);
+  font-weight: 550;
+}
+.sw.on:after {
+  background: var(--es-on-acc);
+}
+.themes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.th {
+  height: 24vh;
+  background: var(--es-base);
+}
+.th.sel {
+  border-color: var(--es-acc);
+}
+.th .pill,
+.th .bar {
+  display: none;
+}
+.th .pv {
+  bottom: 10vh;
+}
+.th .pv svg {
+  width: 100%;
+  height: 100%;
+}
+.th .nm {
+  font-weight: 600;
+  font-size: 3.3vh;
+}
+.th .nm small {
+  font-weight: 400;
+  font-size: 2.25vh;
+}
+.th .ck {
+  bottom: 5vh;
+  color: var(--es-acc);
+}
+.timerNames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.2vh;
+  margin: 1.5vh 0;
+}
+.timerNames input {
+  min-width: 0;
+  background: #ffffff0d;
+  color: white;
+  border: 1px solid #ffffff28;
+  padding: 1.6vh;
+  font: inherit;
+  font-size: 3vh;
+  border-radius: 1.4vh;
+}

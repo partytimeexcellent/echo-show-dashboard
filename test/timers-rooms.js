@@ -26,7 +26,7 @@ const path = require("path");
   const fits = () => p.evaluate(() => {
     const r = card.shadowRoot, m = r.querySelector(".main").getBoundingClientRect(), bad = [];
     r.querySelectorAll(".tile").forEach((t) => { const k = [...t.children], tr = t.getBoundingClientRect();
-      k.forEach((c, i) => { const cr = c.getBoundingClientRect(); if (cr.bottom > tr.bottom + 1 || cr.top < tr.top - 1) bad.push(c.className + " outside"); if (i && cr.top < k[i - 1].getBoundingClientRect().bottom - 1) bad.push(c.className + " overlaps"); });
+      k.forEach((c, i) => { const cr = c.getBoundingClientRect(); if (cr.bottom > tr.bottom + 1 || cr.top < tr.top - 1) bad.push(c.className + " outside"); if (i && cr.left < k[i - 1].getBoundingClientRect().right - 1 && cr.top < k[i - 1].getBoundingClientRect().bottom - 1) bad.push(c.className + " overlaps"); });
       if (tr.bottom > m.bottom + 1 && !t.closest(".mgrid")) bad.push("tile below main"); });
     return bad;
   });

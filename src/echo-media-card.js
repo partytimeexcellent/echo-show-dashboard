@@ -12,12 +12,12 @@
  *  - Queue: live from the Music Assistant server when ma_url + ma_token are set.
  *  - Goes back to the home view after a timeout, but never while music is playing.
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.16.0";
+  var VERSION = "2.0.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -312,7 +312,7 @@
     /* toast */
     ".toast{position:absolute;left:50%;bottom:15vh;z-index:30;transform:translateX(-50%);background:rgba(28,37,64,.97);border:1px solid rgba(255,255,255,.12);padding:1.8vh 3.4vh;border-radius:3.4vh;font-size:2.8vh;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 1vh 3vh rgba(0,0,0,.4);}",
     ".toast.show{opacity:1;}",
-    /* bottom buttons (same look as the weather/timer cards) */
+    /* navigation buttons (same look as the weather/timer cards) */
     ".btns{display:flex;gap:1.5vh;margin-top:2vh;height:9vh;flex:0 0 auto;}",
     ".btn{flex:1 1 0;border-radius:1.6vh;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;cursor:pointer;}",
     ".btn.active{background:rgba(255,255,255,.24);}",
@@ -886,8 +886,8 @@
       btnHtml += '<div class="btn' + (buttons[i].active ? " active" : "") + '" role="button" data-i="' + i + '"><ha-icon icon="' + esc(buttons[i].icon || "mdi:help") + '"></ha-icon>' +
         (buttons[i].timers ? '<span class="bdg" data-i="' + i + '"></span>' : "") + "</div>";
     }
-    root.innerHTML = "<style>" + STYLE + "</style>" +
-      '<div class="root"><div class="bg0"></div><div class="bgart"></div><div class="bgshade"></div>' +
+    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.media + "</style>" +
+      '<div class="root media"><div class="bg0"></div><div class="bgart"></div><div class="bgshade"></div>' +
       '<div class="content"><div class="main">' +
       // now playing
       '<div class="np noart"><div class="art"><img alt=""></div><div class="info">' + headerHtml(true) +
@@ -911,7 +911,7 @@
       '<div class="qf"></div></div></div>' +
       // overlays
       // timer countdown: below the panels (z-index 5), so browse / speakers / queue cover it
-      '<echo-timer-overlay hidden auto-pos="media" style="z-index:4"></echo-timer-overlay>' +
+      '<echo-timer-overlay hidden auto-pos="media" ></echo-timer-overlay>' +
       '<div class="ov browse hidden"></div>' +
       '<div class="ov spk hidden"></div>' +
       '<div class="ov queue hidden"></div>' +
@@ -922,6 +922,8 @@
     this._rootEl = root.querySelector(".root");
     this._mainEl = root.querySelector(".main");
     this._npEl = root.querySelector(".np");
+    this._npEl.insertAdjacentHTML("beforeend",'<div class="mediaTools">'+
+      [["browse","music-box-multiple-outline","Browse"],["queue","playlist-music","Queue"],["speakers","speaker-multiple","Speakers"]].map(x=>'<div role="button" data-act="'+x[0]+'"><ha-icon icon="mdi:'+x[1]+'"></ha-icon>'+x[2]+'</div>').join("")+'</div>');
     this._artEl = root.querySelector(".art");
     this._imgEl = root.querySelector(".art img");
     this._bgArt = root.querySelector(".bgart");
@@ -929,6 +931,7 @@
     this._spEl = root.querySelector(".ov.spk");
     this._quEl = root.querySelector(".ov.queue");
     this._ovEl = root.querySelector("echo-timer-overlay");
+    this._rootEl.appendChild(this._ovEl);
     this._toastEl = root.querySelector(".toast");
     var self = this;
 
@@ -989,11 +992,12 @@
     this._built = true;
   };
 
-  // Square art as tall as the page allows, but never more than ~47% of the width.
+  // Square art as tall as the page allows, but never more than 38% of the width.
   EchoMediaCard.prototype._layoutArt = function () {
     var h = this._npEl.clientHeight, w = this._npEl.clientWidth;
     if (!h || !w) return;
-    var size = Math.floor(Math.min(h - 8, w * 0.47));
+    var size = Math.floor(Math.min(h - innerHeight*.315, w * 0.38));
+    if(size<=0)return;
     this._artEl.style.width = size + "px";
     this._artEl.style.height = size + "px";
   };
@@ -1919,7 +1923,7 @@
       '<div class="tab" role="button" data-act="tab" data-t="spot"><ha-icon icon="mdi:spotify"></ha-icon>Spotify</div>' +
       '<div class="grow"></div><div class="tgt" role="button" data-act="target-pick"></div>' +
       '<div class="ib" role="button" data-act="close"><ha-icon icon="mdi:close"></ha-icon></div></div>' +
-      '<div class="ovf"></div><div class="grid"></div>';
+      '<div class="ovf"></div><div class="grid"></div><div class="mini"></div>';
     this._gridEl = this._brEl.querySelector(".grid");
     this._ovfEl = this._brEl.querySelector(".ovf");
     this._gridEl.addEventListener("scroll", function () {
@@ -1940,6 +1944,32 @@
     var el = this._brEl.querySelector(".tgt");
     if (!el) return;
     var coord = this._coord(), n = this._membersOf(coord).length;
+    const mini = this._brEl.querySelector(".mini"),
+      act = this._activeOf(coord);
+    if (mini) {
+      const a = act && act.attributes;
+      const icon = act && PLAYING[act.state] ? (a.supported_features & F_PAUSE ? "pause" : "stop") : "play";
+      const content = act
+        ? '<div role="button" data-act="close"><b>' +
+          esc(a.media_title || a.media_channel || this._roomName(coord)) +
+          "</b> " +
+          esc(a.media_artist || "") +
+          "</div>" +
+          '<button data-act="playpause" aria-label="' +
+          icon +
+          '"><ha-icon icon="mdi:' +
+          icon +
+          '"></ha-icon></button>' +
+          (a.supported_features & F_NEXT
+            ? '<button data-act="next" aria-label="Next"><ha-icon icon="mdi:skip-next"></ha-icon></button>'
+            : "")
+        : "";
+      if (mini.dataset.html !== content) {
+        mini.innerHTML = content;
+        mini.dataset.html = content;
+      }
+    }
+
     var h = '<ha-icon icon="mdi:speaker"></ha-icon>Play on <b>' + esc(this._roomName(coord)) + (n > 1 ? " +" + (n - 1) : "") + '</b><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>';
     if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
   };
@@ -2187,11 +2217,11 @@
         '<div class="tx"><div class="tt1">' + esc(it.title) + '</div><div class="ts1">' + esc(it.sub || "") + "</div></div>" +
         '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div></div>';
     }
-    var round = it.mtype === "artist";
+    var round = it.mtype === "artist" || it.mtype === "radio";
     return '<div class="tile' + (round ? " round" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
       '<div class="ti"><ha-icon icon="' + (TYPE_ICON[it.mtype] || "mdi:music") + '"></ha-icon>' +
       (it.img ? '<img loading="lazy" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
-      (withMore && it.kind === "ma" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
+      (withMore && it.kind === "ma" && it.mtype !== "radio" && it.mtype !== "somafm" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
       '<div class="tt">' + esc(it.title) + '</div><div class="ts">' + esc(it.sub || "") + "</div></div>";
   };
 

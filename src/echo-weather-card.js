@@ -1,16 +1,12 @@
 /*
  * echo-weather-card
  * A lightweight, full-screen weather card built for an Echo Show 8 kiosk.
- * Plain JavaScript, no dependencies, no build step. Everything is drawn with
- * HTML/CSS and one SVG, and all animations use transform/opacity only.
- *
- * Written to run on older Chromium-based browsers: no optional chaining,
- * no nullish coalescing, no class fields.
+ * Forecast and landscape artwork use local SVG. Run node build.js to bundle.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.7.6";
+  var VERSION = "2.0.0";
 
 
   // ---------- small helpers ----------
@@ -64,7 +60,6 @@
     "windy-variant": "Windy",
   };
 
-  var WET = ["rainy", "pouring", "lightning", "lightning-rainy", "hail", "snowy", "snowy-rainy", "fog", "exceptional"];
 
   // Temperature (°F) -> colour, used for the high-temperature line.
   var TEMP_STOPS = [
@@ -89,17 +84,6 @@
       }
     }
     return TEMP_STOPS[TEMP_STOPS.length - 1][1];
-  }
-
-  function feelsColor(tF) {
-    if (tF === null) return "#ffc107";
-    if (tF <= 32) return "#2979ff";
-    if (tF <= 45) return "#4fc3f7";
-    if (tF <= 55) return "#80deea";
-    if (tF <= 65) return "#8bc34a";
-    if (tF <= 75) return "#ffc107";
-    if (tF <= 85) return "#ff9800";
-    return "#f44336";
   }
 
   function aqiColor(a) {
@@ -226,65 +210,6 @@
     return '<svg class="' + (cls || "") + '" viewBox="0 0 100 110" preserveAspectRatio="xMidYMid meet">' + weatherIcon(cond, night) + "</svg>";
   }
 
-  // Moon with the correct lit fraction (illum 0..1). Northern hemisphere: waxing is lit on the right.
-  function moonPhaseSvg(illum, waxing) {
-    var r = 45, cx = 50, cy = 50;
-    var rx = Math.abs(1 - 2 * illum) * r;
-    var gibbous = illum > 0.5;
-    var lit = "M" + cx + " " + (cy - r) +
-      " A " + r + " " + r + " 0 0 1 " + cx + " " + (cy + r) +
-      " A " + rx + " " + r + " 0 0 " + (gibbous ? 1 : 0) + " " + cx + " " + (cy - r) + " Z";
-    return '<svg viewBox="0 0 100 100"><defs><radialGradient id="ewcMoonGlow"><stop offset="60%" stop-color="#fffbe6" stop-opacity="0.35"/><stop offset="100%" stop-color="#fffbe6" stop-opacity="0"/></radialGradient></defs>' +
-      '<circle cx="50" cy="50" r="50" fill="url(#ewcMoonGlow)"/>' +
-      '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#2a3246" opacity="0.55"/>' +
-      '<path d="' + lit + '" fill="#f4f1e4" transform="' + (waxing ? "" : "translate(100 0) scale(-1 1)") + '"/>' +
-      '<g fill="#d8d3c0" opacity="0.5"><circle cx="38" cy="36" r="7"/><circle cx="60" cy="58" r="9"/><circle cx="44" cy="66" r="5"/><circle cx="66" cy="32" r="4"/></g>' +
-      "</svg>";
-  }
-
-  // ---------- animated background tiles (data-URI SVG) ----------
-
-  function svgUri(svg) {
-    return "url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg).replace(/'/g, "%27") + "')";
-  }
-
-  function rainTile(color, count, len) {
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240">';
-    var seed = 7;
-    for (var i = 0; i < count; i++) {
-      seed = (seed * 9301 + 49297) % 233280;
-      var x = (seed / 233280) * 240;
-      seed = (seed * 9301 + 49297) % 233280;
-      var y = (seed / 233280) * 240;
-      s += '<line x1="' + x.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + (y + len).toFixed(1) +
-        '" stroke="' + color + '" stroke-width="2" stroke-linecap="round"/>';
-    }
-    return svgUri(s + "</svg>");
-  }
-
-  function dotTile(color, count, rMin, rMax, size) {
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '">';
-    var seed = 13;
-    for (var i = 0; i < count; i++) {
-      seed = (seed * 9301 + 49297) % 233280;
-      var x = (seed / 233280) * size;
-      seed = (seed * 9301 + 49297) % 233280;
-      var y = (seed / 233280) * size;
-      seed = (seed * 9301 + 49297) % 233280;
-      var r = rMin + (seed / 233280) * (rMax - rMin);
-      s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' + color + '"/>';
-    }
-    return svgUri(s + "</svg>");
-  }
-
-  var TILE_RAIN_A = rainTile("rgba(170,210,255,0.55)", 26, 22);
-  var TILE_RAIN_B = rainTile("rgba(170,210,255,0.35)", 20, 14);
-  var TILE_SNOW_A = dotTile("rgba(255,255,255,0.9)", 22, 2, 4, 260);
-  var TILE_SNOW_B = dotTile("rgba(255,255,255,0.6)", 30, 1.2, 2.4, 200);
-  var TILE_STARS = dotTile("rgba(255,255,255,0.85)", 40, 0.6, 1.6, 320);
-
-  var CLOUD_SVG_WHITE = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 14 97 74"><defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g fill="white" filter="url(#b)">' + CLOUD + "</g></svg>");
-
   // ---------- styles ----------
 
   var STYLE = [
@@ -336,25 +261,6 @@
     ".row .nm small{display:block;font-size:2.6vh;opacity:.65;margin-top:.4vh;}",
     ".row .tv{font-size:5vh;margin-left:2vh;}",
     ".row .ck{width:4vh;margin-left:2vh;text-align:center;opacity:.9;}",
-    /* animations */
-    ".layer{position:absolute;left:0;right:0;will-change:transform;}",
-    ".rain{top:-260px;bottom:0;animation-timing-function:linear;animation-iteration-count:infinite;transform:translate3d(0,0,0);}",
-    ".f200{animation-name:ewc-f200;}.f240{animation-name:ewc-f240;}.f260{animation-name:ewc-f260;}",
-    ".slant{position:absolute;left:-10%;right:-10%;top:0;bottom:0;transform:rotate(8deg);}",
-    "@keyframes ewc-f200{from{transform:translate3d(0,0,0);}to{transform:translate3d(0,200px,0);}}",
-    "@keyframes ewc-f240{from{transform:translate3d(0,0,0);}to{transform:translate3d(0,240px,0);}}",
-    "@keyframes ewc-f260{from{transform:translate3d(0,0,0);}to{transform:translate3d(0,260px,0);}}",
-    ".cloudf{position:absolute;background-repeat:no-repeat;background-size:contain;will-change:transform;animation:ewc-drift linear infinite;}",
-    "@keyframes ewc-drift{from{transform:translate3d(-40vw,0,0);}to{transform:translate3d(140vw,0,0);}}",
-    ".stars{position:absolute;left:0;top:0;right:0;height:60%;animation:ewc-twinkle 6s ease-in-out infinite alternate;}",
-    "@keyframes ewc-twinkle{from{opacity:.45;}to{opacity:.95;}}",
-    ".sunglow{position:absolute;width:70vh;height:70vh;right:-12vh;top:-34vh;border-radius:50%;background:radial-gradient(circle,rgba(255,236,150,.55) 0%,rgba(255,220,120,.18) 38%,rgba(255,220,120,0) 70%);}",
-    ".moon{position:absolute;width:15vh;height:15vh;left:calc(60% - 7.5vh);top:-5vh;opacity:.95;}",
-    ".moon svg{width:100%;height:100%;}",
-    ".flash{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;opacity:0;animation:ewc-flash 9s infinite;}",
-    "@keyframes ewc-flash{0%,86%,100%{opacity:0;}87%{opacity:.55;}88%{opacity:.05;}90%{opacity:.4;}93%{opacity:0;}}",
-    ".fogband{position:absolute;left:-50%;width:200%;height:22vh;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,.14),rgba(255,255,255,0));animation:ewc-fog 40s ease-in-out infinite alternate;}",
-    "@keyframes ewc-fog{from{transform:translate3d(-10%,0,0);}to{transform:translate3d(10%,0,0);}}",
   ].join("\n");
 
   // ---------- the card ----------
@@ -374,7 +280,6 @@
     self._fcWasDown = false;
     self._conn = null;
     self._sig = "";
-    self._fxSig = "";
     self._chartSig = "";
     self._built = false;
     self._sourceIndex = 0;
@@ -464,11 +369,14 @@
       this._ensureSubscriptions();
     }
     var self = this;
+    this._minute=setInterval(function(){
+      if(self._built && self._hass){self._renderTop(); self._renderFx();}
+    },30000);
     // Settings panel changes (source, animations, hourly wind).
     if (!this._onPrefs) this._onPrefs = function (ev) {
       if (!self._config || !self._built) return;
       if (ev.detail && ev.detail.key === "weather_source") { self._sourceIndex = self._loadSource(); self._ensureSubscriptions(); }
-      self._sig = ""; self._fxSig = ""; self._chartSig = "";
+      self._sig = ""; self._chartSig = "";
       self._update();
       self._renderChart();
     };
@@ -480,6 +388,7 @@
   };
 
   EchoWeatherCard.prototype.disconnectedCallback = function () {
+    clearInterval(this._minute);
     if (this._onPrefs) window.removeEventListener("echo-show-prefs", this._onPrefs);
     this._unsubscribe();
     this._unwatchConnection();
@@ -500,17 +409,15 @@
         (buttons[i].timers ? '<span class="bdg" data-i="' + i + '"></span>' : "") + "</div>";
     }
     root.innerHTML =
-      "<style>" + STYLE + "</style>" +
-      '<div class="root">' +
+      "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.weather + "</style>" +
+      '<div class="root weather">' +
       '<div class="bg"></div><div class="fx"></div>' +
       '<div class="content">' +
       '<div class="top">' +
       '<div class="col now" role="button"></div>' +
-      '<div class="col"><div class="temp"></div></div>' +
-      '<div class="col"><div class="stack s1"></div></div>' +
-      '<div class="col"><div class="stack s2"></div></div>' +
-      '<div class="col"><div class="stack s3"></div></div>' +
-      "</div>" +
+      '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div><div class="sg" role="button" data-mode="details">Details</div></div>' +
+      '<div class="hero"><div class="temp"></div><div class="summary"></div></div>' +
+      '<div class="facts"></div></div>' +
       '<div class="fc" role="button"><div class="scroller"></div><div class="mode"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       "</div>" +
@@ -524,9 +431,6 @@
     this._fxEl = root.querySelector(".fx");
     this._nowEl = root.querySelector(".now");
     this._tempEl = root.querySelector(".temp");
-    this._s1 = root.querySelector(".s1");
-    this._s2 = root.querySelector(".s2");
-    this._s3 = root.querySelector(".s3");
     this._fcEl = root.querySelector(".fc");
     this._scrollEl = root.querySelector(".scroller");
     this._modeEl = root.querySelector(".mode");
@@ -538,6 +442,13 @@
       if (self._config.tap_sound && window.EchoAlarmSound && window.EchoAlarmSound.tick &&
           ev.target.closest && ev.target.closest('[role="button"]')) window.EchoAlarmSound.tick();
     }, true);
+    root.querySelector(".seg").onclick = function(ev){
+      if(!ev.target.dataset.mode)return;
+      self._mode=ev.target.dataset.mode;
+      self._chartSig="";
+      self._scrollEl.scrollLeft=0;
+      self._renderChart();
+    };
     this._nowEl.addEventListener("click", function () { self._openPicker(); });
     this._fcEl.addEventListener("click", function () {
       self._mode = self._mode === "daily" ? "hourly" : "daily";
@@ -801,119 +712,121 @@
   EchoWeatherCard.prototype._renderTop = function () {
     var cfg = this._config;
     var cur = this._current();
-    var night = this._isNight();
     var label = CONDITION_LABELS[cur.condition] || cur.condition;
     var srcCount = cfg.sources.length;
 
+    var F = EchoFocus,
+      root = this.shadowRoot;
     this._nowEl.innerHTML =
-      '<div class="cond">' + esc(label) + "</div>" +
-      iconSvg(cur.condition, night, "") +
-      (srcCount > 1 ? '<div class="src">' + esc(cur.name) + "</div>" : "");
-
-    this._tempEl.textContent = cur.temp === null ? "--" : Math.round(cur.temp) + "°";
-
-    var rise = this._state(cfg.sunrise), set = this._state(cfg.sunset);
-    this._s1.innerHTML =
-      '<div class="item"><ha-icon icon="mdi:weather-sunset-up" style="color:#ff9800"></ha-icon>' + esc(this._fmtTime(rise ? rise.state : null)) + "</div>" +
-      '<div class="item"><ha-icon icon="mdi:weather-sunset-down" style="color:#ff6d3a"></ha-icon>' + esc(this._fmtTime(set ? set.state : null)) + "</div>";
-
-    var aqiSt = this._state(cfg.aqi);
-    var aqi = aqiSt ? num(aqiSt.state) : null;
-    this._s2.innerHTML =
-      '<div class="item"><ha-icon icon="mdi:water-percent" style="color:#4fc3f7"></ha-icon>' + (cur.humidity === null ? "--" : Math.round(cur.humidity) + "%") + "</div>" +
-      (cfg.aqi ? '<div class="item"><ha-icon icon="mdi:air-filter" style="color:' + aqiColor(aqi) + '"></ha-icon>AQI ' + (aqi === null ? "--" : Math.round(aqi)) + "</div>" : "");
-
-    var feelsF = toF(cur.feels, cur.tUnit);
-    var dir = cur.bearing === null ? "" : " " + COMPASS[Math.round(((cur.bearing % 360) + 360) % 360 / 45) % 8];
-    this._s3.innerHTML =
-      '<div class="item"><ha-icon icon="mdi:thermometer" style="color:' + feelsColor(feelsF) + '"></ha-icon>Feels ' + (cur.feels === null ? "--" : Math.round(cur.feels) + "°") + "</div>" +
-      '<div class="item"><ha-icon icon="mdi:weather-windy" style="color:#4fc3f7"></ha-icon>' + (cur.wind === null ? "--" : Math.round(cur.wind) + dir) + "</div>";
+      '<span class="place">' +
+      esc(cur.name || "Weather") +
+      (srcCount > 1 ? " ⌄" : "") +
+      "</span><time>" +
+      esc(this._fmtTime(Date.now())) +
+      "</time>";
+    this._tempEl.textContent = cur.temp === null ? "–" : Math.round(cur.temp) + "°";
+    root.querySelector(".summary").innerHTML =
+      "<strong>" +
+      esc(label) +
+      "</strong>" +
+      (cur.feels == null ? "" : "<small>Feels like " + Math.round(cur.feels) + "°</small>");
+    var facts = [],
+      details = [];
+    function add(name, icon, value, full) {
+      if (!value) return;
+      facts.push('<div class="item">' + icon + esc(value) + "</div>");
+      details.push("<div><small>" + esc(name) + "</small>" + esc(full || value) + "</div>");
+    }
+    var sun = this._state("sun.sun"),
+      attrs = sun ? sun.attributes : {};
+    var rise = this._state(cfg.sunrise),
+      set = this._state(cfg.sunset);
+    if (rise || attrs.next_rising)
+      add("Sunrise", F.solar(true), this._fmtTime(rise ? rise.state : attrs.next_rising));
+    if (set || attrs.next_setting)
+      add("Sunset", F.solar(false), this._fmtTime(set ? set.state : attrs.next_setting));
+    var moon = this._state(cfg.moon),
+      mi = F.moonIndex(moon);
+    if (mi >= 0 && EchoShow.prefs.get("weather_moon") !== false) {
+      var illum = num(moon.attributes.illumination_fraction);
+      var pct = illum == null ? null : illum > 1 ? illum : illum * 100;
+      var phase = moon.state.replace(/_/g, " ");
+      add(
+        "Moon",
+        F.moonIcon(mi, 44),
+        pct === null
+          ? ["New", "Waxing", "First ¼", "Waxing", "Full", "Waning", "Last ¼", "Waning"][mi]
+          : Math.round(pct) + "%",
+        phase + (pct === null ? "" : " · " + Math.round(pct) + "%")
+      );
+    }
+    function glyph(d, color) {
+      return (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="' +
+        color +
+        '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+        d +
+        '"/></svg>'
+      );
+    }
+    if (cur.humidity !== null)
+      add(
+        "Humidity",
+        glyph("M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13ZM9 15q0 3 3 3", "#79ccff"),
+        Math.round(cur.humidity) + "%"
+      );
+    var dir = cur.bearing === null ? "" : COMPASS[Math.round((((cur.bearing % 360) + 360) % 360) / 45) % 8] + " ";
+    if (cur.wind !== null)
+      add(
+        "Wind",
+        glyph("M3 8h10a3 3 0 1 0-3-3M1 12h18a2.5 2.5 0 1 0-2-4M5 16h9a3 3 0 1 1-3 3", "#9cdcff"),
+        dir + Math.round(cur.wind) + " " + cur.windUnit
+      );
+    var a = this._state(cfg.aqi),
+      aqi = a ? num(a.state) : null;
+    if (cfg.aqi) {
+      var quality =
+        aqi == null
+          ? ""
+          : aqi <= 50
+            ? "Good"
+            : aqi <= 100
+              ? "Moderate"
+              : aqi <= 150
+                ? "Sensitive"
+                : aqi <= 200
+                  ? "Unhealthy"
+                  : aqi <= 300
+                    ? "Very unhealthy"
+                    : "Hazardous";
+      add(
+        "Air quality",
+        glyph("M2 7q4-4 10-1t10-1M2 13q4-4 10-1t10-1M2 19q4-4 10-1t10-1", aqiColor(aqi)),
+        "AQI " + (aqi == null ? "–" : Math.round(aqi)) + (quality === "Good" ? " · Good" : ""),
+        aqi == null ? "Unavailable" : Math.round(aqi) + " · " + quality
+      );
+    }
+    root.querySelector(".facts").innerHTML = facts.join("");
+    if (cur.temp != null)
+      details.unshift("<div><small>Temperature</small>" + Math.round(cur.temp) + esc(cur.tUnit) + "</div>");
+    this._details = '<div class="detailGrid">' + details.join("") + "</div>";
+    if (this._mode === "details") this._scrollEl.innerHTML = this._details;
   };
 
-  // ---------- background + animations (rebuilt only when the scene changes) ----------
-
   EchoWeatherCard.prototype._renderFx = function () {
-    var cur = this._current();
-    var night = this._isNight();
-    var c = cur.condition;
-    var wet = WET.indexOf(c) !== -1;
-    var cloudyish = c === "cloudy" || c === "partlycloudy" || c === "windy-variant";
-    var pAnim = window.EchoShow ? window.EchoShow.prefs.get("weather_animations") : null;
-    var anim = pAnim !== null && pAnim !== undefined ? !!pAnim : this._config.animations !== false;
-
-    var moonSt = this._state(this._config.moon);
-    var illum = 0.5, waxing = true;
-    if (moonSt) {
-      var f = num(moonSt.attributes.illumination_fraction);
-      if (f !== null) illum = f > 1 ? f / 100 : f;
-      waxing = moonSt.state.indexOf("waning") !== -1 || moonSt.state === "last_quarter" ? false : true;
+    if (EchoShow.prefs.get("weather_sky") === false) {
+      this._fxEl.innerHTML = "";
+      return;
     }
-
-    var sig = [c, night, anim, Math.round(illum * 50), waxing, window.EchoShow && window.EchoShow.theme ? window.EchoShow.theme().id : "", window.EchoShow ? window.EchoShow.prefs.get("weather_sky") : ""].join("|");
-    if (sig === this._fxSig) return;
-    this._fxSig = sig;
-
-    var ES = window.EchoShow, th = ES && ES.theme ? ES.theme() : null;
-    var skyP = ES ? ES.prefs.get("weather_sky") : null;
-    var sky = skyP !== null && skyP !== undefined ? !!skyP : !th || th.sky !== false;
-    var bg;
-    if (!sky) {
-      bg = "var(--es-bg,#0a1022)";
-    } else if (night) {
-      bg = wet || c === "cloudy" ? "linear-gradient(170deg,#0e131c 0%,#19212e 55%,#263041 100%)"
-        : "linear-gradient(170deg,#0a1128 0%,#141e44 55%,#22305f 100%)";
-    } else if (wet) {
-      bg = "linear-gradient(170deg,#3a4556 0%,#525f75 55%,#6b7890 100%)";
-    } else if (c === "cloudy") {
-      bg = "linear-gradient(170deg,#4a5d7a 0%,#6a7e9b 55%,#8a9cb5 100%)";
-    } else {
-      bg = "linear-gradient(170deg,#1d5bb0 0%,#377fd2 55%,#64a5e8 100%)";
-    }
-    this._bgEl.style.background = bg;
-    var wantShadow = anim && cloudyish && !night;
-    if (wantShadow !== this._rootEl.classList.contains("shadow")) this._chartSig = "";
-    this._rootEl.classList.toggle("shadow", wantShadow);
-
-    if (!anim) { this._fxEl.innerHTML = ""; return; }
-
-    var h = "";
-    if (night && !wet && c !== "cloudy") {
-      h += '<div class="stars" style="background-image:' + TILE_STARS + '"></div>';
-    }
-    if (night && !wet && c !== "cloudy") {
-      h += '<div class="moon">' + moonPhaseSvg(illum, waxing) + "</div>";
-    }
-    if (!night && (c === "sunny" || c === "partlycloudy")) {
-      h += '<div class="sunglow"></div>';
-    }
-    if (cloudyish || wet) {
-      var n = c === "partlycloudy" ? 3 : 5;
-      var op = night ? 0.14 : (wet ? 0.28 : (c === "cloudy" ? 0.6 : 0.5));
-      for (var i = 0; i < n; i++) {
-        var w = 28 + (i * 13) % 22;
-        var top = -4 + (i * 11) % 30;
-        var dur = 70 + i * 17;
-        var delay = -(i * 23 + 7);
-        h += '<div class="cloudf" style="width:' + w + "vw;height:" + (w * 0.55) + "vw;top:" + top + "vh;opacity:" + op +
-          ";background-image:" + CLOUD_SVG_WHITE + ";animation-duration:" + dur + "s;animation-delay:" + delay + 's"></div>';
-      }
-    }
-    if (c === "rainy" || c === "pouring" || c === "lightning-rainy" || c === "snowy-rainy") {
-      var fast = c === "pouring" ? 0.7 : 1.1;
-      h += '<div class="slant"><div class="layer rain f240" style="background-image:' + TILE_RAIN_A + ";animation-duration:" + fast + 's"></div>' +
-        '<div class="layer rain f240" style="background-image:' + TILE_RAIN_B + ";animation-duration:" + (fast * 1.6) + 's"></div></div>';
-    }
-    if (c === "snowy" || c === "snowy-rainy" || c === "hail") {
-      h += '<div class="layer rain f260" style="background-image:' + TILE_SNOW_A + ';animation-duration:14s"></div>' +
-        '<div class="layer rain f200" style="background-image:' + TILE_SNOW_B + ';animation-duration:22s"></div>';
-    }
-    if (c === "lightning" || c === "lightning-rainy") {
-      h += '<div class="flash"></div>';
-    }
-    if (c === "fog") {
-      h += '<div class="fogband" style="top:30vh"></div><div class="fogband" style="top:60vh;animation-duration:55s"></div>';
-    }
-    this._fxEl.innerHTML = h;
+    if (!this._fxEl.firstChild) this._fxEl.innerHTML = EchoFocus.skyTag;
+    var animated = EchoShow.prefs.get("weather_animations");
+    EchoFocus.landscape(
+      this._fxEl.firstChild,
+      this._hass,
+      this._current().condition,
+      this._state(this._config.moon),
+      animated == null ? this._config.animations !== false : animated
+    );
   };
 
   // ---------- forecast processing ----------
@@ -1067,10 +980,14 @@
 
   EchoWeatherCard.prototype._renderChart = function () {
     if (!this._built || !this._hass) return;
-    var W = this._fcEl.clientWidth, H = this._fcEl.clientHeight;
+    var W = this._scrollEl.clientWidth, H = this._scrollEl.clientHeight;
     if (!W || !H) return;
+    var mode=this._mode;
+    this.shadowRoot.querySelectorAll(".sg").forEach(function(el){el.classList.toggle("sel",el.dataset.mode===mode);});
+    if(mode==="details"){this._scrollEl.innerHTML=this._details||"";return;}
     var data = this._mode === "hourly" ? this._hourlyData() : this._dailyData();
-    if (this._mode === "hourly" && !data.length) { this._mode = "daily"; data = this._dailyData(); }
+    if(mode==="daily" && data.length && data[0].top===this._fmt(new Date(),{weekday:"short"}))data[0].top="Today";
+
     var ent = this._forecastEntity();
     var shadowOn = this._rootEl.classList.contains("shadow");
     var sig = [this._mode, W, H, ent, shadowOn, data.length,
@@ -1078,7 +995,7 @@
     if (sig === this._chartSig) return;
     this._chartSig = sig;
 
-    if (!data.length) { this._scrollEl.innerHTML = ""; return; }
+    if (!data.length) { this._scrollEl.innerHTML = '<div class="empty">Forecast unavailable</div>'; return; }
 
     var st = this._state(ent);
     var tUnit = st ? st.attributes.temperature_unit || "°F" : "°F";
@@ -1091,7 +1008,7 @@
     var fs = 3.4 * vh;            // chart label font
     var topFs = (this._mode === "hourly" ? 3.8 : 4.5) * vh;
     var subFs = 3 * vh;
-    var iconS = 8 * vh;
+    var iconS = (H<48*vh?6.4:8) * vh;
 
     var yTop = topFs * 0.95;
     var ySub = yTop + subFs * 1.2;
@@ -1100,7 +1017,7 @@
 
     var yPrecipText = H - 2.2 * vh;
     var barBottom = yPrecipText - fs * 1.05;
-    var barBand = 4.5 * vh;
+    var barBand = (H<48*vh?2.5:4.5) * vh;
     var barTop = barBottom - barBand;
     // Hourly view: a wind row (direction arrow + speed) between the lines and the rain bars.
     var pWind = window.EchoShow ? window.EchoShow.prefs.get("weather_wind") : true;
@@ -1212,6 +1129,9 @@
 
     s += '<g class="txt"' + (shadowOn ? ' filter="url(#ewcTs)"' : "") + ">" + t + "</g></svg>";
     this._scrollEl.innerHTML = s;
+    EchoFocus.polish(this._scrollEl.firstChild,data.map(function(row){
+      return Object.assign({},row,{hi:toFf(row.hi),lo:toFf(row.lo)});
+    }),this._mode==="hourly");
   };
 
   // ---------- source picker ----------
@@ -1252,7 +1172,6 @@
     this._sourceIndex = i;
     this._saveSource(i);
     this._sig = "";
-    this._fxSig = "";
     this._chartSig = "";
     this._ensureSubscriptions();
     this._update();

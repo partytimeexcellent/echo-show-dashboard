@@ -1,0 +1,156 @@
+// Exercise Focus in the real bundle with the current Kiosk Satellite bridge.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    async function open(view, flags = "") {
+      await page.goto(
+        pathToFileURL(path.join(__dirname, "index.html")).href + "?kiosk&focus" + flags + "#" + view,
+      );
+      await page.reload();
+      await page.waitForTimeout(700);
+    }
+    const click = (selector) => page.locator(selector).first().click();
+    const shot = (name) =>
+      page.screenshot({ path: path.join(__dirname, "screenshots", "focus-" + name + ".png") });
+    await open("weather", "&notimers");
+    for (const theme of ["ocean", "ember", "vapor", "midnight"]) {
+      await page.evaluate((theme) => EchoShow.prefs.set("theme", theme), theme);
+      assert.equal(await page.locator(".facts .item").count(), 6);
+      assert.ok((await page.locator(".focusSky").getAttribute("data-scene")).toLowerCase().includes(theme));
+      await shot(theme);
+      const combinations = await page.evaluate(() => {
+        const sky = card.shadowRoot.querySelector(".focusSky");
+        const moon = states["sensor.test_moon"];
+        const phases = new Set();
+        for (const elevation of [30, -25, 2, -2]) {
+          const sun = S("sun.sun", elevation > 0 ? "above_horizon" : "below_horizon", {
+            elevation,
+            rising: elevation === 2,
+          });
+          for (const condition of ["sunny", "partlycloudy", "cloudy", "rainy", "lightning", "fog", "snowy"]) {
+            EchoFocus.landscape(sky, { states: { "sun.sun": sun } }, condition, moon, true);
+            if (!sky.querySelector("path") || /NaN|undefined/.test(sky.innerHTML)) throw Error(sky.dataset.scene);
+            phases.add(sky.dataset.scene);
+          }
+        }
+        card._renderFx();
+        return phases.size;
+      });
+      assert.equal(combinations, 28);
+    }
+    await click('[data-mode="hourly"]');
+    assert.ok(await page.locator(".scroller svg").count());
+    await click('[data-mode="details"]');
+    assert.match(await page.locator(".detailGrid").innerText(), /32/);
+    await open("settings-look");
+    assert.equal(await page.locator(".th .pv svg.focusSky").count(), 4);
+    await shot("themes");
+    await click('.tab[data-t="timers"]');
+    await page.locator(".timerNames input").first().fill("Soup");
+    await click('[data-a="saveNames"]');
+    assert.equal(await page.evaluate(() => EchoShow.prefs.get("timer_names")[0]), "Soup");
+    await open("timers", "&notimers");
+    // The focus fixture adds one timer, even on a fresh kiosk.
+    await page.evaluate(() => {
+      ksTimers = [];
+      ksChanged();
+    });
+    await page.waitForSelector(".idleClock");
+    await shot("idle");
+    await click(".corner.plus");
+    await click('[data-name="Soup"]');
+    for (const digit of ["9", "3", "0"]) await page.getByRole("button", { name: digit, exact: true }).click();
+    assert.equal(await page.locator(".digits").textContent(), "00 : 09 : 30");
+    await shot("keypad");
+    await click(".go");
+    await page.waitForSelector(".tcol");
+    assert.deepEqual(await page.evaluate(() => [ksTimers[0].name, ksTimers[0].total_seconds]), ["Soup", 570]);
+    await click('[data-tab="history"]');
+    assert.match(await page.locator(".historyList").innerText(), /Soup/);
+    await click('.seg [data-tab="timers"]');
+    await page.evaluate(() => {
+      ksAdd("later", 1200, 1080, true);
+      ksAdd("earlier", 600, 360, true);
+      ksChanged();
+    });
+    await page.waitForFunction(() => card.shadowRoot.querySelectorAll(".tcol").length === 3);
+    assert.deepEqual(await page.locator(".tcol .nm").allTextContents(), ["Earlier", "Soup", "Later"]);
+    const arcs = await page
+      .locator(".timerArc")
+      .evaluateAll((list) => list.map((a) => parseFloat(a.getAttribute("stroke-dasharray"))));
+    assert.ok(arcs[0] < arcs[1] && arcs[1] < arcs[2]);
+    await shot("three");
+    await page.evaluate(() => {
+      ksAdd("fish", 60, 0, false, true);
+      ksAdd("bread", 60, 0, false, true);
+      ksChanged();
+    });
+    await page.waitForSelector(".finishedRow");
+    assert.equal(await page.locator(".finishedRow").count(), 2);
+    await shot("finished");
+    await click('[data-finish="stop"]');
+    await page.waitForFunction(
+      () =>
+        card.shadowRoot.querySelector("echo-timer-overlay").shadowRoot.querySelectorAll(".finishedRow").length ===
+        1,
+    );
+    await click('[data-finish="more"]');
+    await page.waitForFunction(() => ksTimers.length === 4);
+    assert.equal(await page.evaluate(() => ksTimers.filter((t) => t.active && t.total_seconds === 60).length), 1);
+    await open("notify");
+    await page.evaluate(() =>
+      echoNotify.show({ title: "Garage door open", message: "Check garage", severity: "minor" }),
+    );
+    await page.waitForSelector("echo-notify-layer nav button");
+    await shot("inbox");
+    await page.locator("echo-notify-layer nav button").last().click();
+    assert.match(await page.locator(".beacon .title").innerText(), /Garage/);
+    await click('[data-act="dismiss"]');
+    assert.equal(await page.evaluate(() => echoNotify.list().length), 1);
+    await open("weather", "&ringing");
+    await page.waitForSelector("[data-press]");
+    await shot("alarm");
+    await page.evaluate(() => {
+      states["binary_sensor.kitchen_" + D + "_alarm_ringing"].state = "off";
+      states["sensor.kitchen_" + D + "_alarm_snoozed_until"].state = new Date(Date.now() + 600000).toISOString();
+      card.hass = hass;
+    });
+    await page.waitForSelector(".snooze");
+    await shot("snooze");
+    await open("media", "&radio");
+    await click('.mediaTools [data-act="browse"]');
+    await page.waitForSelector(".browse .tile");
+    assert.equal(await page.locator(".browse .tile .more").count(), 0);
+    assert.ok(await page.locator(".mini [data-act=playpause]").count());
+    await shot("radio");
+    for (const view of ["weather", "clock-timers", "clock-alarms", "clock-stopwatch", "media", "climate", "climate-schedule"]) {
+      await open(view);
+      const dot = page.locator('.btn[data-i="3"] .esrun');
+      for (const [action, color] of [["heating", "rgb(255, 122, 61)"], ["cooling", "rgb(74, 168, 255)"], ["idle", null]]) {
+        await page.evaluate((action) => {
+          const t = states["climate.thermostat"];
+          states["climate.thermostat"] = { ...t, attributes: { ...t.attributes, hvac_action: action } };
+          card.hass = { ...hass, states: { ...states } };
+        }, action);
+        assert.equal(await dot.isVisible(), !!color, view + " " + action);
+        if (color) assert.equal(await dot.evaluate(el => getComputedStyle(el).backgroundColor), color, view);
+      }
+    }
+    assert.deepEqual(errors, []);
+    console.log("Focus integration checks passed");
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
