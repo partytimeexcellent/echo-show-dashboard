@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0 — Weather header and Settings
+
+- The weather header shows the date before a smaller clock next to navigation. Tap the temperature to change sources or the forecast graph to switch time ranges.
+- Settings groups related controls in two columns. About keeps maintenance and available updates visible while device details scroll.
+- Media lists this display first when available. Timer names, alarm tones, and alert actions have dedicated controls.
+
 ## 2.4.0 — Weather and timer controls
 
 - Tap the forecast graph to switch between daily and hourly forecasts. The clock and date now occupy the space previously used by the switch.

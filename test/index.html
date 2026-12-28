@@ -79,6 +79,7 @@ put(S("update." + D + "_update", "on", { installed_version: "2026.9.92", latest_
 put(S("sensor." + D + "_app_version", /[?&]oldks/.test(location.search) ? "2026.10.12" : "2026.10.16"));
 put(S("button." + D + "_reload_page", "unknown"));
 put(S("button." + D + "_clear_cache", "unknown"));
+put(S("button." + D + "_restart_app", "unknown"));
 // Kiosk Satellite alarm entities (with the doubled area prefix HA sometimes gives them)
 put(S("binary_sensor.kitchen_" + D + "_alarm_ringing", /[?&]ringing/.test(location.search) ? "on" : "off"));
 put(S("sensor.kitchen_" + D + "_alarm_snoozed_until", "unknown"));

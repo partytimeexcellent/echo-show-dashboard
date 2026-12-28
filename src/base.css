@@ -114,6 +114,7 @@
   margin-bottom: 10vh;
 }
 .root.weather.stripTop .top {
+  margin-bottom: 0;
   height: 46vh;
   grid-template-rows: 8vh 29vh 8vh;
 }

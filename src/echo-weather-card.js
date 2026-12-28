@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.3.0";
+  var VERSION = "2.4.0";
 
 
   // ---------- small helpers ----------
@@ -718,11 +718,13 @@
     let date;
     try { date = now.toLocaleDateString("en-US", dateOpts); }
     catch (_) { date = now.toLocaleDateString(); }
-    this._nowEl.innerHTML = "<time>" + esc(this._fmtTime(now)) + "</time><span>" + esc(date) + "</span>";
+    const clock = esc(this._fmtTime(now)).replace(/\s*(AM|PM)$/, "<em>$1</em>");
+    this._nowEl.innerHTML = "<span>" + esc(date) + "</span><time>" + clock + "</time>";
     this._tempEl.disabled = srcCount < 2;
     this._tempEl.setAttribute("aria-label", (srcCount > 1 ? "Change weather source, currently " : "") +
       (cur.name || "Weather") + (cur.temp === null ? "" : ", " + Math.round(cur.temp) + " degrees"));
     this._tempEl.textContent = cur.temp === null ? "–" : Math.round(cur.temp) + "°";
+    this._tempEl.classList.toggle("wide", this._tempEl.textContent.length > 3);
     root.querySelector(".summary").innerHTML =
       "<strong>" +
       esc(label) +

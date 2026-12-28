@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.3.0";
+  var VERSION = "1.3.1";
   const css = /* focus styles */ {};
   let serial = 0;
 
