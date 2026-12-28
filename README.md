@@ -2,25 +2,25 @@
 
 Full-screen Home Assistant dashboard cards for an **Echo Show 8** (or any 1280×800 wall tablet) running as a kiosk, for example with the Kiosk Satellite app. Five pages, one file:
 
-![Weather page](https://raw.githubusercontent.com/partytimeexcellent/echo-show-dashboard/main/docs/weather.png)
+![Weather page](docs/weather.png)
 
 | | |
 |---|---|
-| ![Clock page, Alarms tab](https://raw.githubusercontent.com/partytimeexcellent/echo-show-dashboard/main/docs/clock.png) | ![Media page](https://raw.githubusercontent.com/partytimeexcellent/echo-show-dashboard/main/docs/media.png) |
-| ![Climate page](https://raw.githubusercontent.com/partytimeexcellent/echo-show-dashboard/main/docs/climate.png) | ![Settings panel](https://raw.githubusercontent.com/partytimeexcellent/echo-show-dashboard/main/docs/settings.png) |
+| ![Clock page, Timers tab](docs/clock.png) | ![Media page](docs/media.png) |
+| ![Climate page](docs/climate.png) | ![Settings panel](docs/settings.png) |
 
 | | What it does |
 |---|---|
 | **Weather** (`echo-weather-card`) | Big current conditions, sunrise/sunset, AQI and moon, a 7-day chart and a 48-hour chart. Tap the source name to switch between several weather sources. |
-| **Clock** (`echo-clock-card`) | Laid out like the iOS Clock app, with three tabs. **Alarms**: the Kiosk Satellite app's own alarms, set on rolling hour/minute wheels with repeat days and a label; they ring from the tablet even when Home Assistant or Wi-Fi is down. **Stopwatch**: laps with the best and worst marked. **Timers**: the display's own Kiosk Satellite timers, the same ones you set by voice, picked on hour/minute/second wheels with an optional name, with countdown rings, pause/resume and drag-to-adjust. |
+| **Clock** (`echo-clock-card`) | Timers opens first. Set a timer with the touch keypad, reuse one from History, or ask by voice. The clock also manages Kiosk Satellite alarms and includes a stopwatch with lap times. |
 | **Media** (`echo-media-card`) | Sonos "now playing" with album art, transport, shuffle/repeat, grouping with per-speaker volume, and radio (with SomaFM's stations in their own menu), your Music Assistant library and Spotify (artist → albums → songs). Optional live queue straight from Music Assistant. |
-| **Climate** (`echo-climate-card`) | A smart thermostat run by Home Assistant. A dial with draggable heat and cool setpoints, comfort profiles (Home, Wake, Sleep, Away, Vacation), a weekly schedule you edit on the screen, holds like a real thermostat (until the next change, 2 or 4 hours, permanent, Resume), Away from who's home, room sensors per profile, smart recovery that learns how fast the house warms up, run-time charts, a filter reminder and voice commands. Comes with a reusable **house mode** (home / night / away / vacation) with a manual override. |
-| **Alerts** (`echo-notify`) | Full-screen, must-dismiss alerts over every page: National Weather Service warnings, Home Assistant notifications, or your own automations. |
-| **Settings** (`echo-show-common`) | The gear button on every page opens one settings panel: microphone, camera, brightness, volume, screensaver and wake word for the display (from the Kiosk Satellite app), plus weather, timer, media and alert options and a screen-cleaning mode. While a timer runs, a large countdown floats over the other pages. |
+| **Climate** (`echo-climate-card`) | A smart thermostat run by Home Assistant. A horizontal scale with draggable heat and cool setpoints, comfort profiles (Home, Wake, Sleep, Away, Vacation), a weekly schedule you edit on the screen, holds like a real thermostat (until the next change, 2 or 4 hours, permanent, Resume), Away from who's home, room sensors per profile, smart recovery that learns how fast the house warms up, run-time charts, a filter reminder and voice commands. Comes with a reusable **house mode** (home / night / away / vacation) with a manual override. |
+| **Alerts** (`echo-notify`) | A severity-sorted inbox with a bordered popup over every page for National Weather Service warnings, Home Assistant notifications, or your own automations. |
+| **Settings** (`echo-show-common`) | The gear button on every page opens one settings panel: microphone, camera, brightness, volume, screensaver and wake word for the display (from the Kiosk Satellite app), plus weather, timer, media and alert options and a screen-cleaning mode. While a timer runs, a countdown strip stays visible on the other pages. |
 
-Every page shares the same bottom row of buttons, so the dashboard feels like one app. Pages go back to the weather view after a few idle minutes, but never while music is playing or a timer is running. Nothing ever plays audio through the tablet's media player, so the voice assistant (and its volume ducking) keeps working normally.
+Every page has the same navigation buttons at the top right. A countdown strip reserves space for up to three timers on Weather, Media and Climate. Tap the strip to open Timers when a timer navigation path is configured.
 
-The cards are plain JavaScript with no dependencies, written for the older Chromium WebView on Fire tablets and Echo Shows.
+Focus targets the Echo Show 8 running LineageOS with a current Kiosk Satellite WebView. The cards use plain JavaScript, CSS and local SVG artwork. The dashboard has no runtime package dependencies.
 
 ---
 
@@ -140,9 +140,9 @@ Testing in a desktop browser? Add `?echo_display=office` to the URL to pretend t
 
 ## Card options
 
-All cards also accept `buttons` (the bottom row), `devices` (per-display overrides), `block_swipe` (default `true`: stops the kiosk's swipe-between-views gesture inside the card) and `tap_sound`.
+All cards also accept `buttons` (the top-right navigation), `devices` (per-display overrides), `block_swipe` (default `true`: stops the kiosk's swipe-between-views gesture inside the card) and `tap_sound`.
 
-**Buttons:** each entry takes `icon`, and one of `navigation_path`, `url` or `action: settings` (opens the settings panel). Add `active: true` on the current page's button. A button with `timers: true` shows this display's soonest timer next to its icon (or "Done" while one rings), and `open_on_done` / `open_on_start: true` jump to its page when a timer finishes or starts. (A list of timer entities, from before 1.16, works the same as `true`.) A button with `climate: climate.x` shows a dot while that thermostat is running: orange while heating, blue while cooling, none when idle.
+**Buttons:** each entry takes `icon`, and one of `navigation_path`, `url` or `action: settings` (opens the settings panel). Add `active: true` on the current page's button. A button with `timers: true` supplies the countdown strip’s navigation path and shows a compact countdown when the strip is turned off, and `open_on_done` / `open_on_start: true` jump to its page when a timer finishes or starts. (A list of timer entities, from before 1.16, works the same as `true`.) A button with `climate: climate.x` shows a dot while that thermostat is running: orange while heating, blue while cooling, none when idle.
 
 ### Settings panel and this display
 
@@ -160,7 +160,7 @@ Choices made in the Look, Weather, Media and Alerts tabs (theme, weather source,
 
 **Camera:** the Camera switch is Kiosk Satellite's own camera setting; with it off the app doesn't use the camera at all, so motion and face wake for the screensaver stop too. The Video stream switch (only shown if your Kiosk Satellite version has it) controls the RTSP stream on its own. The Echo Show 8 also has a physical camera shutter on top.
 
-**Themes:** the Look tab offers Midnight, Black, Ocean, Forest, Aurora, Ember, Graphite, Night red and Terminal, plus an optional different theme after sunset (uses `sun.sun`).
+**Settings › Look** offers Midnight (mountains), Ocean (Pacific Northwest coast), Ember (desert) and Vapor (neon beach). Choose a second theme for after sunset using `sun.sun`. Settings › Weather can hide moon illumination. Supply the optional `moon` and `aqi` sensors to show those readings. When a moon sensor provides only the phase, the dashboard shows the phase without inventing an illumination percentage.
 
 ### echo-weather-card
 
@@ -180,13 +180,13 @@ The old name `custom:echo-timer-card` still works and gives the same card.
 
 | Option | Default | |
 |---|---|---|
-| `tabs` | `[alarms, stopwatch, timers]` | Which tabs to show, in this order. |
-| `default_tab` | | Tab for a display's first visit. After that it opens on the tab last used there, or on Timers when a timer is ringing or has just started. |
+| `tabs` | `[timers, alarms, stopwatch]` | Visible clock tabs. History accompanies Timers. |
+| `default_tab` | `timers` | Opens this tab when Clock appears. Newly started or ringing timers bring up Timers. |
 | `alarms` | `true` | The Alarms tab (needs the Kiosk Satellite app). |
 | `kiosk` | this display's name | The Kiosk Satellite device name to manage alarms on. Set it (per display, under `devices`) to manage another kiosk or when the name isn't detected. |
 | `alarm_script` | | A script made from Kiosk Satellite's alarms blueprint. Only needed when the display's Home Assistant user isn't an administrator. |
 | `time_format` | HA profile | `12` or `24` for the alarm wheels and list. |
-| `presets` | `[1, 3, 5, 10, 15, 20, 30, 60]` | Quick picks (minutes) shown until this display has Recents. A named one, `{name: Pasta, minutes: 10}`, always shows and names the timer. |
+| `presets` | `[1, 3, 5, 10, 15, 20, 30, 60]` | Durations in minutes, or named presets such as `{name: Pasta, minutes: 10}`. Tap a duration on Timers to start it immediately. |
 | `other_timers` | `true` | Show the other kiosks' timers in a row on the Timers tab (Home Assistant 2026.12 or later). |
 | `idle_path` / `idle_timeout` | / `180` | Go to this path after this many idle seconds when no timer or stopwatch is running. |
 
@@ -230,7 +230,11 @@ To delete an alarm, swipe its row to the left and tap **Delete**, or tap **Edit*
 
 Kiosk Satellite has no "edit" request, so editing an alarm deletes it and sets the new one. Alarms are matched by time and label, so two alarms at the same time need different labels to be edited here.
 
-**Timers**: the Timers tab shows any number of timers (from four on, as a grid). Tap a ring or ± to add or take away time, ✕ to cancel. A ringing timer shows **Stop** (silences the alert, like saying "stop") and **+1 min** (starts it again for a minute). With three or more timers, + gives the new-timer wheels the whole page. The optional name field names the timer; a named preset's chip does too. With Home Assistant 2026.12 or later, a row below shows the timers on your other kiosks, with pause and cancel.
+**Timers** lists active timers by finish time with paused timers last. Up to three colored arcs share a time scale. Each horizontal bar shows the fraction remaining on that timer. Tap the remaining time or ± to adjust, +1 min to extend, or × to cancel. Other kiosks’ timers appear below, with pause, resume and cancel.
+
+Choose **+ Timer** and enter hours, minutes and seconds from right to left. For 9 minutes 30 seconds, tap 9, 3, 0. Only the optional custom name opens the keyboard. Manage up to six shortcuts in **Settings › Timers**. The display’s browser stores the last 40 distinct name and duration combinations started from the dashboard. **History** shows frequently used and recent timers. Clearing browser storage clears this history.
+
+When multiple timers finish, use **Stop**, **+1 min** or **Stop all finished**. Some kiosks silence the entire ringing group on the first dismissal. The current dashboard view keeps the other finished rows available until handled. A reload clears those local rows. Active timers continue running.
 
 ### echo-media-card
 
@@ -249,6 +253,8 @@ Kiosk Satellite has no "edit" request, so editing an alarm deletes it and sets t
 | `spotify_prefix` | `spotify` | Music Assistant provider prefix used to tell Spotify results apart. |
 | `page_size` | `60` | Library items loaded per page. |
 
+Tap a radio or SomaFM station to play immediately. Albums and tracks retain their queue options. The mini player in Browse controls the selected room.
+
 Without `ma_url`/`ma_token`, the queue shows the album or playlist last started from any screen; for that, add one `input_text.echo_media_src_<room>` helper per room (max 255), see the package file.
 
 ### echo-climate-card
@@ -257,7 +263,7 @@ Without `ma_url`/`ma_token`, the queue shows the album or playlist last started 
 |---|---|---|
 | `entity` | **required** | Your `climate.*` thermostat. |
 | `outdoor` | | A `weather.*` or temperature sensor shown next to the rooms. |
-| `plan` / `settings` | `sensor.echo_climate_plan` / `sensor.echo_climate_settings` | From the climate package. Without the package the card still works as a plain thermostat (dial, mode, fan). |
+| `plan` / `settings` | `sensor.echo_climate_plan` / `sensor.echo_climate_settings` | From the climate package. Without the package the card still works as a plain thermostat (scale, mode, fan). |
 | `house` / `house_settings` | `sensor.echo_house_mode` / `sensor.echo_house_settings` | From the house package; the house button shows only when they exist. |
 | `hold_script` / `set_script` / `house_script` | `echo_climate_hold` / `echo_climate_set` / `echo_house_set` | Script names (without `script.`). |
 | `tabs` | `[now, schedule, comfort, insights]` | Which tabs to show. |
@@ -291,13 +297,14 @@ data:
 
 ## Development
 
-The cards are edited in `src/`. `dist/echo-show-dashboard.js` is built from them and committed (HACS installs it from there):
+The cards and styles are edited in `src/`. `dist/echo-show-dashboard.js` is built from them and committed (HACS installs it from there):
 
 ```sh
 node build.js                    # rebuild dist/
 python3 test/validate_ha.py      # check the YAML/Jinja in homeassistant/
 python3 test/climate_plan.py     # scenario tests for the climate plan macro
 node test/smoke.js               # load every card in Chromium (needs Playwright)
+node test/focus.js               # landscapes, touch controls, history and grouped alerts
 node test/climate.js             # drive the climate card against a fake HA
 node test/timers-rooms.js        # current timer calls, the other kiosks' timers, choices kept in Home Assistant
 node test/timers-ks.js           # Kiosk Satellite timers: through HA and the kiosk's JS API

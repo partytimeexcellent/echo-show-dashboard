@@ -18,12 +18,12 @@
  *                            the kiosk's HA user to be an administrator).
  * Other cards / the browser console can use window.echoNotify.show({...}).
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "1.3.1";
+  var VERSION = "2.0.0";
   if (window.echoNotify && window.echoNotify.version) return;  // loaded twice
 
   var LS_DISMISSED = "echo-notify-dismissed";
@@ -238,7 +238,14 @@
       if (!t) return;
       ev.stopPropagation();
       if (t.getAttribute("data-act") === "dismiss") self.onDismiss();
-      else if (t.getAttribute("data-act") === "all") self.onDismissAll();
+      else if(t.dataset.act==="pick")self.onPick(t.dataset.key);
+      else if(t.dataset.act==="all"){
+        if(t.dataset.ask==="yes")self.onDismissAll();
+        else{
+          t.dataset.ask="yes";t.textContent="Confirm all";
+          setTimeout(()=>{t.dataset.ask="";t.textContent="Dismiss all";},4000);
+        }
+      }
     });
     document.body.appendChild(host);
     this.host = host; this.root = root;
@@ -247,39 +254,92 @@
     if (this.host) { this.host.remove(); this.host = null; this.root = null; }
     this._shown = null;
   };
-  Overlay.prototype.render = function (n, pos, total) {
+  Overlay.prototype.render = function (n, pos, total, queue) {
     this._ensure();
-    var sig = n.key + "|" + pos + "|" + total;
+    var sig = n.key + "|" + JSON.stringify(queue.map((x) => [x.key, x.severity, x.title, x.message, x.ts]));
     if (this._shown === sig) return;
     var first = !this._shown || this._shown.split("|")[0] !== n.key;
     this._shown = sig;
     var s = SEV[n.severity];
     var col = n.color || s.color;
-    var meta = (n.meta || []).filter(Boolean).map(function (m) { return '<span class="chip">' + esc(m) + "</span>"; }).join("");
+    var meta = (n.meta || [])
+      .filter(Boolean)
+      .map(function (m) {
+        return '<span class="chip">' + esc(m) + "</span>";
+      })
+      .join("");
     var html =
-      "<style>" + STYLE + "</style>" +
-      '<div class="wrap lv' + s.rank + '" style="--c:' + esc(col) + ";--c22:" + rgba(col, .22) + ";--c14:" + rgba(col, .14) + '">' +
+      "<style>" +
+      STYLE +
+      EchoFocus.css.alerts +
+      "</style>" +
+      '<div class="wrap lv' +
+      s.rank +
+      '" style="--c:' +
+      esc(col) +
+      ";--c22:" +
+      rgba(col, 0.22) +
+      ";--c14:" +
+      rgba(col, 0.14) +
+      '">' +
       '<div class="panel" role="alertdialog" aria-modal="true">' +
-      '<div class="bar"></div>' +
+      (total > 1
+        ? "<nav>" +
+          queue
+            .map(
+              (x) =>
+                '<button data-act="pick" class="' +
+                (n.key === x.key ? "picked" : "") +
+                '" data-key="' +
+                esc(x.key) +
+                '" style="--tone:' +
+                SEV[x.severity].color +
+                '"><small>' +
+                SEV[x.severity].label +
+                "</small>" +
+                esc(x.title || "Notification") +
+                "</button>"
+            )
+            .join("") +
+          "</nav>"
+        : "") +
+      '<section class="beacon"><div class="bar"></div>' +
       '<div class="hd">' +
-      '<div class="ic"><ha-icon icon="' + esc(n.icon || s.icon) + '"></ha-icon></div>' +
+      '<div class="ic"><ha-icon icon="' +
+      esc(n.icon || s.icon) +
+      '"></ha-icon></div>' +
       '<div class="tt">' +
-      (n.kicker ? '<div class="kick">' + esc(n.kicker) + "</div>" : "") +
-      '<div class="title">' + esc(n.title || "Notification") + "</div>" +
+      '<div class="kick">' +
+      s.label +
+      (n.kicker ? " · " + esc(n.kicker) : "") +
+      "</div>" +
+      '<div class="title">' +
+      esc(n.title || "Notification") +
+      "</div>" +
       (n.subtitle ? '<div class="sub">' + esc(n.subtitle) + "</div>" : "") +
       "</div>" +
       (total > 1 ? '<div class="count">' + pos + " of " + total + "</div>" : "") +
       "</div>" +
       (meta ? '<div class="meta">' + meta + "</div>" : "") +
-      '<div class="body">' + (n.html || plainText(n.message)) +
-      (n.instruction ? '<div class="inst"><h4>What to do</h4>' + (n.instructionHtml || plainText(n.instruction)) + "</div>" : "") +
+      '<div class="body">' +
+      (n.html || plainText(n.message)) +
+      (n.instruction
+        ? '<div class="inst"><h4>What to do</h4>' + (n.instructionHtml || plainText(n.instruction)) + "</div>"
+        : "") +
       "</div>" +
       '<div class="ft">' +
       (total > 1 ? '<div class="btn all" data-act="all">Dismiss all</div>' : "") +
-      '<div class="btn" data-act="dismiss"><ha-icon icon="mdi:check"></ha-icon>' + esc(n.button || (total > 1 ? "Dismiss & next" : "Dismiss")) + "</div>" +
-      "</div></div></div>";
+      '<div class="btn" data-act="dismiss"><ha-icon icon="mdi:check"></ha-icon>' +
+      esc(n.button || (total > 1 ? "Dismiss & next" : "Dismiss")) +
+      "</div>" +
+      "</div></section></div></div>";
     this.root.innerHTML = html;
-    if (!first) { var w = this.root.querySelector(".wrap"), p = this.root.querySelector(".panel"); if (w) w.style.animation = "none"; if (p) p.style.animation = "none"; }
+    if (!first) {
+      var w = this.root.querySelector(".wrap"),
+        p = this.root.querySelector(".panel");
+      if (w) w.style.animation = "none";
+      if (p) p.style.animation = "none";
+    }
   };
 
   // ---------- the manager ----------
@@ -402,7 +462,11 @@
     var q = this.cfg ? this._queue() : [];
     if (!q.length) { this.overlay.hide(); this._stopRepeat(); return; }
     var top = q[0];
-    this.overlay.render(top, 1, q.length);
+    if(this._priority!==top.key)this._selected=null;
+    this._priority=top.key;
+    this.overlay.onPick=key=>{this._selected=key;this._paint();};
+    const current=this.items[this._selected]||top;
+    this.overlay.render(current,q.indexOf(current)+1,q.length,q);
     if (!this._seen[top.key]) {
       this._seen[top.key] = true;
       if (this._sound() && top.sound !== false) Chime.play(SEV[top.severity].rank);
@@ -429,7 +493,8 @@
   };
   Manager.prototype._dismissTop = function () {
     var q = this._queue();
-    if (q.length) this._dismiss(q[0]);
+    if (q.length) this._dismiss(this.items[this._selected]||q[0]);
+    this._selected=null;
     this._paint();
   };
   Manager.prototype._dismissAll = function () {

@@ -419,10 +419,18 @@ var hass = {
 var buttons = [{ icon: "mdi:weather-partly-cloudy", navigation_path: "#weather" }, { icon: "mdi:clock-outline", navigation_path: "#timers", timers: true }, { icon: "mdi:speaker-multiple", navigation_path: "#media" }, { icon: "mdi:thermostat", navigation_path: "#climate", climate: "climate.thermostat" }, { icon: "mdi:cog", action: "settings" }];
 var CONFIGS = {
   weather: ["echo-weather-card", { sources: [{ entity: "weather.home", name: "Home" }], sunrise: "sensor.sun_next_rising", sunset: "sensor.sun_next_setting", animations: false, buttons: buttons }],
-  timers: ["echo-clock-card", { buttons: buttons, presets: [{ name: "Pasta", minutes: 10 }, 1, 3, 5, 10, 15, 20, 30, 60] }],
+  timers: ["echo-clock-card", { default_tab: CLOCK_TAB, buttons: buttons, presets: [{ name: "Pasta", minutes: 10 }, 1, 3, 5, 10, 15, 20, 30, 60] }],
   climate: ["echo-climate-card", { entity: "climate.thermostat", outdoor: "weather.pirate", buttons: buttons.map(function (b, i) { return i === 3 ? Object.assign({ active: true }, b) : b; }) }],
   media: ["echo-media-card", { players: [{ name: "Kitchen", entity: "media_player.kitchen" }, { name: "Living Room", entity: "media_player.living_room" }], default_player: "media_player.kitchen", buttons: buttons, quick_favorites: 0 }],
 };
+if (/[?&]focus/.test(location.search)) {
+  put(S("sensor.test_aqi","32"));
+  put(S("sensor.test_moon","waxing_crescent",{illumination_fraction:0.22}));
+  Object.assign(CONFIGS.weather[1],{aqi:"sensor.test_aqi",moon:"sensor.test_moon"});
+  STORE.rooms[2].name="Garage";
+  if (VIEW==="timers") ksAdd("rice",1080,970,true);
+  Object.keys(CONFIGS).forEach((key,i)=>CONFIGS[key][1].buttons=CONFIGS[key][1].buttons.map((b,j)=>Object.assign({},b,{active:j===[0,1,3,2][i]})));
+}
 if (/[?&]radio/.test(location.search)) Object.assign(CONFIGS.media[1], { ma_config_entry: "ma", quick_favorites: 8 });
 var DASH = { echo_notify: { sound: true, sources: { nws: { enabled: false } } }, views: Object.keys(CONFIGS).map(function (k) { return { type: "panel", cards: [Object.assign({ type: "custom:" + CONFIGS[k][0] }, CONFIGS[k][1])] }; }) };
 DASH.views[0].cards[0].sources.push({ name: "Backyard", temperature: "sensor.backyard" });

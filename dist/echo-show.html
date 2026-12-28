@@ -24,8 +24,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
 #view>*{display:block;height:100%;}
 #msg{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;
   text-align:center;padding:0 10vw;font-size:3.4vh;line-height:1.5;color:#ccc;}
-#msg.on{display:flex;}
-#msg a{color:#ff8a00;}
+#msg.on{display:flex;background:var(--es-bg,radial-gradient(ellipse at top right,#234365,#101d2e));color:white;flex-direction:column;}
+#msg a{background:var(--es-acc,#ffda97);color:#101d2e;text-decoration:none;border-radius:6vh;padding:1.6vh 3.5vh;}
+#offline{position:fixed;bottom:1.6vh;left:50%;transform:translateX(-50%);padding:1.3vh 3vh;background:#221c19;color:#ffda97;border:1px solid currentColor;border-radius:5vh;font-size:2.7vh;pointer-events:none;}
+#offline[hidden]{display:none;}
 #perf{position:fixed;left:1vh;bottom:1vh;font:1.8vh monospace;color:#9f9;background:rgba(0,0,0,.6);padding:.4vh 1vh;
   border-radius:.6vh;display:none;z-index:9999;pointer-events:none;}
 </style>
@@ -104,13 +106,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
 </head><body>
 <home-assistant></home-assistant>
 <div id="view"></div>
-<div id="msg"></div>
+<div id="msg" class="on" role="status">Connecting to Home Assistant…</div>
+<div id="offline" hidden role="status">Offline · Reconnecting…</div>
 <div id="perf"></div>
 <script>
 /* ===== Home Assistant connection and the `hass` object the cards expect ===== */
 (function () {
   "use strict";
-  var PAGE_VERSION = "1.0.0";
+  var PAGE_VERSION = "2.0.0";
   var t0 = window.performance ? 0 : Date.now();
   function now() { return window.performance ? performance.now() : Date.now() - t0; }
   var timings = {};
@@ -526,6 +529,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
 
   // ---------- start ----------
   conn.addEventListener("ready", function () {
+    document.getElementById("offline").hidden=true;
     if (ready) {   // reconnected: the registries may have changed
       loadInfo().then(changed);
       return;
@@ -547,7 +551,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
       say("Couldn't read the dashboard “" + DASH + "”: " + (e && e.message || e && e.code || e));
     });
   });
-  conn.addEventListener("disconnected", function () { if (hass) { hass = Object.assign({}, hass, { connected: false }); haEl.hass = hass; } });
+  conn.addEventListener("disconnected", function () { if (hass) { document.getElementById("offline").hidden=false; hass = Object.assign({}, hass, { connected: false }); haEl.hass = hass; } });
   // Back from the screensaver or a sleep: make sure the socket still answers.
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden && conn.ready && conn.ws) {

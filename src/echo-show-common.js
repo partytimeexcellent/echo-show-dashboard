@@ -21,12 +21,12 @@
  *         device: office_echo_show_8
  *         node: office_echo_show_8      # its ESPHome node (esphome.<node>_vs_*); auto-detected
  *
- * Plain JavaScript, no dependencies, no build step. ES5-ish for older Chromium.
+ * Plain JavaScript. Run node build.js to bundle the cards and Focus styles.
  */
 (function () {
   "use strict";
 
-  var VERSION = "2.3.0";
+  var VERSION = "3.0.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -79,6 +79,8 @@
     media_room: null,            // entity of this display's room; null = card config
     media_follow: null,          // follow whatever is playing; null = card config
     notify_sound: null,          // alert chime on this display; null = dashboard config
+    timer_names: null,
+    weather_moon: true,
     theme: "midnight",           // colour theme (THEMES below)
     theme_night: "",             // another theme while the sun is down ("" = same)
     weather_sky: null,           // live sky colours behind the weather; null = theme default
@@ -199,7 +201,7 @@
   function rg(a, b, base) {
     return "radial-gradient(110% 90% at 0% 0%," + a + " 0%,transparent 60%),radial-gradient(90% 80% at 100% 100%," + b + " 0%,transparent 60%)," + base;
   }
-  var THEMES = [
+  var LEGACY = [
     { id: "midnight", name: "Midnight", sub: "Navy and amber (default)", sky: true },
     { id: "black", name: "Black", sub: "True black, amber accents", sky: false,
       bg: "#000", base: "#000", shade: "0,0,0", pan1: "#181818", pan2: "#0c0c0c", ov: "rgba(10,10,10,1)" },
@@ -227,8 +229,36 @@
       acc: "#39ff6a", acc1: "#6bff90", acc2: "#1fd14b", hi: "#6bff90", hi2: "#a6ffbd", onAcc: "#001a07",
       font: "'Droid Sans Mono','Roboto Mono',monospace" },
   ];
+  function palette(id, name, sub, base, panel, glow, accent, text) {
+    return {
+      id: id,
+      name: name,
+      sub: sub,
+      sky: true,
+      bg: rg(glow, panel, base),
+      base: base,
+      shade: hexRgb(base),
+      pan1: panel,
+      pan2: base,
+      ov: base,
+      acc: accent,
+      acc1: accent,
+      acc2: accent,
+      hi: accent,
+      hi2: accent,
+      onAcc: text,
+    };
+  }
+  var THEMES = [
+    palette("midnight", "Midnight", "Navy and amber", "#101d2e", "#1c3448", "#43323b", "#ffda97", "#171f2f"),
+    palette("ocean", "Ocean", "Deep teal and mint", "#051f29", "#0b3641", "#17485b", "#82efdf", "#052029"),
+    palette("ember", "Ember", "Charcoal and apricot", "#21181d", "#392227", "#64312d", "#ffad82", "#30141a"),
+    palette("vapor", "Vapor", "Neon pink and cyan", "#0e0a25", "#211445", "#4d1760", "#ff84de", "#200d30"),
+  ];
+
   function themeById(id) {
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    for (var j = 0; j < LEGACY.length; j++) if (LEGACY[j].id === id) return LEGACY[j];
     return THEMES[0];
   }
   function hexRgb(h) {
@@ -789,7 +819,7 @@
     refresh: function () { if (tmKiosk()) tmKioskRead(); else tmFetch(); },
   };
 
-  // ---------- timer badges on the bottom buttons (weather, media, climate pages) ----------
+  // ---------- timer badges on the navigation buttons (weather, media, climate pages) ----------
   // A button with `timers: true` shows the soonest countdown, or "Done" while one rings.
   // open_on_done / open_on_start: jump to the button's page when a timer finishes or a new one
   // starts (by voice, say). Only changes seen while the page shows count: the first update after
@@ -1053,7 +1083,7 @@
   EchoShowSettings.prototype._build = function () {
     if (this._built) return;
     var self = this, root = this.attachShadow({ mode: "open" });
-    root.innerHTML = "<style>" + SET_STYLE + "</style>" +
+    root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + "</style>" +
       '<div class="panel"><div class="rail"><h1>Settings</h1><div class="tabs"></div></div>' +
       '<div class="side"><div class="hd"><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
     this._tabsEl = root.querySelector(".tabs");
@@ -1074,6 +1104,9 @@
       self._tab = t.getAttribute("data-t");
       self._paintTabs();
       self._refresh(true);
+    });
+    this._bodyEl.addEventListener("input", function(ev){
+      if(ev.target.closest(".timerNames"))self._namesEditing=true;
     });
     this._bodyEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest("[data-a]") : null;
@@ -1131,12 +1164,26 @@
     var ae = this.shadowRoot.activeElement;
     if (ae && ae.tagName === "INPUT") return;      // don't wipe what is being typed
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
+    if(!force&&this._tab==="timers"&&this._namesEditing)return;
     if (!force && html === this._html) return;
     this._html = html;
     var top = force ? 0 : this._bodyEl.scrollTop;
     if (this._tab !== "timers" && this._alarmEl) { this._alarmEl._putBack && this._alarmEl._putBack(); this._alarmEl = null; }
     this._bodyEl.innerHTML = html;
     this._bodyEl.scrollTop = top;
+    if (this._tab === "look") {
+      this._bodyEl.querySelectorAll(".pv").forEach((el) => {
+        const t = THEMES.find((t) => el.classList.contains(t.id));
+        if (!t) return;
+        el.innerHTML = EchoFocus.skyTag;
+        const svg = el.firstChild;
+        svg.setAttribute("viewBox", "510 45 770 310");
+        EchoFocus.landscape(svg, null, "", null, false, t.name);
+        // Scope local gradient references across all four thumbnails.
+        svg.innerHTML = svg.innerHTML.replace(/id="/g, 'id="' + t.id + "-").replace(/url\(#/g, "url(#" + t.id + "-");
+      });
+    }
+
     if (this._tab === "timers") this._mountAlarm();
     if (this._tab === "alarms") this._bindPhrase();
   };
@@ -1320,7 +1367,7 @@
       var bg = t.bg || "radial-gradient(110% 90% at 0% 0%,#223567 0%,transparent 60%),radial-gradient(90% 80% at 100% 100%,#0d3b4f 0%,transparent 60%),#0a1022";
       var acc = t.acc || "#ff9f0a", acc2 = t.acc2 || "#ff8a00";
       h += '<div class="th' + (t.id === cur ? " sel" : "") + '" role="button" data-a="pref" data-k="theme" data-v="' + t.id + '"' + (t.font ? ' style="font-family:' + esc(t.font) + '"' : "") + ">" +
-        '<div class="pv" style="background:' + esc(bg) + '"></div><div class="bar" style="background:' + acc + '"></div><div class="bar bar2"></div>' +
+        '<div class="pv ' + t.id + '" style="background:' + esc(bg) + '"></div><div class="bar" style="background:' + acc + '"></div><div class="bar bar2"></div>' +
         '<div class="pill" style="background:linear-gradient(180deg,' + (t.acc1 || "#ffab2e") + "," + acc2 + ')"></div>' +
         '<div class="nm">' + esc(t.name) + "<small>" + esc(t.sub) + "</small></div>" + (t.id === cur ? '<div class="ck">✓</div>' : "") + "</div>";
     });
@@ -1329,7 +1376,7 @@
     h += '<div class="note">Switches automatically between sunset and sunrise (from Home Assistant\'s sun.sun).</div>';
     if (cardsOfType(this._dash || {}, "custom:echo-weather-card").length || !this._dash) {
       var th = themeById(activeTheme || cur), sky = p.weather_sky === null || p.weather_sky === undefined ? th.sky !== false : p.weather_sky;
-      h += '<div class="sec">Weather page</div>' + this._switchRow("Live sky background", "Blue by day, dark at night and grey when it rains. Off uses the theme's background.", sky, "prefbool", ' data-k="weather_sky" data-v="' + (sky ? "0" : "1") + '"');
+      h += '<div class="sec">Weather page</div>' + this._switchRow("Live sky background", "Matches the time of day and current conditions. Off uses the theme's background.", sky, "prefbool", ' data-k="weather_sky" data-v="' + (sky ? "0" : "1") + '"');
     }
     return h;
   };
@@ -1349,6 +1396,7 @@
     var p = Prefs.all();
     var anim = p.weather_animations === null ? c.animations !== false : p.weather_animations;
     h += '<div class="sec">Display</div>';
+    h += this._switchRow("Moon phase", "Show illumination alongside sunrise and sunset when a moon sensor is configured", p.weather_moon, "prefbool", ' data-k="weather_moon" data-v="' + (p.weather_moon ? "0" : "1") + '"');
     h += this._switchRow("Animated weather", "Rain, snow, clouds and sun effects", anim, "prefbool", ' data-k="weather_animations" data-v="' + (anim ? "0" : "1") + '"');
     h += this._switchRow("Wind in the hourly forecast", "Speed and direction under each hour", p.weather_wind !== false, "prefbool", ' data-k="weather_wind" data-v="' + (p.weather_wind !== false ? "0" : "1") + '"');
     return h;
@@ -1368,6 +1416,17 @@
     } else {
       h += this._noDevice();
     }
+    var config = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || {};
+    var named = (config.presets || []).filter((p) => p && p.name).map((p) => String(p.name));
+    var names = Prefs.get("timer_names") || EchoFocus.defaultNames(named);
+    h +=
+      '<div class="sec">Timer names</div><div class="note">Tap a name on New timer. Leave unwanted slots blank.</div><div class="timerNames">' +
+      Array.from(
+        { length: 6 },
+        (_, i) => '<input maxlength="30" placeholder="Name ' + (i + 1) + '" value="' + esc(names[i] || "") + '">'
+      ).join("") +
+      '</div><div class="chips"><div class="chip" role="button" data-a="saveNames">Save names</div><div class="chip" role="button" data-a="resetNames">Reset</div></div>';
+
     var mt = this._device ? this._dev("switch", "vs_mute_timers") : null;
     if (mt) h += this._switchRow("Mute timer alerts", "A finished timer shows its alert without the sound", this._isOn(mt), "toggle", ' data-id="' + esc(mt) + '"');
     return h + '<div class="sec">Alarm volume</div><div class="alarm"></div>' +
@@ -1680,7 +1739,11 @@
   // --- actions ---
   EchoShowSettings.prototype._act = function (a, el) {
     var h = this._hass, id = el.getAttribute("data-id"), v = el.getAttribute("data-v"), k = el.getAttribute("data-k");
-    if (a === "mic") {
+    if(a==="saveNames"||a==="resetNames"){
+      var names=Array.from(this._bodyEl.querySelectorAll(".timerNames input"),el=>el.value.trim()).filter(Boolean);
+      this._namesEditing=false;
+      Prefs.set("timer_names",a==="resetNames"?null:[...new Set(names)]);
+    } else if (a === "mic") {
       this._micToggle();
     } else if (a === "toggle" && id) {
       var on = this._isOn(id);
@@ -1832,31 +1895,87 @@
     var self = this;
     if (!this.shadowRoot) {
       var root = this.attachShadow({ mode: "open" });
-      root.innerHTML = "<style>" + OV_STYLE + '</style><div class="box" role="button"></div>';
+      root.innerHTML = "<style>" + OV_STYLE + EchoFocus.css.alerts + '</style><div class="box" role="button"></div>';
       this._box = root.querySelector(".box");
-      this._box.addEventListener("click", function (ev) { ev.stopPropagation(); if (self.path) navigate(self.path); });
-      this._onPrefs = function () { self._place(); self._paint(); };
+      this._box.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        const alarm = ev.target.closest("[data-press]");
+        if (alarm) {
+          lastHass.callService("button", "press", { entity_id: alarm.dataset.press });
+          return;
+        }
+        const btn = ev.target.closest("[data-finish]");
+        if (btn) {
+          if (self._busy) return;
+          self._busy = true;
+          // Some kiosks silence the entire group even for a single timer ID.
+          // Keep the other rows actionable until the user has handled them.
+          const done = self._finished();
+          const item = done.find((i) => i.t.id === btn.dataset.id);
+          const all = btn.dataset.finish === "all";
+          if (!all && !item) {
+            self._busy = false;
+            return;
+          }
+          const live = self._items.some((i) => i.s === "done" && (all || i.t.id === item.t.id));
+          const stop = live ? Timers.stop(all ? undefined : item.t.id) : Promise.resolve();
+          stop
+            .then(() => {
+              self._pendingDone = all ? [] : done.filter((i) => i !== item);
+              if (btn.dataset.finish === "more") return Timers.start(item.t.name || "", 60);
+            })
+            .catch(() => {
+              self._pendingDone = done;
+              self._problem = "Couldn’t update timers. Check connection.";
+            })
+            .finally(() => {
+              self._busy = false;
+              Timers.refresh();
+              self._paint();
+            });
+        } else if (!self.classList.contains("finished") && self.path) navigate(self.path);
+      });
+      this._onPrefs = function () {
+        self._place();
+        self._paint();
+      };
     }
     window.addEventListener("echo-show-prefs", this._onPrefs);
-    if (!this._unsub) this._unsub = Timers.subscribe(function () { self._fromList(); });
+    if (!this._unsub)
+      this._unsub = Timers.subscribe(function () {
+        self._fromList();
+      });
     this._place();
     this._fromList();
   };
   EchoTimerOverlay.prototype.disconnectedCallback = function () {
     window.removeEventListener("echo-show-prefs", this._onPrefs);
-    if (this._unsub) { this._unsub(); this._unsub = null; }
-    if (this._tick) { clearInterval(this._tick); this._tick = null; }
+    if (this._unsub) {
+      this._unsub();
+      this._unsub = null;
+    }
+    if (this._tick) {
+      clearInterval(this._tick);
+      this._tick = null;
+    }
   };
   // "auto" lets each page pick a spot that doesn't cover its controls (attribute auto-pos).
   EchoTimerOverlay.prototype._place = function () {
     var pos = Prefs.get("overlay");
+    this.classList.toggle("custom", !!pos && pos !== "auto" && pos !== "off");
     if (pos === "auto" || !pos) pos = this.getAttribute("auto-pos") || "top-right";
-    ["top-right", "top-left", "bottom-right", "bottom-left", "media"].forEach(function (c) { this.classList.toggle(c, c === pos); }, this);
+    ["top-right", "top-left", "bottom-right", "bottom-left", "media"].forEach(function (c) {
+      this.classList.toggle(c, c === pos);
+    }, this);
   };
 
   // The page's card passes every hass update; the list itself comes from this display's Kiosk Satellite.
   EchoTimerOverlay.prototype.update = function (hass) {
-    if (hass && !lastHass) { lastHass = hass; activeTheme = null; applyTheme(); }
+    if (hass && !lastHass) {
+      lastHass = hass;
+      activeTheme = null;
+      applyTheme();
+    }
     lastHass = hass || lastHass;
     Timers.hass(hass);
     this._fromList();
@@ -1865,31 +1984,128 @@
     var items = Timers.list().map(function (t) {
       return { s: t.finished ? "done" : t.active ? "active" : "paused", n: tmLabel(t), t: t, dur: t.total };
     });
-    var order = { done: 0, active: 1, paused: 2 }, now = Date.now();
-    items.sort(function (a, b) { return (order[a.s] - order[b.s]) || (tmLeft(a.t, now) - tmLeft(b.t, now)); });
+    var order = { done: 0, active: 1, paused: 2 },
+      now = Date.now();
+    items.sort(function (a, b) {
+      return order[a.s] - order[b.s] || tmLeft(a.t, now) - tmLeft(b.t, now);
+    });
     this._items = items;
     this._paint();
-    var self = this, live = items.some(function (i) { return i.s === "active"; });
-    if (live && !this._tick) this._tick = setInterval(function () { self._paint(); }, 1000);
-    if (!live && this._tick) { clearInterval(this._tick); this._tick = null; }
+    var self = this,
+      live = items.some(function (i) {
+        return i.s === "active";
+      });
+    if (live && !this._tick)
+      this._tick = setInterval(function () {
+        self._paint();
+      }, 1000);
+    if (!live && this._tick) {
+      clearInterval(this._tick);
+      this._tick = null;
+    }
+  };
+
+  EchoTimerOverlay.prototype._finished = function () {
+    const live = this._items.filter((it) => it.s === "done");
+    return live.concat((this._pendingDone || []).filter((it) => !this._items.some((i) => i.t.id === it.t.id)));
   };
 
   EchoTimerOverlay.prototype._paint = function () {
     if (!this._box) return;
-    var show = this._items.length && Prefs.get("overlay") !== "off";
-    if (!show) { this.setAttribute("hidden", ""); return; }
-    this.removeAttribute("hidden");
-    var h = "", now = Date.now();
-    var R = 40, C = 2 * Math.PI * R;
-    this._items.forEach(function (it) {
-      var rem = tmLeft(it.t, now);
-      var f = it.dur > 0 ? clamp(rem / it.dur, 0, 1) : 0;
-      var col = it.s === "done" ? "#ff6b61" : it.s === "paused" ? "rgba(255,255,255,.45)" : "var(--es-hi,#ffb340)";
-      h += '<div class="t ' + it.s + '"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="' + R + '" stroke="rgba(255,255,255,.14)"/>' +
-        '<circle cx="50" cy="50" r="' + R + '" style="stroke:' + col + '" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - (it.s === "done" ? 1 : f))).toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>' +
-        '<div class="tx"><div class="nm">' + esc(it.s === "paused" ? it.n + " · paused" : it.s === "done" ? it.n + " · done" : it.n) + '</div><div class="tm">' + (it.s === "done" ? "Done" : fmtClock(rem)) + "</div></div></div>";
-    });
-    if (h !== this._last) { this._box.innerHTML = h; this._last = h; }
+    const done = this._finished();
+    const strip =
+      !done.length && this._items.length && Prefs.get("overlay") !== "off" && !this.hasAttribute("finished-only");
+    const slug = ownDevice(lastHass),
+      states = lastHass && lastHass.states;
+    const entity = (domain, suffix) => slug && states && states[devEnt(lastHass, slug, domain, suffix)];
+    const ringing = entity("binary_sensor", "alarm_ringing"),
+      until = entity("sensor", "alarm_snoozed_until");
+    const ring = ringing && ringing.state === "on",
+      snoozed = until && Date.parse(until.state) > Date.now();
+    const alarm = ring || snoozed;
+    const press = (kind, label) => {
+      const b = entity("button", kind + "_alarm");
+      return b ? '<button data-press="' + esc(b.entity_id) + '">' + label + "</button>" : "";
+    };
+    const showAlarm = alarm && !done.length && (ring || !this.hasAttribute("finished-only"));
+    this.hidden = !strip && !done.length && !showAlarm;
+    this.classList.toggle("finished", !!done.length || !!ring);
+    if (this.parentElement) {
+      const reserve = !done.length && !ring && !!(strip || showAlarm);
+      this.parentElement.classList.toggle("withStrip", reserve);
+      this.parentElement.classList.toggle(
+        "stripTop",
+        !!(reserve && this.classList.contains("custom") && /^top/.test(Prefs.get("overlay")))
+      );
+    }
+    if (this.hidden) return;
+    let h = "";
+    if (done.length) {
+      const button = (a, id, label) =>
+        '<button data-finish="' + a + '" data-id="' + esc(id) + '">' + label + "</button>";
+      h =
+        '<div class="finishTitle">✓ &nbsp; ' +
+        (done.length === 1 ? "Timer finished" : done.length + " timers finished") +
+        '</div><div class="doneList">' +
+        done
+          .map(
+            (it) =>
+              '<div class="finishedRow"><strong>' +
+              esc(it.n) +
+              "</strong>" +
+              button("more", it.t.id, "+1 min") +
+              button("stop", it.t.id, "Stop") +
+              "</div>"
+          )
+          .join("") +
+        "</div>" +
+        (done.length > 1 ? button("all", "", "Stop all finished") : "") +
+        esc(this._problem || "");
+    } else {
+      this._problem = "";
+      if (showAlarm && ring)
+        h =
+          '<div class="finishTitle">Alarm ringing</div><div class="finishedRow"><strong>' +
+          new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) +
+          "</strong>" +
+          press("snooze", "Snooze") +
+          press("stop", "Stop") +
+          "</div>";
+      else {
+        if (showAlarm)
+          h =
+            '<div class="snooze">Snoozed until ' +
+            new Date(until.state).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) +
+            press("stop", "Stop") +
+            "</div>";
+        const limit = showAlarm ? 2 : 3;
+        if (strip)
+          h +=
+            this._items
+              .slice(0, limit)
+              .map((it, i) => {
+                const rem = tmLeft(it.t, Date.now()),
+                  pct = clamp(rem / (it.dur || 1), 0, 1) * 100;
+                return (
+                  '<div class="t ' +
+                  it.s +
+                  '"><span class="nm">' +
+                  esc(it.n) +
+                  (it.s === "paused" ? " · Paused" : "") +
+                  '</span><b class="tm">' +
+                  fmtClock(rem) +
+                  '</b><i style="width:' +
+                  pct +
+                  '%"></i></div>'
+                );
+              })
+              .join("") + (this._items.length > limit ? "<b>+" + (this._items.length - limit) + "</b>" : "");
+      }
+    }
+    if (h !== this._last) {
+      this._box.innerHTML = h;
+      this._last = h;
+    }
   };
 
   if (!customElements.get("echo-timer-overlay")) customElements.define("echo-timer-overlay", EchoTimerOverlay);
@@ -1905,12 +2121,12 @@
     { s: "media_volume", n: "Media volume", i: "mdi:music-note" },
   ];
   var HUD_STYLE = [
-    ":host{position:fixed;z-index:9999;top:3vh;left:50%;transform:translate(-50%,-2vh);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;}",
+    ":host{position:fixed;z-index:9999;bottom:12vh;left:50%;transform:translate(-50%,2vh);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;}",
     ":host(.on){opacity:1;transform:translate(-50%,0);}",
-    ".box{display:flex;align-items:center;gap:2vh;min-width:42vw;padding:1.8vh 3vh;box-sizing:border-box;background:var(--es-ov,rgba(10,14,28,1));border:1px solid rgba(255,255,255,.14);border-radius:4vh;box-shadow:0 1.6vh 4vh rgba(0,0,0,.5);}",
+    ".box{display:flex;align-items:center;gap:2vh;min-width:52vw;padding:2.6vh 3.5vh;box-sizing:border-box;background:var(--es-ov,rgba(10,14,28,1));border:1px solid rgba(255,255,255,.14);border-radius:4vh;box-shadow:0 1.6vh 4vh rgba(0,0,0,.5);}",
     "ha-icon{--mdc-icon-size:4.4vh;width:4.4vh;height:4.4vh;display:inline-flex;color:var(--es-hi,#ffb340);flex:0 0 auto;}",
     ".mid{flex:1 1 auto;min-width:0;}",
-    ".nm{font-size:2.3vh;opacity:.75;margin-bottom:1vh;}",
+    ".nm{font-size:3vh;opacity:.95;margin-bottom:1vh;}",
     ".tr{height:1.2vh;border-radius:.6vh;background:rgba(255,255,255,.16);overflow:hidden;}",
     ".fill{height:100%;border-radius:.6vh;background:linear-gradient(90deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));transition:width .12s linear;}",
     ".pc{font-size:3.6vh;font-variant-numeric:tabular-nums;min-width:8vh;text-align:right;}",

@@ -20,6 +20,7 @@ var pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
 // Load order matters only for readability; the cards don't depend on each other at load time.
 var FILES = [
+  "echo-focus.js",
   "echo-show-common.js",
   "echo-weather-card.js",
   "echo-clock-card.js",
@@ -36,6 +37,13 @@ function versionOf(src) {
 var parts = [], versions = [];
 FILES.forEach(function (f) {
   var src = fs.readFileSync(path.join(ROOT, "src", f), "utf8");
+  if (f === "echo-focus.js") {
+    var css = {};
+    ["base", "weather", "clock", "climate", "media", "settings", "alerts"].forEach(function (name) {
+      css[name] = fs.readFileSync(path.join(ROOT, "src", name + ".css"), "utf8");
+    });
+    src = src.replace(/\/\* focus styles \*\/\s*\{\}/, function () { return JSON.stringify(css); });
+  }
   new vm.Script(src, { filename: f });              // syntax check
   versions.push(f.replace(/\.js$/, "") + " " + versionOf(src));
   parts.push("\n/* ===== " + f + " ===== */\n" + src.replace(/\s+$/, "") + "\n");
