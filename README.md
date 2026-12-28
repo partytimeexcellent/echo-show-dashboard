@@ -8,6 +8,9 @@ Full-screen Home Assistant dashboard cards for an **Echo Show 8** (or any 1280×
 |---|---|
 | ![Clock page, Timers tab](docs/clock.png) | ![Media page](docs/media.png) |
 | ![Climate page](docs/climate.png) | ![Settings panel](docs/settings.png) |
+| ![Timer shortcuts](docs/timer-start.png) | ![Alarm shortcuts](docs/alarm-start.png) |
+
+![Media station shortcuts](docs/media-start.png)
 
 | | What it does |
 |---|---|
@@ -97,7 +100,7 @@ Import each one with Settings → Automations → Blueprints → **Import bluepr
 
 ### 6. Volume buttons (optional)
 
-The [Echo Volume Buttons](ks-plugin/README.md) Kiosk Satellite plugin takes over the hardware volume buttons: device volume normally, the assistant's volume while it's answering, faster while held. The dashboard shows the new level at the top of the screen whenever a display's volume changes (Settings → Display turns that off). To keep a display's Media volume at its Device volume, turn on Settings → General → **Media follows Device volume**. Install the plugin on each display from [`ks-plugin/dist/`](ks-plugin/dist/) and turn on Kiosk → **Disable volume buttons**; see its README.
+The [Echo Volume Buttons](ks-plugin/README.md) Kiosk Satellite plugin takes over the hardware volume buttons: device volume normally, the assistant's volume while it's answering, faster while held. The dashboard shows the new level at the top of the screen whenever a display's volume changes (Settings → Display turns that off). To keep a display's Media volume at its Device volume, turn on Settings → Voice & privacy → **Media follows Device volume**. Install the plugin on each display from [`ks-plugin/dist/`](ks-plugin/dist/) and turn on Kiosk → **Disable volume buttons**; see its README.
 
 ---
 
@@ -146,7 +149,7 @@ All cards also accept `buttons` (the top-right navigation), `devices` (per-displ
 
 ### Settings panel and this display
 
-The gear button (`action: settings`) works the same on every page. Its **General** and **Display** tabs control the tablet through the entities the [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) app creates in Home Assistant (`switch.<display>_mute`, `switch.<display>_camera_enabled`, `light.<display>_screen`, `number.<display>_volume`, …); only the controls a display actually has are shown. The display is found from its Kiosk Satellite name (e.g. "Kitchen Echo Show 8" → `kitchen_echo_show_8`). If that doesn't match, set it at the top level of the dashboard's raw config. `device` is only used by displays whose name finds no entities and that no `devices` entry matches:
+The gear button (`action: settings`) works the same on every page. Quick controls, **Voice & privacy** and **Display** control the tablet through the entities the [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) app creates in Home Assistant (`switch.<display>_mute`, `switch.<display>_camera_enabled`, `light.<display>_screen`, `number.<display>_volume`, …); only the controls a display actually has are shown. The display is found from its Kiosk Satellite name (e.g. "Kitchen Echo Show 8" → `kitchen_echo_show_8`). If that doesn't match, set it at the top level of the dashboard's raw config. `device` is only used by displays whose name finds no entities and that no `devices` entry matches:
 
 ```yaml
 echo_show:
@@ -160,7 +163,7 @@ Choices made in the Look, Weather, Media and Alerts tabs (theme, weather source,
 
 **Camera:** the Camera switch is Kiosk Satellite's own camera setting; with it off the app doesn't use the camera at all, so motion and face wake for the screensaver stop too. The Video stream switch (only shown if your Kiosk Satellite version has it) controls the RTSP stream on its own. The Echo Show 8 also has a physical camera shutter on top.
 
-**Settings › Look** offers Midnight (mountains), Ocean (Pacific Northwest coast), Ember (desert) and Vapor (neon beach). Choose a second theme for after sunset using `sun.sun`. Settings › Weather can hide moon illumination. Supply the optional `moon` and `aqi` sensors to show those readings. When a moon sensor provides only the phase, the dashboard shows the phase without inventing an illumination percentage.
+**Settings › Appearance** offers Midnight (mountains), Ocean (Pacific Northwest coast), Ember (desert) and Vapor (neon beach). Choose a second theme for after sunset using `sun.sun`. Settings › Weather can hide moon illumination. Supply the optional `moon` and `aqi` sensors to show those readings. When a moon sensor provides only the phase, the dashboard shows the phase without inventing an illumination percentage.
 
 ### echo-weather-card
 
@@ -226,7 +229,7 @@ The settings panel's **Alarms** tab sets the tablet's own Kiosk Satellite alarm 
 
 #### Microphone
 
-The **Microphone** tile on the settings panel's General tab sets Kiosk Satellite's own **Mute microphone**, which stops the wake word and closes the microphone. It uses the display's **VS Mute** switch (`switch.<device>_vs_mute`), so it works on any display with **Expose kiosk entities** turned on under **Settings › ESPHome** in Kiosk Satellite, with no other setup. On a display without that switch, the alarm-settings helper above sets `voice.mute` over the Remote API instead, and without either the tile falls back to the older `switch.<device>_mute`.
+The **Microphone** tile on the settings panel's Voice & privacy page sets Kiosk Satellite's own **Mute microphone**, which stops the wake word and closes the microphone. It uses the display's **VS Mute** switch (`switch.<device>_vs_mute`), so it works on any display with **Expose kiosk entities** turned on under **Settings › ESPHome** in Kiosk Satellite, with no other setup. On a display without that switch, the alarm-settings helper above sets `voice.mute` over the Remote API instead, and without either the tile falls back to the older `switch.<device>_mute`.
 
 The token stays in `secrets.yaml`; the script never prints it, and only `alarms.*` settings and `voice.mute` can be changed through it.
 

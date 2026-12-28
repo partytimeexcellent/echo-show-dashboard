@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -40,7 +40,8 @@
   function lunarDisc(i, size, x = 0, y = 0) {
     const f = fractions[i],
       rx = Math.abs(1 - 2 * f) * 46;
-    const path = "M50 4A46 46 0 0 1 50 96A" + rx + " 46 0 0 " + Number(f > 0.5) + " 50 4Z";
+    const path =
+      "M50 4A46 46 0 0 1 50 96A" + rx + " 46 0 0 " + Number(f > 0.5) + " 50 4Z";
     return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${lunarNames[i]}"><circle cx="50" cy="50" r="46" fill="#223451" stroke="#91a7cc" stroke-width="2.5"/><path d="${path}" fill="#fff4cf" transform="${i > 4 ? "translate(100) scale(-1 1)" : ""}"/><g fill="#7686a6" opacity=".19"><circle cx="33" cy="39" r="9"/><circle cx="60" cy="65" r="10"/><circle cx="68" cy="33" r="6"/><circle cx="41" cy="71" r="5"/></g></svg>`;
   }
   function solar(up) {
@@ -61,10 +62,15 @@
       a = sun && sun.attributes;
     const afterDark = sun
       ? sun.state === "below_horizon"
-      : condition === "clear-night" || new Date().getHours() < 6 || new Date().getHours() >= 20;
+      : condition === "clear-night" ||
+        new Date().getHours() < 6 ||
+        new Date().getHours() >= 20;
     const phase = preview
       ? 2
-      : a && a.elevation != null && Math.abs(a.elevation) < 6 && typeof a.rising === "boolean"
+      : a &&
+          a.elevation != null &&
+          Math.abs(a.elevation) < 6 &&
+          typeof a.rising === "boolean"
         ? a.rising
           ? 0
           : 2
@@ -95,7 +101,8 @@
       let seed = Math.floor(x * 39 + y * 91),
         crown = "";
       const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const xy = (x, y) => Math.round(x * 10) / 10 + " " + Math.round(y * 10) / 10;
+      const xy = (x, y) =>
+        Math.round(x * 10) / 10 + " " + Math.round(y * 10) / 10;
       for (const [angle, len, bend] of [
         [-147, 83, 62],
         [-116, 99, 53],
@@ -114,13 +121,26 @@
           ay = len * Math.sin(theta),
           cx = ax * 0.55 + sign * bend * 0.19,
           cy = ay * 0.5 - bend;
-        const point = (t) => [2 * cx * t * (1 - t) + ax * t * t, 2 * cy * t * (1 - t) + ay * t * t];
-        crown += '<path d="M0 3Q' + xy(cx, cy - 4) + " " + xy(ax, ay) + "Q" + xy(cx, cy + 3) + ' 0 5Z"/>';
+        const point = (t) => [
+          2 * cx * t * (1 - t) + ax * t * t,
+          2 * cy * t * (1 - t) + ay * t * t,
+        ];
+        crown +=
+          '<path d="M0 3Q' +
+          xy(cx, cy - 4) +
+          " " +
+          xy(ax, ay) +
+          "Q" +
+          xy(cx, cy + 3) +
+          ' 0 5Z"/>';
         for (let j = 1; j <= 24; j++) {
           const t = j / 26,
             [u, v] = point(t),
             [uu, vv] = point(t + 0.053);
-          const h = (10 + 19 * Math.sin(t * Math.PI)) * (1.18 - t * 0.46) * (0.61 + r() * 0.62);
+          const h =
+            (10 + 19 * Math.sin(t * Math.PI)) *
+            (1.18 - t * 0.46) *
+            (0.61 + r() * 0.62);
           const deltaX = uu - u,
             deltaY = vv - v,
             mag = Math.hypot(deltaX, deltaY);
@@ -128,8 +148,14 @@
             if (r() < 0.12) continue;
             const dir = Math.atan2(deltaY, deltaX) + side * (1.25 - t * 0.79);
             const l = h * (side === sign ? 1 : 0.58);
-            const end = xy(u + Math.cos(dir) * l, v + Math.sin(dir) * l + l * 0.48);
-            const mid = xy(u + Math.cos(dir) * l * 0.48, v + Math.sin(dir) * l * 0.46);
+            const end = xy(
+              u + Math.cos(dir) * l,
+              v + Math.sin(dir) * l + l * 0.48,
+            );
+            const mid = xy(
+              u + Math.cos(dir) * l * 0.48,
+              v + Math.sin(dir) * l * 0.46,
+            );
             crown +=
               '<path d="M' +
               xy(u, v) +
@@ -170,7 +196,16 @@
         '" y2="' +
         Number(!h) +
         '">' +
-        colors.map((v, i) => '<stop offset="' + i / (colors.length - 1) + '" stop-color="' + v + '"/>').join("") +
+        colors
+          .map(
+            (v, i) =>
+              '<stop offset="' +
+              i / (colors.length - 1) +
+              '" stop-color="' +
+              v +
+              '"/>',
+          )
+          .join("") +
         "</linearGradient>";
       let s = `<defs>
  ${grad("vsky", [a, b, c, d])}${grad("vsea", [night ? "#7829bb" : "#cc38ac", "#5533bd", "#171957", "#090e2f"])}
@@ -211,7 +246,9 @@
               `<path transform="translate(${400 + i * 245} ${(i % 2) * 28})" fill="#342059" d="M-45 157q46-53 101-41q72-64 160-8q57-19 126 21l90 17Z"/>`,
           ) +
           "</g>";
-      if (wet === 4) s += '<path d="M963 101l-53 65 31-6-54 67 90-89-36 9z" fill="#fff6ae"/>';
+      if (wet === 4)
+        s +=
+          '<path d="M963 101l-53 65 31-6-54 67 90-89-36 9z" fill="#fff6ae"/>';
       s +=
         '<rect y="226" width="1280" height="574" fill="#0f0a2a"/><rect y="226" width="1280" height="151" fill="url(#vsea)"/><path d="M0 226H1280" stroke="#6efffc" stroke-width="2"/>';
       s += many(144, (i) => {
@@ -233,7 +270,8 @@
         palms(1266, 141, 0.83);
       s +=
         '<path d="M0 176Q588 206 751 272L630 402H0ZM1280 238Q1213 216 1091 259L1020 406H1280Z" fill="#0c0925"/>';
-      if (wet === 5) s += '<rect width="1280" height="300" fill="#e0bde8" opacity=".31"/>';
+      if (wet === 5)
+        s += '<rect width="1280" height="300" fill="#e0bde8" opacity=".31"/>';
       if ([3, 4, 6].includes(wet))
         s +=
           '<g class="' +
@@ -270,14 +308,36 @@
     function shoreArt(desert, night, hazy, x) {
       let n = 912;
       const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
-      const draw = (num, f) => Array.from({ length: num }, (_, i) => f(i)).join("");
-      const path = (d, c, op = 1) => '<path d="' + d + '" fill="' + c + '" opacity="' + op + '"/>';
+      const draw = (num, f) =>
+        Array.from({ length: num }, (_, i) => f(i)).join("");
+      const path = (d, c, op = 1) =>
+        '<path d="' + d + '" fill="' + c + '" opacity="' + op + '"/>';
       const line = (d, c, w, op = 1) =>
-        '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" opacity="' + op + '"/>';
+        '<path d="' +
+        d +
+        '" fill="none" stroke="' +
+        c +
+        '" stroke-width="' +
+        w +
+        '" opacity="' +
+        op +
+        '"/>';
       const group = (t, body) => '<g transform="' + t + '">' + body + "</g>";
-      const tint = night ? "#131836" : hazy ? "#364859" : desert ? "#b05346" : "#3d858e";
+      const tint = night
+        ? "#131836"
+        : hazy
+          ? "#364859"
+          : desert
+            ? "#b05346"
+            : "#3d858e";
       const dark = night ? "#0a1026" : desert ? "#331829" : "#092b35";
-      const light = night ? "#8faffc" : hazy ? "#b5cdd5" : desert ? "#ffb55f" : "#ffdfa0";
+      const light = night
+        ? "#8faffc"
+        : hazy
+          ? "#b5cdd5"
+          : desert
+            ? "#ffb55f"
+            : "#ffdfa0";
       if (desert) {
         const cactus = (cx, y, s, flip) =>
           group(
@@ -303,7 +363,12 @@
                 "M-10-43L-2-61L1-89L8-92L10-74L14-68L14-95L24-87L27-51L32-39L42-42L46-23L53-27L56-72L57-38L68-17L99 5L52 0L19-16L-26-8Z",
                 night ? "#261531" : "#642338",
               ) +
-              line("M-32-30L-9-32M-49-17L-21-19M-61-6L-17-9M-5-58L10-59M44-74L44-48", light, 1.8, 0.52),
+              line(
+                "M-32-30L-9-32M-49-17L-21-19M-61-6L-17-9M-5-58L10-59M44-74L44-48",
+                light,
+                1.8,
+                0.52,
+              ),
           );
         return (
           path(
@@ -314,9 +379,19 @@
           tower(808, 213, 0.71, 0.67, -1) +
           tower(1110, 228, 1, 1.13) +
           tower(1245, 214, 0.62, 0.78) +
-          path("M0 204Q651 185 885 220L1053 211L1177 234L1280 214V800H0Z", night ? "#332041" : "#c95740") +
-          path("M0 220Q627 167 820 234T1280 233V800H0Z", night ? "#251733" : "#86313a") +
-          path("M699 221Q865 265 972 238Q1033 223 1108 236Q1030 230 974 250Q888 274 699 221Z", light, 0.5) +
+          path(
+            "M0 204Q651 185 885 220L1053 211L1177 234L1280 214V800H0Z",
+            night ? "#332041" : "#c95740",
+          ) +
+          path(
+            "M0 220Q627 167 820 234T1280 233V800H0Z",
+            night ? "#251733" : "#86313a",
+          ) +
+          path(
+            "M699 221Q865 265 972 238Q1033 223 1108 236Q1030 230 974 250Q888 274 699 221Z",
+            light,
+            0.5,
+          ) +
           path("M0 245Q477 164 873 261Q1061 295 1280 212V800H0Z", dark) +
           cactus(716, 244, 0.86, 1) +
           cactus(657, 247, 0.49, -1) +
@@ -325,7 +400,10 @@
           draw(80, () => {
             const a = 550 + rand() * 750,
               b = 255 + rand() * 34;
-            return path("M" + a + " " + b + "l-7-13 9 10 1-17 3 15 8-8-6 16Z", dark);
+            return path(
+              "M" + a + " " + b + "l-7-13 9 10 1-17 3 15 8-8-6 16Z",
+              dark,
+            );
           })
         );
       }
@@ -344,9 +422,14 @@
             "M-69 0L-51-15L-46-33L-38-36L-26-76L-18-87L-6-91L-1-98L10-93L23-70L31-66L36-42L47-32L51-13L72 0Z",
             dark,
           ) +
-            path("M-63-2L-43-21L-39-36L-26-76L-18-87L-6-91L-1-98L-9-74L-15-72L-20-45L-29-32L-32-15Z", tint) +
+            path(
+              "M-63-2L-43-21L-39-36L-26-76L-18-87L-6-91L-1-98L-9-74L-15-72L-20-45L-29-32L-32-15Z",
+              tint,
+            ) +
             path("M-28-5L-6-38L3-74L9-61L7-43L-4-28L-3-18Z", tint, 0.5) +
-            draw(9, (i) => fir(-19 + 3 * i, -85 - (i % 6), 5 + rand() * 11, dark)),
+            draw(9, (i) =>
+              fir(-19 + 3 * i, -85 - (i % 6), 5 + rand() * 11, dark),
+            ),
         );
       let art =
         '<defs><linearGradient id="pacific" x2="0" y2="1"><stop stop-color="' +
@@ -356,10 +439,17 @@
         '"/><stop offset="1" stop-color="' +
         dark +
         '"/></linearGradient></defs>';
-      art += path("M0 195H1280V369H0Z", "url(#pacific)") + path("M0 360H1280V800H0Z", dark);
+      art +=
+        path("M0 195H1280V369H0Z", "url(#pacific)") +
+        path("M0 360H1280V800H0Z", dark);
       art += draw(134, () =>
         line(
-          "M" + (498 + rand() * 790) + " " + (196 + rand() * 85) + "h" + (7 + rand() * 60),
+          "M" +
+            (498 + rand() * 790) +
+            " " +
+            (196 + rand() * 85) +
+            "h" +
+            (7 + rand() * 60),
           "#d3fffb",
           rand() * 2,
           0.39,
@@ -367,35 +457,78 @@
       );
       art += draw(47, (i) =>
         line(
-          "M" + (x - rand() * 76) + " " + (196 + i * 1.25) + "h" + (8 + rand() * 80),
+          "M" +
+            (x - rand() * 76) +
+            " " +
+            (196 + i * 1.25) +
+            "h" +
+            (8 + rand() * 80),
           light,
           1 + rand(),
           0.67 - i / 94,
         ),
       );
-      art += path("M1280 145L1180 151L1110 175L1065 182L1020 196H1280Z", tint, 0.63);
+      art += path(
+        "M1280 145L1180 151L1110 175L1065 182L1020 196H1280Z",
+        tint,
+        0.63,
+      );
       art +=
         stack(813, 217, 0.93, 0.96) +
         stack(896, 212, 0.41, 0.66) +
         stack(928, 208, 0.26, 0.4) +
         stack(659, 220, 0.53, 1.6);
-      art += path("M1280 163L1210 171L1183 184L1112 193L1087 212L1153 220L1280 218Z", dark);
-      art += draw(39, (i) =>
-        fir(1109 + 5 * i, 200 - i * 0.9, (15 + rand() * 49) * Math.min(1, (i + 3) / 13), dark),
+      art += path(
+        "M1280 163L1210 171L1183 184L1112 193L1087 212L1153 220L1280 218Z",
+        dark,
       );
-      art += path("M1280 220Q989 229 1107 243T909 304L1280 402Z", night ? "#485069" : "#b8a590");
+      art += draw(39, (i) =>
+        fir(
+          1109 + 5 * i,
+          200 - i * 0.9,
+          (15 + rand() * 49) * Math.min(1, (i + 3) / 13),
+          dark,
+        ),
+      );
+      art += path(
+        "M1280 220Q989 229 1107 243T909 304L1280 402Z",
+        night ? "#485069" : "#b8a590",
+      );
       art += draw(3, (i) =>
         group(
           "translate(" + -14 * i + " " + -7 * i + ")",
-          line("M1280 221Q1012 230 1106 242Q1197 256 897 292", "#dbfff7", 3 - i, 0.84),
+          line(
+            "M1280 221Q1012 230 1106 242Q1197 256 897 292",
+            "#dbfff7",
+            3 - i,
+            0.84,
+          ),
         ),
       );
-      art += line("M671 221Q806 217 859 222T989 219M891 233L1002 230", "#dafff9", 2, 0.83);
+      art += line(
+        "M671 221Q806 217 859 222T989 219M891 233L1002 230",
+        "#dafff9",
+        2,
+        0.83,
+      );
       art += path("M0 186L673 215L766 273L914 318L1280 245V800H0Z", dark);
-      art += draw(18, (i) => fir(542 + i * 10, 214 + Math.max(0, i - 12) * 7, 32 + rand() * 64, dark));
+      art += draw(18, (i) =>
+        fir(
+          542 + i * 10,
+          214 + Math.max(0, i - 12) * 7,
+          32 + rand() * 64,
+          dark,
+        ),
+      );
       art += draw(3, (i) =>
         group(
-          "translate(" + (872 + i * 28) + " " + (124 + Math.sin(i * 4) * 16) + ") scale(" + (1 - i * 0.14) + ")",
+          "translate(" +
+            (872 + i * 28) +
+            " " +
+            (124 + Math.sin(i * 4) * 16) +
+            ") scale(" +
+            (1 - i * 0.14) +
+            ")",
           line("M-10 0Q-3-1 0 4Q3-2 10-2", dark, 2.2),
         ),
       );
@@ -436,13 +569,20 @@
       "#" +
       [0, 2, 4]
         .map((j) =>
-          Math.round(parseInt(a.slice(j, j + 2), 16) * (1 - f) + parseInt(b.slice(j, j + 2), 16) * f)
+          Math.round(
+            parseInt(a.slice(j, j + 2), 16) * (1 - f) +
+              parseInt(b.slice(j, j + 2), 16) * f,
+          )
             .toString(16)
             .padStart(2, "0"),
         )
         .join("");
     const colors = skyColors[phase].map((c, i) =>
-      mix(c, layer ? layer[i] : c, layer ? (night ? 0.32 : phase === 1 ? 0.96 : 0.73) : 0),
+      mix(
+        c,
+        layer ? layer[i] : c,
+        layer ? (night ? 0.32 : phase === 1 ? 0.96 : 0.73) : 0,
+      ),
     );
     if (palette === "Ocean") {
       const targets = night
@@ -450,7 +590,11 @@
         : ["064460", "259294", "e5e8c5", "46858a", "155665", "053542"];
       colors.forEach(
         (c, i) =>
-          (colors[i] = mix(c.slice(1), targets[i], i > 2 ? 0.88 : i === 2 ? 0.24 : wet >= 2 ? 0.32 : 0.68)),
+          (colors[i] = mix(
+            c.slice(1),
+            targets[i],
+            i > 2 ? 0.88 : i === 2 ? 0.24 : wet >= 2 ? 0.32 : 0.68,
+          )),
       );
     }
     const biome = palette;
@@ -458,14 +602,26 @@
       colors.splice(
         0,
         3,
-        ...(phase === 1 ? ["#4e4e7d", "#f79e66", "#ffe097"] : ["#4a2147", "#ff7554", "#ffdd77"]),
+        ...(phase === 1
+          ? ["#4e4e7d", "#f79e66", "#ffe097"]
+          : ["#4a2147", "#ff7554", "#ffdd77"]),
       );
     const [topC, midC, lowC, ridge, near, base] = colors;
     let state = 137;
     const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
     const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
-    const sunX = biome === "Ocean" ? 992 : biome === "Ember" ? 966 : [882, 1009, 1037, 984][phase],
-      sunY = biome === "Ocean" || biome === "Ember" ? (phase === 1 ? 154 : 190) : [224, 157, 218, 155][phase];
+    const sunX =
+        biome === "Ocean"
+          ? 992
+          : biome === "Ember"
+            ? 966
+            : [882, 1009, 1037, 984][phase],
+      sunY =
+        biome === "Ocean" || biome === "Ember"
+          ? phase === 1
+            ? 154
+            : 190
+          : [224, 157, 218, 155][phase];
     let svg = `<defs>
  <linearGradient id="atmo" x2="0" y2="1"><stop stop-color="${topC}"/><stop offset=".22" stop-color="${midC}"/><stop offset=".37" stop-color="${lowC}"/><stop offset=".59" stop-color="${base}"/><stop offset="1" stop-color="#081727"/></linearGradient>
  <linearGradient id="read" x2="1" y2="0"><stop stop-color="#08172d" stop-opacity=".97"/><stop offset=".38" stop-color="#102039" stop-opacity=".83"/><stop offset=".71" stop-color="#11233e" stop-opacity="0"/></linearGradient>
@@ -491,15 +647,26 @@
       const bank = (x, y, w, h) =>
         `<path transform="translate(${x} ${y}) scale(${w / 300} ${h / 100})" d="M0 90 Q28 75 51 76 Q76 42 105 50 Q153 -27 206 41 Q245 34 260 68 Q280 70 300 90 Q150 106 0 90" fill="url(#puff)"/>`;
       const clouds = many(16, (i) =>
-        bank(180 + i * 72, random() * 142 - 55, 230 + random() * 420, 50 + random() * 120),
+        bank(
+          180 + i * 72,
+          random() * 142 - 55,
+          230 + random() * 420,
+          50 + random() * 120,
+        ),
       );
-      svg += '<g class="breeze" opacity="' + (night ? 0.42 : 0.78) + '">' + clouds + "</g>";
+      svg +=
+        '<g class="breeze" opacity="' +
+        (night ? 0.42 : 0.78) +
+        '">' +
+        clouds +
+        "</g>";
     }
     if (wet === 4)
       svg +=
         '<path d="M1050 102L987 161L1016 155L945 239L1044 144L1012 150Z" fill="#fff7fa" style="filter:drop-shadow(0 0 9px #bcb6ff)"/>';
     state = 87;
-    if (biome === "Ocean" || biome === "Ember") svg += shoreArt(biome === "Ember", night, wet > 1, sunX);
+    if (biome === "Ocean" || biome === "Ember")
+      svg += shoreArt(biome === "Ember", night, wet > 1, sunX);
     else
       for (let j = 0; j < 6; j++) {
         let d = "M-2 810",
@@ -521,7 +688,14 @@
             if (snow) ice += "M" + (x + 4) + " " + (y + 4 - h) + "l-2 6h4Z";
           }
         }
-        const col = j === 0 ? ridge : j === 1 ? near : j === 2 ? base : mix(base.slice(1), "081622", (j - 2) / 3);
+        const col =
+          j === 0
+            ? ridge
+            : j === 1
+              ? near
+              : j === 2
+                ? base
+                : mix(base.slice(1), "081622", (j - 2) / 3);
         svg +=
           '<path fill="' +
           col +
@@ -578,7 +752,8 @@
   // Presentation layer for the forecast. Keep the original plot coordinates.
   function polish(svg, rows, hours) {
     const all = (s) => Array.from(svg.querySelectorAll(s));
-    const set = (el, attrs) => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    const set = (el, attrs) =>
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
     const width = svg.viewBox.baseVal.width / Math.max(7, rows.length),
       unit = innerHeight / 800;
     svg.querySelector("defs").insertAdjacentHTML(
@@ -592,7 +767,11 @@
  <linearGradient id="clouds" x2=".25" y2="1"><stop stop-color="#fffdf4"/><stop offset=".55" stop-color="#e9f0ff"/><stop offset="1" stop-color="#a6bad7"/></linearGradient>`,
     );
     const fade = (a, b, t) =>
-      "rgb(" + a.map((n, j) => Math.round(n + (b[j] - n) * Math.max(0, Math.min(1, t)))).join(",") + ")";
+      "rgb(" +
+      a
+        .map((n, j) => Math.round(n + (b[j] - n) * Math.max(0, Math.min(1, t))))
+        .join(",") +
+      ")";
     const high = rows
       .filter((r) => r.hi != null)
       .map((r) => fade([255, 221, 138], [255, 133, 100], (r.hi - 58) / 20));
@@ -602,13 +781,21 @@
     all("#ewcHi stop").forEach((s, i) => set(s, { "stop-color": high[i] }));
     all("#ewcLo stop").forEach((s, i) => set(s, { "stop-color": low[i] }));
     const paths = all(":scope > path[stroke]");
-    if (!hours && paths.length === 2 && rows.length > 1 && rows.every((r) => r.hi != null && r.lo != null)) {
+    if (
+      !hours &&
+      paths.length === 2 &&
+      rows.length > 1 &&
+      rows.every((r) => r.hi != null && r.lo != null)
+    ) {
       const upper = paths[0].getAttribute("d"),
         lower = paths[1].getAttribute("d");
       const points = lower.match(/-?[\d.]+ -?[\d.]+/g).reverse();
       let band = upper + " L" + points.shift();
       while (points.length) band += " C" + points.splice(0, 3).join(" ");
-      paths[0].insertAdjacentHTML("beforebegin", '<path fill="url(#band)" d="' + band + ' Z"/>');
+      paths[0].insertAdjacentHTML(
+        "beforebegin",
+        '<path fill="url(#band)" d="' + band + ' Z"/>',
+      );
     }
     const points = [];
     let ih = 0,
@@ -618,7 +805,12 @@
       if (row.lo != null) points.push(low[il++]);
     });
     all(":scope > circle").forEach((c, i) =>
-      set(c, { fill: points[i], stroke: "#152333", "stroke-width": 2 * unit, r: 6.8 * unit }),
+      set(c, {
+        fill: points[i],
+        stroke: "#152333",
+        "stroke-width": 2 * unit,
+        r: 6.8 * unit,
+      }),
     );
     all(":scope > rect").forEach((r) => {
       set(r, { fill: "url(#rainbar)", rx: 8 });
@@ -627,7 +819,9 @@
     if (!hours && rows[0].top === "Today")
       svg.insertAdjacentHTML(
         "afterbegin",
-        '<rect x="6" y="-10" width="' + (width - 12) + '" height="100%" rx="24" fill="url(#today)"/>',
+        '<rect x="6" y="-10" width="' +
+          (width - 12) +
+          '" height="100%" rx="24" fill="url(#today)"/>',
       );
     all(":scope > svg").forEach((el, i) => {
       if (rows[i].night) return;
@@ -660,8 +854,17 @@
     all(".txt text").forEach((el, i) => {
       const txt = el.textContent;
       if (i < rows.length * 2 && !txt.endsWith("°") && !txt.endsWith("%")) {
-        if (i % 2 === 1) set(el, { fill: "#bdc9dc", "font-weight": 450, "font-size": 25 * unit });
-        else set(el, { fill: i === 0 && !hours ? "#ffda95" : "#fffaf2", "font-weight": 600 });
+        if (i % 2 === 1)
+          set(el, {
+            fill: "#bdc9dc",
+            "font-weight": 450,
+            "font-size": 25 * unit,
+          });
+        else
+          set(el, {
+            fill: i === 0 && !hours ? "#ffda95" : "#fffaf2",
+            "font-weight": 600,
+          });
       } else if (txt.endsWith("°")) {
         const isHigh = el.getAttribute("fill") === "#fff";
         set(el, {
@@ -670,14 +873,137 @@
           "font-weight": isHigh ? 600 : 500,
           y: +el.getAttribute("y") + (isHigh ? -3 : 6),
         });
-      } else if (txt.endsWith("%")) set(el, { "font-size": 29 * unit, fill: "#acdaff" });
+      } else if (txt.endsWith("%"))
+        set(el, { "font-size": 29 * unit, fill: "#acdaff" });
     });
   }
 
   function defaultNames(named) {
-    return [...new Set(named.concat(["Pasta", "Oven", "Rice", "Eggs", "Tea", "Bread"]))].slice(0, 6);
+    return [
+      ...new Set(
+        named.concat(["Pasta", "Oven", "Rice", "Eggs", "Tea", "Bread"]),
+      ),
+    ].slice(0, 6);
+  }
+  const lines = {
+    "weather-partly-cloudy":
+      "M9 20h9a4 4 0 0 0 .1-8 5.6 5.6 0 0 0-10.6 1A3.6 3.6 0 0 0 9 20ZM4.7 12A4.6 4.6 0 1 1 13 7M8.6 1v1M2.6 3l.9.9M1 9h1.3M14.8 3l-.9.9",
+    "clock-outline": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2.5",
+    music: "M2 10v4m4-8v12M10 2v20m4-15v10m4-12v14m4-9v4",
+    thermostat:
+      "M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 9v8m6-12h3m-3 4h2m-2 4h3M13 17a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
+    "home-outline": "M3 10 12 2l9 8v9q0 2-2 2h-5v-7h-4v7H5q-2 0-2-2Z",
+    "chevron-down": "M6 9l6 6 6-6",
+    "chevron-right": "M9 6l6 6-6 6",
+    "arrow-left": "M4 12h16M11 5l-7 7 7 7",
+    plus: "M4 12h16M12 4v16",
+    minus: "M4 12h16",
+    close: "M5 5l14 14M19 5 5 19",
+    timer: "M4 13a8 8 0 1 1 16 0 8 8 0 1 1-16 0ZM10 2h4M12 9v4l3-2M19 7l2-2",
+    alarm:
+      "M4 13a8 8 0 1 1 16 0 8 8 0 1 1-16 0ZM12 9v4l3 2M2 6l4-4m12 0 4 4M7 20l-1 2m11-2 1 2",
+    calendar:
+      "M3 7q0-2 2-2h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2ZM3 10h18M8 2v5m8-5v5M8 15h2m4 0h2",
+    tune: "M3 7h6m5 0h7M3 17h10m5 0h3M14 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m4 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
+    chart: "M4 20v-6m5 6V4m6 16V9m5 11V6",
+    rooms: "M3 3h18v18H3zM3 12h8m0-9v12m0 6v-2m6-8h4",
+    speaker:
+      "M5 5q0-3 3-3h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3ZM16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 6v.5",
+    volume: "M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q6 7 0 14",
+    mute: "M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6",
+    queue: "M3 5h17M3 11h10M3 17h7m6-4 6 4-6 4Z",
+    browse: "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
+    shuffle:
+      "M3 6h2c7 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-6q2-2 4-2h3m-3-3 3 3-3 3",
+    repeat: "M3 11V9q0-3 3-3h14m-3-3 3 3-3 3m4 4v2q0 3-3 3H4m3 3-3-3 3-3",
+    play: "M6 4l14 8-14 8Z",
+    pause: "M8 5v14m8-14v14",
+    next: "M5 5l11 7-11 7ZM19 5v14",
+    previous: "M19 5 8 12l11 7ZM5 5v14",
+    mic: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-3 0h6",
+    camera: "M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+    clean:
+      "M9 3q0 7 7 7-7 0-7 8 0-8-7-8 7 0 7-7ZM18 13v8m-4-4h8M18 2v5m-2.5-2.5h5",
+    light:
+      "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+    look: "M12 2a10 10 0 1 0 0 20q3 0 2-3t3-4q5 0 5-4 0-8-10-9ZM6 12h.2m2-5h.2m5-1h.2m4 4h.2",
+    bell: "M5 12q0-8 7-8t7 8l2 5H3ZM10 21h4M12 2v2",
+    info: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v6m0-10v.4",
+    edit: "M4 16 17 3l4 4-13 13-5 1ZM14 6l4 4",
+  };
+
+  function icon(n, w = 34) {
+    const svg = (s, attr = "") =>
+      '<svg aria-hidden="true" width="' +
+      w +
+      '" height="' +
+      w +
+      '" viewBox="0 0 24 24" ' +
+      attr +
+      ">" +
+      s +
+      "</svg>";
+    if (n === "cog")
+      return svg(
+        '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="' +
+          Array.from({ length: 32 }, (_, j) => {
+            const a = ((j - 0.5) * Math.PI) / 16,
+              r = j % 4 < 2 ? 10.65 : 8.65;
+            return (
+              (j ? "L" : "M") +
+              (12 + Math.cos(a) * r) +
+              " " +
+              (12 + Math.sin(a) * r)
+            );
+          }).join(" ") +
+          'Z"/><circle cx="12" cy="12" r="3.8"/></g>',
+      );
+    if (Object.prototype.hasOwnProperty.call(lines, n))
+      return svg(
+        '<path d="' +
+          lines[n] +
+          '" fill="' +
+          (["play", "next", "previous"].includes(n) ? "currentColor" : "none") +
+          '" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="' +
+          (n === "pause" ? 4 : 1.75) +
+          '"/>',
+      );
+
+    return "";
+  }
+  function navigation(root, buttons) {
+    const aliases = {
+      "speaker-multiple": "music",
+      "music-note": "music",
+      "home-thermometer-outline": "thermostat",
+      "thermostat-auto": "thermostat",
+      "cog-outline": "cog",
+      clock: "clock-outline",
+    };
+    root.querySelectorAll(".btns .btn").forEach((btn) => {
+      const b = buttons[Number(btn.dataset.i)];
+      const key = (b.icon || "").replace(/^mdi:/, "");
+      const name = aliases[key] || key;
+      const svg = icon(name, 44);
+      const original = btn.querySelector("ha-icon");
+      if (svg && original) original.outerHTML = svg;
+      btn.setAttribute(
+        "aria-label",
+        b.name ||
+          {
+            "clock-outline": "Clock",
+            music: "Media",
+            thermostat: "Climate",
+            cog: "Settings",
+            "weather-partly-cloudy": "Weather",
+          }[name] ||
+          key,
+      );
+    });
   }
   window.EchoFocus = {
+    icon,
+    navigation,
     defaultNames,
     css,
     skyTag,

@@ -191,10 +191,10 @@ function fakeHA(fx) {
     check((await shown(page)) === "echo-weather-card", "first view is the weather card");
     const icons = await page.evaluate(() => {
       const card = document.querySelector("echo-weather-card");
-      const all = Array.from(card.shadowRoot.querySelectorAll("ha-icon"));
-      return { n: all.length, drawn: all.filter((i) => i.shadowRoot && i.shadowRoot.querySelector("path[d]")).length };
+      const all = Array.from(card.shadowRoot.querySelectorAll(".btns .btn"));
+      return { n: all.length, drawn: all.filter((i) => i.querySelector("svg path[d]") || i.querySelector("ha-icon")?.shadowRoot?.querySelector("path[d]")).length };
     });
-    check(icons.n > 0 && icons.drawn === icons.n, "ha-icon draws MDI icons", `${icons.drawn}/${icons.n}`);
+    check(icons.n > 0 && icons.drawn === icons.n, "all navigation icons render as vector paths", `${icons.drawn}/${icons.n}`);
     const t = await page.evaluate(() => window.EchoShowPage.timings);
     console.log("     timings (ms, local):", JSON.stringify(t));
     await page.screenshot({ path: path.join(OUT, "page-weather.png") });

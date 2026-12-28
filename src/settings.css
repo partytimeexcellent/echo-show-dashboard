@@ -111,3 +111,246 @@
   font-size: 3vh;
   border-radius: 1.4vh;
 }
+.panel {
+  background:
+    radial-gradient(
+      ellipse at 84% 5%,
+      rgba(var(--es-acc-rgb), 0.13),
+      transparent 56%
+    ),
+    var(--es-bg);
+}
+.panel .rail {
+  display: none;
+}
+.panel.quick .rail {
+  display: flex;
+  flex-basis: 49%;
+  margin: 16vh 2vw 4vh 0;
+  padding: 0 2.6vw 0 4vw;
+  background: none;
+  border-right: none;
+}
+.rail h1,
+.quick .back {
+  display: none;
+}
+.quick .hd {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 3vh 3.6vw;
+}
+.quick .body {
+  margin-top: 16vh;
+  padding: 0 3.6vw;
+}
+.quick .tab {
+  color: white;
+  border-bottom: 1px solid #ffffff24;
+  border-radius: 0;
+  height: 8.6vh;
+  font-size: 3.6vh;
+  padding: 0;
+}
+.quick .tab + .tab {
+  margin: 0;
+}
+.quick .tab:after {
+  content: "›";
+  margin-left: auto;
+  opacity: 0.65;
+}
+.quick .tab:last-child {
+  border: none;
+}
+.quick .tab ha-icon {
+  color: var(--es-acc);
+  margin-right: 2.5vh;
+}
+.quick .tab:nth-child(3n + 1) ha-icon {
+  color: #83dacc;
+}
+.quick .tab:nth-child(3n) ha-icon {
+  color: #b7abed;
+}
+.deviceName {
+  font-size: 2.6vh;
+  text-transform: uppercase;
+  color: var(--es-acc);
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+.quick h3 {
+  font-size: 6vh;
+  letter-spacing: -0.2vh;
+  margin: 1vh 0 3vh;
+}
+.shortcuts {
+  display: flex;
+  gap: 1vh;
+  margin-bottom: 2vh;
+}
+.shortcuts .tl {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  text-align: center;
+  border: none;
+  background: none;
+  padding: 0;
+  gap: 0.6vh;
+  min-width: 0;
+}
+.shortcuts .tl ha-icon {
+  padding: 2.5vh;
+  border-radius: 50%;
+  background: #ffffff19;
+  margin: 0;
+  width: 4.8vh;
+  height: 4.8vh;
+  --mdc-icon-size: 4.8vh;
+}
+.shortcuts .tl.on ha-icon {
+  background: var(--es-acc);
+  color: var(--es-on-acc);
+}
+.shortcuts .tl .n {
+  font-size: 3.1vh;
+  white-space: normal;
+}
+.shortcuts .tl .s {
+  font-size: 2.45vh;
+  white-space: normal;
+}
+.quick .sl {
+  flex-wrap: wrap;
+  margin: 2vh 0;
+}
+.quick .sl .lb {
+  width: auto;
+  font-size: 3.4vh;
+}
+.quick .track {
+  flex: 0 0 100%;
+  margin-top: 1vh;
+  overflow: visible;
+  height: 4vh;
+}
+.quick .track .fill {
+  border-radius: 4vh;
+}
+.quick .track .v {
+  top: -5vh;
+  bottom: auto;
+  right: 0;
+  font-size: 3.4vh;
+  color: var(--es-acc);
+}
+.quick [data-a="clean"] {
+  margin-top: 4vh;
+  border: none;
+  border-top: 1px solid #ffffff27;
+  background: none;
+  border-radius: 0;
+}
+.quick [data-a="clean"] .n {
+  font-size: 3.4vh;
+}
+.back {
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  background: #ffffff16;
+  width: 8vh;
+  height: 8vh;
+  border-radius: 50%;
+  margin-right: 2vh;
+}
+.panel:not(.quick) .body {
+  padding: 0 4vw 4vh;
+}
+.panel:not(.quick) .hd {
+  padding: 3vh 4vw;
+}
+.panel:not(.quick) .themes {
+  gap: 2vh;
+}
+.panel:not(.quick) .th {
+  height: 29vh;
+}
+.panel:not(.quick) .th .pv {
+  bottom: 11vh;
+}
+.quick .sl .lb {
+  flex-basis: auto;
+}
+.quick .sl {
+  margin-top: 3.6vh;
+}
+.quick .shortcuts {
+  margin-bottom: 3vh;
+}
+.quick .body .tl[data-a="clean"] {
+  display: flex;
+  flex-direction: row;
+  gap: 2vh;
+  align-items: center;
+}
+.hd .btns {
+  display: flex;
+  align-items: center;
+  gap: 0.45vh;
+  background: #071222bb;
+  border-radius: 6vh;
+  padding: 0.45vh;
+  border: 1px solid #ffffff24;
+}
+.hd .btn {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 10.5vh;
+  height: 10vh;
+  border-radius: 5vh;
+  cursor: pointer;
+}
+.hd .btn.active {
+  background: rgba(var(--es-acc-rgb), 0.16);
+  color: var(--es-acc);
+}
+.hd .btn svg,
+.hd .btn ha-icon {
+  width: 5.45vh;
+  height: 5.45vh;
+  --mdc-icon-size: 5.45vh;
+}
+.hd .done {
+  margin-right: 2vh;
+  font-size: 3vh;
+}
+.quick .hd {
+  padding: 1.7vh 2.2vw 1.7vh 3.6vw;
+}
+.panel:not(.quick) .hd {
+  padding: 1.7vh 2.2vw 2vh 4vw;
+}
+.quick .body .tl[data-a="clean"] {
+  justify-content: flex-start;
+  text-align: left;
+}
+.quick .tab svg {
+  width: 3.9vh;
+  height: 3.9vh;
+  margin-right: 2.6vh;
+  color: var(--es-acc);
+}
+.quick .tab:nth-child(3n + 1) svg {
+  color: #83dacc;
+}
+.quick .tab:nth-child(3n) svg {
+  color: #b7abed;
+}

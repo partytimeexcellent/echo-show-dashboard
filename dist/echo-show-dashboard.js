@@ -1,7 +1,7 @@
 /*!
- * Echo Show Dashboard 2.0.0
+ * Echo Show Dashboard 2.1.0
  * https://github.com/partytimeexcellent/echo-show-dashboard
- * echo-focus 1.0.0, echo-show-common 3.0.0, echo-weather-card 2.0.0, echo-clock-card 4.0.0, echo-media-card 2.0.0, echo-climate-card 2.0.0, echo-notify 2.0.0
+ * echo-focus 1.1.0, echo-show-common 3.1.0, echo-weather-card 2.1.0, echo-clock-card 4.1.0, echo-media-card 2.1.0, echo-climate-card 2.1.0, echo-notify 2.0.0
  * License: MIT
  * Built from src/ by build.js. Edit the files in src/, not this one.
  */
@@ -10,8 +10,8 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.0.0";
-  const css = {"base":":host {\n  --accent: var(--es-acc, #ffda97);\n  --ink: var(--es-on-acc, #111d2c);\n  --glass: rgba(5, 14, 29, 0.68);\n  --line: 1px solid #ffffff24;\n  color: #fffaf5;\n  font-family: var(--es-font, Roboto, \"Helvetica Neue\", Arial, sans-serif);\n}\n.root {\n  background: var(--es-bg, #101d2e);\n  letter-spacing: -0.035vh;\n}\n.root .content {\n  padding: 3vh 2.8vw 2.5vh;\n}\n.focusSky {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.root .btns,\n.root .seg {\n  display: flex;\n  gap: 0.45vh;\n  background: var(--glass);\n  border: var(--line);\n  border-radius: 6vh;\n  padding: 0.6vh;\n  box-sizing: border-box;\n  height: 8.4vh;\n  align-items: center;\n}\n.root .btns {\n  position: absolute;\n  right: 2.8vw;\n  top: 3vh;\n  z-index: 3;\n  margin: 0;\n  max-width: 32vw;\n}\n.root .btns .btn,\n.root .seg .sg {\n  min-width: 0;\n  height: 7vh;\n  border-radius: 5vh;\n  padding: 0 1.7vh;\n  flex: auto;\n  white-space: nowrap;\n  background: transparent;\n  color: #fff;\n  font-size: 2.9vh;\n}\n.root .btns .btn ha-icon {\n  width: 4.2vh;\n  height: 4.2vh;\n  --mdc-icon-size: 4.2vh;\n  color: inherit;\n}\n.root .btns .bdg {\n  display: none;\n}\n.root .btns .active {\n  background: rgba(var(--es-acc-rgb), 0.18);\n  color: var(--accent);\n}\n.root .seg .sg.sel,\n.root .focusPrimary {\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n}\n.root .top {\n  justify-content: flex-start;\n}\n.root button {\n  font: inherit;\n  border: 0;\n  cursor: pointer;\n}\n.root [role=\"button\"]:active,\n.root button:active {\n  filter: brightness(1.25);\n}\n@media (prefers-reduced-motion: no-preference) {\n  .moving .breeze {\n    animation: drifting 38s ease-in-out infinite alternate;\n  }\n  .moving .showers {\n    animation: falling 1.65s linear infinite;\n  }\n  .moving .flakes {\n    animation: falling 14s linear infinite;\n  }\n  @keyframes drifting {\n    to {\n      transform: translateX(58px);\n    }\n  }\n  @keyframes falling {\n    to {\n      transform: translateY(420px);\n    }\n  }\n}\n.root.withStrip .content {\n  padding-bottom: 10vh;\n}\n.root.stripTop .content {\n  padding-bottom: 2vh;\n}\n.root.stripTop .top {\n  margin-bottom: 10vh;\n}\n.root.weather.stripTop .top {\n  height: 46vh;\n  grid-template-rows: 8vh 29vh 8vh;\n}\n.root.weather.stripTop .hero {\n  margin-top: 8vh;\n}\n.root.media.stripTop .main {\n  margin-top: 9vh;\n}\n.root.media.stripTop .np .hdr {\n  top: -9vh;\n}\n.root.media.stripTop .idle .hdr {\n  transform: translateY(-9vh);\n}\n.root .seg .sg {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn,\n.root .btns .btn ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn.active {\n  color: var(--accent);\n}\n/* When the strip is disabled, keep the configured navigation countdown. */\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) {\n  padding: 0 1vh;\n  flex-direction: column;\n}\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) ha-icon {\n  --mdc-icon-size: 3vh;\n  height: 3vh;\n}\n.root:not(.withStrip) .btns .bdg:not(:empty) {\n  display: block;\n  margin: 0;\n  font-size: 2.5vh;\n  line-height: 1;\n}\n","weather":".weather .top {\n  height: 38vh;\n  flex: none;\n  border: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: auto 1fr auto;\n  grid-template-rows: 8.4vh 21.5vh 8vh;\n  margin: 0;\n}\n.weather .now {\n  flex-direction: row;\n  gap: 2vh;\n  grid-column: 1/3;\n  justify-content: start;\n  font-size: 3.35vh;\n}\n.now .place {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-width: 19vw;\n  background: #07142466;\n  padding: 1.6vh 2.6vh;\n  border-radius: 5vh;\n  border: var(--line);\n}\n.now time {\n  font-variant-numeric: tabular-nums;\n}\n.weather .seg {\n  position: absolute;\n  top: 3vh;\n  right: 34vw;\n}\n.weather .temp {\n  font-size: 21.5vh;\n  letter-spacing: -1.3vh;\n  font-weight: 400;\n  line-height: 1;\n}\n.weather .hero {\n  grid-column: 1/4;\n  display: flex;\n  align-items: center;\n  gap: 4vh;\n}\n.hero strong {\n  display: block;\n  font-size: 6.3vh;\n  line-height: 1.12;\n  letter-spacing: -0.22vh;\n}\n.hero small {\n  display: block;\n  color: var(--accent);\n  font-size: 4.35vh;\n  margin-top: 1vh;\n}\n.weather .facts {\n  display: flex;\n  justify-content: space-between;\n  grid-column: 1/4;\n  align-items: center;\n}\n.weather .item {\n  font-size: clamp(2.9vh, 2.52vw, 4.1vh);\n  font-weight: 550;\n  gap: 0.7vh;\n}\n.weather .item svg {\n  width: 5.4vh;\n  height: 5.4vh;\n}\n.weather .fc {\n  margin: 1vh -0.9vw 0;\n  border: var(--line);\n  border-radius: 3.7vh;\n  background: linear-gradient(120deg, #ffffff09, #0001), rgba(var(--es-shade-rgb), 0.65);\n  overflow: hidden;\n}\n.weather .scroller {\n  inset: 1.6vh 0.7vw 1.4vh;\n}\n.weather .detailGrid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  height: 100%;\n  align-items: center;\n  text-align: center;\n  font-size: 4.7vh;\n}\n.detailGrid small {\n  display: block;\n  color: var(--accent);\n  font-size: 2.8vh;\n  margin-bottom: 1vh;\n}\n.weather .empty {\n  font-size: 4vh;\n  text-align: center;\n  margin-top: 16vh;\n}\n.weather echo-timer-overlay {\n  --focus-offset: 12vh;\n}\n","clock":".timepage .focusSky {\n  height: 119%;\n  opacity: 0.54;\n}\n.timepage.resting .focusSky,\n.timepage[data-tab=\"alarms\"] .focusSky {\n  opacity: 1;\n}\n.timepage[data-tab=\"stopwatch\"] .focusSky {\n  display: none;\n}\n.timepage .top {\n  width: 64vw;\n}\n.timepage .seg {\n  background: none;\n  border: 0;\n  padding: 0;\n  gap: 1vh;\n}\n.timepage .seg .sg {\n  background: #09152680;\n  padding: 0 1.8vh;\n  font-size: 3vh;\n  height: 7.8vh;\n}\n.timepage .sg .bdg {\n  top: 0.35vh;\n  right: 1vh;\n}\n.timepage .tbl {\n  left: auto;\n  right: 9vh;\n}\n.timepage .focusTimers {\n  flex-direction: column;\n  gap: 0;\n}\n.focusTimers button {\n  background: none;\n  color: inherit;\n}\n.running,\n.idleClock {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  gap: 4%;\n}\n.timerFace {\n  width: 43%;\n  position: relative;\n  display: grid;\n  place-items: center;\n  max-height: 100%;\n  aspect-ratio: 1;\n}\n.timerFace svg {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  color: #ffffff70;\n}\n.wallTime {\n  font-size: 10vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.wallTime small {\n  font-size: 3.4vh;\n  display: block;\n  text-align: center;\n  color: var(--accent);\n  letter-spacing: 0.12em;\n}\n.liveList,\n.historyList {\n  overflow: auto;\n  min-height: 0;\n  max-height: 100%;\n  flex: 1;\n  scrollbar-width: none;\n}\n.liveList,\n.liveList *,\n.historyList,\n.historyList * {\n  touch-action: pan-y !important;\n}\n.tcol {\n  padding: 1.25vh 0.8vh 1.65vh;\n}\n.rowTop,\n.rowControls,\n.fastRow,\n.quick,\n.alarmJump,\n.nextSummary,\n.shortcuts > div,\n.entryTitle,\n.nudges,\n.lengths,\n.units {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.rowTop {\n  font-size: 4.1vh;\n  font-weight: 600;\n  gap: 1vh;\n}\n.rowTop .nm {\n  color: var(--tone);\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.rowTop .nm:before {\n  content: \"• \";\n  font-size: 0.85em;\n}\n.rowTop .sub,\n.main.many .rowTop .sub {\n  font-size: 2.75vh;\n  margin: 0;\n  font-weight: 400;\n  opacity: 0.9;\n}\n.rowControls {\n  margin: 1.1vh 0 1.6vh;\n}\n.rowControls .ring {\n  width: auto;\n  height: auto;\n}\n.rowControls .clock,\n.main.many .rowControls .clock {\n  font-size: 8.3vh;\n  font-weight: 550;\n  letter-spacing: -0.4vh;\n}\n.rowControls .clock.long,\n.main.many .rowControls .clock.long {\n  font-size: 5.8vh;\n}\n.timepage .rowControls .ctl {\n  flex-direction: row-reverse;\n  gap: 1vh;\n}\n.timepage .rowControls .rb {\n  height: 7.5vh;\n  width: 7.5vh;\n  border-radius: 6vh;\n  background: #ffffff0d;\n}\n.rowControls .rb ha-icon {\n  width: 3.6vh;\n  height: 3.6vh;\n  --mdc-icon-size: 3.6vh;\n}\n.rowControls .ctl .minute {\n  width: 13vh;\n  font-size: 2.8vh;\n}\n.rowControls .ctl .pause,\n.rowControls .ctl .play {\n  color: var(--ink);\n  background: var(--tone);\n}\n.progress {\n  background: #ffffff21;\n  border-radius: 1vh;\n  overflow: hidden;\n}\n.progress div {\n  height: 0.85vh;\n  background: var(--tone);\n  border-radius: inherit;\n}\n.fastRow {\n  height: 11.5vh;\n  flex: none;\n  border-top: var(--line);\n  border-bottom: var(--line);\n  gap: 1vh;\n}\n.quick,\n.lengths {\n  overflow: auto;\n  scrollbar-width: none;\n  flex: 1;\n}\n.quick,\n.quick *,\n.lengths,\n.lengths * {\n  touch-action: pan-x !important;\n}\n.quick button,\n.lengths button {\n  flex: 1;\n  min-width: 14vh;\n  white-space: nowrap;\n  font-size: 3vh;\n  height: 7vh;\n  border-right: var(--line);\n}\n.fastRow .plus {\n  position: static;\n  width: 26vh;\n  height: 7.8vh;\n  border-radius: 6vh;\n  font-size: 3.4vh;\n  box-shadow: none;\n}\n.focusTimers .alarmJump {\n  height: 8.2vh;\n  font-size: 2.9vh;\n  gap: 2vh;\n}\n.alarmJump b,\n.shortcuts strong,\n.historyList h2,\n.ends {\n  color: var(--accent);\n}\n.nextSummary {\n  gap: 1.5vh;\n}\n.idleClock {\n  flex-direction: column;\n  justify-content: center;\n  align-items: start;\n  font-size: 4vh;\n  margin-left: 2vh;\n}\n.idleClock .wallTime {\n  font-size: 18.5vh;\n  letter-spacing: -1vh;\n  line-height: 1;\n}\n.idleClock small {\n  display: inline;\n  font-size: 6vh;\n  letter-spacing: 0;\n  margin-left: 1.5vh;\n}\n.shortcuts {\n  padding: 1vh 2vh 3vh;\n}\n.shortcuts strong,\n.historyList h2 {\n  font-size: 2.7vh;\n  letter-spacing: 0.12em;\n  text-transform: uppercase;\n}\n.shortcuts > div,\n.historyList > div {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  margin-top: 2vh;\n  gap: 2vh;\n}\n.shortcuts button,\n.historyList button {\n  min-width: 0;\n  position: relative;\n  text-align: left;\n  font-size: 3.7vh;\n  border-right: var(--line);\n  padding-right: 11vh;\n}\n.shortcuts span,\n.historyList span {\n  display: block;\n  text-overflow: ellipsis;\n  overflow: hidden;\n  white-space: nowrap;\n}\n.shortcuts b,\n.historyList b {\n  display: block;\n  font-size: 6vh;\n  letter-spacing: -0.25vh;\n}\n.shortcuts i,\n.historyList i {\n  position: absolute;\n  right: 4vh;\n  top: 3vh;\n  background: #ffffff12;\n  color: var(--accent);\n  border-radius: 50%;\n  font-style: normal;\n  padding: 1.3vh;\n  font-size: 3vh;\n}\n.historyList {\n  background: var(--glass);\n  border-radius: 4vh;\n  padding: 3vh;\n  font-size: 3.6vh;\n}\n.timepage .focusTimers .tile.add {\n  display: grid;\n  grid-template-columns: 54% 42%;\n  background: none;\n  box-shadow: none;\n  border: 0;\n  padding: 1vh;\n  align-items: stretch;\n}\n.entry,\n.pad {\n  min-width: 0;\n  min-height: 0;\n}\n.entry {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 1vh;\n}\n.entryTitle {\n  font-size: 4.3vh;\n  font-weight: bold;\n}\n.entryTitle button {\n  width: 7vh;\n  height: 7vh;\n  border-radius: 50%;\n  background: #ffffff1a;\n}\n.digits {\n  text-align: center;\n  font-size: 11vh;\n  font-weight: 600;\n  letter-spacing: -0.4vh;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.units,\n.ends {\n  justify-content: space-around;\n  text-align: center;\n  font-size: 3vh;\n}\n.nudges button,\n.names button,\n.entry .tname,\n.pad button {\n  background: #ffffff12;\n  border-radius: 2vh;\n  font-size: 3vh;\n  color: white;\n  height: 7.2vh;\n}\n.nudges button {\n  width: 24%;\n}\n.entry .tname {\n  box-sizing: border-box;\n  width: 100%;\n  margin: 0;\n  border: var(--line);\n}\n.lengths {\n  flex: none;\n  height: 6vh;\n}\n.lengths button {\n  height: 6vh;\n  min-width: 12vh;\n  font-size: 2.5vh;\n}\n.entry .chip.sel {\n  background: rgba(var(--es-acc-rgb), 0.19);\n  color: var(--accent);\n  border-color: var(--accent);\n}\n.names,\n.pad {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.3vh;\n}\n.names button {\n  overflow: hidden;\n  display: block;\n  text-overflow: ellipsis;\n}\n.pad {\n  background: var(--glass);\n  padding: 3vh;\n  border: var(--line);\n  border-radius: 4vh;\n  grid-template-rows: repeat(5, 1fr);\n}\n.pad button {\n  font-size: 5.5vh;\n  height: auto;\n  font-weight: 550;\n}\n.pad button:nth-child(10),\n.pad button:nth-child(12) {\n  font-size: 3.4vh;\n  color: var(--accent);\n}\n.pad .go {\n  grid-column: 1/4;\n  width: auto;\n  font-size: 4vh;\n  margin: 0;\n}\n.pad .go:disabled {\n  opacity: 0.45;\n}\n.timepage .p-sw {\n  display: none;\n  position: relative;\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  display: grid;\n  grid-template-columns: 51% 46%;\n  grid-template-rows: 39% 61%;\n  gap: 0 3%;\n}\n.timepage .swl {\n  align-items: start;\n  gap: 3vh;\n}\n.timepage .swd {\n  font-size: 13.6vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.timepage .swd.long {\n  font-size: 10.7vh;\n}\n.timepage .swb {\n  flex-direction: row-reverse;\n  width: 100%;\n  justify-content: end;\n  gap: 2vh;\n}\n.swb .circ {\n  height: 9vh;\n  width: 28vh;\n  border-radius: 6vh;\n  font-size: 3.9vh;\n}\n.swb .circ.green {\n  background: var(--accent);\n  color: var(--ink);\n}\n.timepage .swr {\n  grid-row: 2;\n  background: none;\n  border: none;\n  border-top: var(--line);\n  border-radius: 0;\n}\n.dialWatch {\n  grid-area: 1/2/3/3;\n  align-self: center;\n  width: 100%;\n  color: #132c43;\n  fill: currentColor;\n  text-anchor: middle;\n  font: bold 12px Arial;\n  filter: drop-shadow(0 1vh 2vh #0006);\n}\n.timepage .anext {\n  height: 21vh;\n  gap: 6vh;\n  color: white;\n  font-size: 5.4vh;\n}\n.anext strong {\n  font-size: 15vh;\n  letter-spacing: -0.8vh;\n}\n.anext strong span {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n}\n.anext small,\n.anext div span {\n  display: block;\n  font-size: 3.3vh;\n}\n.anext small {\n  text-transform: uppercase;\n  letter-spacing: 0.12em;\n  color: var(--accent);\n}\n.timepage .alist {\n  grid-template-columns: 1fr;\n  gap: 0;\n  background: rgba(var(--es-shade-rgb), 0.8);\n  border-radius: 2.5vh;\n}\n.timepage .aw,\n.timepage .aw .arow {\n  border-radius: 0;\n  border: 0;\n  border-bottom: var(--line);\n}\n.timepage .aw .arow {\n  background: var(--es-base);\n  padding: 2.1vh 2.6vh;\n}\n.arow .ab {\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n}\n.timepage .alist .arow .tm {\n  font-size: 6.5vh;\n  min-width: 29vh;\n  font-weight: 500;\n}\n.timepage .alist .arow .lb {\n  font-size: 3.7vh;\n}\n.timepage .arow .sw.on {\n  background: var(--accent);\n}\n.timepage .avol {\n  order: 4;\n  margin: 2vh 0;\n}\n.timepage .afoot {\n  order: 5;\n}\n.anext strong {\n  white-space: nowrap;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.anext strong span {\n  display: inline !important;\n}\n.timepage .alarmJump {\n  justify-content: space-between;\n}\n.timepage .main:has(.add) + .others {\n  display: none;\n}\n.timepage .main:has(.add) .entry {\n  overflow: auto;\n}\n.timepage .main:has(.add) .entry > * {\n  flex-shrink: 0;\n}\n.timepage .main:has(.add) .entry .lengths {\n  display: flex;\n}\n.anext strong small {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n  margin-left: 1vh;\n}\n.timepage[data-tab=\"timers\"]:not(.resting) .focusSky {\n  opacity: 0.33;\n}\n.timepage .entry .tname {\n  font: inherit;\n  font-size: 3.1vh;\n}\n.timepage .liveList .ring {\n  display: flex;\n  align-items: center;\n}\n.timepage .main:has(.add) {\n  min-height: 0;\n}\n.timepage .rowControls .rb ha-icon {\n  align-items: center;\n  justify-content: center;\n  display: flex;\n}\n","climate":".climate:not([data-tab=\"now\"]) .focusSky {\n  display: none;\n}\n.climate .top {\n  width: 64vw;\n  gap: 1.3vh;\n}\n.climate .house {\n  position: static;\n  max-width: 19vh;\n  background: var(--glass);\n}\n.climate .seg .sg {\n  padding: 0 1.45vh;\n  font-size: 2.75vh;\n}\n.climate.dirty .house,\n.climate.dirty .sg ha-icon {\n  display: none;\n}\n.climate.dirty .tright {\n  right: auto;\n  position: static;\n}\n.climate .p-now {\n  flex-direction: column;\n  gap: 0;\n}\n.climate .dialw,\n.climate .dial,\n.climate .mid,\n.climate .side {\n  display: contents;\n}\n.climate .dial .glow {\n  display: none;\n}\n.climate .big {\n  position: absolute;\n  left: 1vw;\n  top: 2vh;\n  font-size: 20vh;\n  font-weight: 500;\n  letter-spacing: -1.2vh;\n}\n.climate .big sup {\n  font-size: 9vh;\n  top: 0;\n}\n.climate .act,\n.climate .roomlbl,\n.climate .status {\n  position: absolute;\n  left: 22vw;\n  top: 3vh;\n  font-size: 4.5vh;\n  letter-spacing: 0;\n  text-transform: capitalize;\n  font-weight: 600;\n  opacity: 1;\n}\n.climate .roomlbl {\n  top: 9vh;\n  font-size: 3.3vh;\n  font-weight: 400;\n}\n.climate .status {\n  top: 14.5vh;\n  max-width: 44vw;\n  font-weight: 400;\n  padding: 0;\n  background: none;\n  border: 0;\n  text-transform: none;\n}\n.climate .status .si {\n  display: none;\n}\n.climate .status .t1 {\n  font-size: 3vh;\n}\n.climate .status .t2 {\n  font-size: 2.5vh;\n}\n.climate .rooms {\n  position: absolute;\n  top: 2vh;\n  right: 0;\n  width: 26vw;\n  max-height: 22vh;\n  overflow: auto;\n  display: block;\n  border-radius: 3vh;\n  background: var(--glass);\n}\n.climate .rooms .room {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1vh;\n  background: none;\n  padding: 0.9vh 2.4vh;\n  border-radius: 0;\n  border: none;\n  border-bottom: var(--line);\n}\n.climate .rooms .rn {\n  font-size: 2.8vh;\n}\n.climate .rooms .rv {\n  font-size: 3.8vh;\n  margin: 0;\n}\n.climate .rooms .dead .rv {\n  font-size: 2.1vh;\n}\n.climate .sps,\n.climate .offmsg {\n  position: absolute;\n  top: 26vh;\n  margin: 0;\n  left: 0;\n  width: 100%;\n  justify-content: center;\n  gap: 5vh;\n  font-size: 3vh;\n  text-align: center;\n}\n.climate .sp {\n  font-size: 5vh;\n  height: 8vh;\n  gap: 2vh;\n  font-weight: 600;\n  padding: 0 4vh;\n  border-radius: 5vh;\n}\n.climate .sp small {\n  font-size: 2.8vh;\n}\n.climate .pm {\n  width: 8vh;\n  height: 8vh;\n  top: 26vh;\n  bottom: auto;\n}\n.climate .pm.minus {\n  left: 18%;\n}\n.climate .pm.plus {\n  right: 18%;\n}\n.climate .dial > svg {\n  top: 35vh;\n  left: 2%;\n  width: 96%;\n  height: 14vh;\n  touch-action: none !important;\n}\n.climate .p-now:before {\n  content: \"\";\n  position: absolute;\n  top: 24.8vh;\n  height: 25.3vh;\n  left: 0;\n  right: 0;\n  border-radius: 3vh;\n  background: rgba(var(--es-shade-rgb), 0.84);\n  border: var(--line);\n  pointer-events: none;\n}\n.climate .p-now .side {\n  display: grid;\n  position: absolute;\n  top: 51.5vh;\n  bottom: 0;\n  width: 100%;\n  grid-template-columns: 1fr 1fr;\n  gap: 1vh 2vh;\n  overflow: auto;\n  align-content: start;\n}\n.climate .side .row {\n  min-width: 0;\n}\n.climate .side .row .lbl {\n  min-width: 11vh;\n  width: 11vh;\n  font-size: 2.1vh;\n}\n.climate .side .row .chip {\n  height: 6.4vh;\n  padding: 0 0.4vh;\n  font-size: 2.4vh;\n}\n.climate .side .row .chip ha-icon {\n  display: none;\n}\n.climate .today {\n  grid-column: 1/-1;\n  padding: 0.6vh 1.3vh;\n}\n.climate .today .lbl {\n  display: none;\n}\n.climate .tbar {\n  height: 4.1vh;\n}\n.climate .side,\n.climate .rooms,\n.climate .rooms * {\n  touch-action: pan-y !important;\n}\n.climate .p-sched .sbar,\n.climate .pcard,\n.climate .panel {\n  border-radius: 2.1vh;\n}\n\n.climate .pm,\n.climate .pm ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.climate .status {\n  max-height: 9vh;\n}\n.climate .roomlbl {\n  max-width: 42vw;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.climate .p-now .side * {\n  touch-action: pan-y !important;\n}\n.climate .dial > svg * {\n  touch-action: none !important;\n}\n.climate .rooms:empty {\n  display: none;\n}\n.climate .readouts .rooms {\n  background: rgba(4, 14, 28, 0.8);\n}\n","media":".media .np {\n  padding: 10vh 1.4vh 13vh;\n  gap: 11vw;\n}\n.media .art {\n  width: 35vw;\n  height: 35vw;\n  margin: 0;\n  border-radius: 1.3vh;\n  overflow: visible;\n  isolation: isolate;\n}\n.media.withStrip .art {\n  width: 32vw;\n  height: 32vw;\n  margin-right: 3vw;\n}\n.media .art img {\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n}\n.media .art:before {\n  content: \"\";\n  position: absolute;\n  inset: 3% -22% 3% 28%;\n  border-radius: 50%;\n  background:\n    repeating-radial-gradient(#ffffff10 0 1px, transparent 1px 3px),\n    conic-gradient(#11121b, #4e515d, #0d0e12, #2c2e35, #12131c, #505463, #101118);\n  box-shadow: 1vh 1vh 3vh #0006;\n}\n.media .np .hdr {\n  position: absolute;\n  left: 0;\n  top: 0.4vh;\n  width: 60vw;\n}\n.media .np .hdr .ib {\n  display: none;\n}\n.media .info {\n  justify-content: center;\n  gap: 3.4vh;\n}\n.media .meta {\n  align-items: start;\n  text-align: left;\n}\n.media .src {\n  color: var(--accent);\n  font-size: 2.5vh;\n  font-weight: 650;\n  opacity: 1;\n}\n.media .ttl {\n  font-size: 7.3vh;\n  font-weight: 650;\n  letter-spacing: -0.25vh;\n  line-height: 1.08;\n}\n.media .by {\n  font-size: 4.5vh;\n  margin-top: 1.4vh;\n}\n.media .alb {\n  font-size: 3.3vh;\n}\n.media .tb.big {\n  background: var(--accent);\n  height: 13vh;\n  width: 13vh;\n}\n.media .np .vol,\n.mediaTools {\n  position: absolute;\n  bottom: 1.4vh;\n  right: 1vh;\n  width: 43%;\n  height: 8vh;\n}\n.mediaTools {\n  left: 1vh;\n  right: auto;\n  display: flex;\n  align-items: center;\n  gap: 1.3vh;\n  width: 54%;\n}\n.mediaTools > div {\n  font-size: 3vh;\n  display: flex;\n  gap: 1.2vh;\n  align-items: center;\n  background: #ffffff12;\n  border-radius: 6vh;\n  padding: 2vh 2.6vh;\n  cursor: pointer;\n}\n.mediaTools ha-icon {\n  width: 3.8vh;\n  height: 3.8vh;\n  --mdc-icon-size: 3.8vh;\n}\n.mediaTools > div:first-child {\n  background: rgba(var(--es-acc-rgb), 0.14);\n  color: var(--accent);\n}\n.media .np:after {\n  content: \"\";\n  position: absolute;\n  bottom: 11vh;\n  left: 0;\n  right: 0;\n  border-top: var(--line);\n}\n.media .idle .hdr {\n  width: 63vw;\n}\n.media .ov {\n  background: var(--es-bg);\n  z-index: 8;\n  border-radius: 3.2vh;\n}\n.media .grid {\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 3vh;\n}\n.media .tile .tt {\n  font-size: 2.95vh;\n  font-weight: 550;\n}\n.media .tile .ts {\n  font-size: 2.4vh;\n}\n.media .sh {\n  font-size: 3.7vh;\n  text-transform: none;\n  letter-spacing: 0;\n  opacity: 1;\n  font-weight: 600;\n}\n.media .tile.round .ti {\n  border-radius: 50%;\n  background: #ffffff15;\n}\n.media .tile.round img {\n  object-fit: contain;\n}\n.media .tile .more {\n  background: #09121bea;\n}\n.media .trow {\n  border-bottom: var(--line);\n}\n.mini:not(:empty) {\n  display: flex;\n  align-items: center;\n  gap: 1.4vh;\n  margin-top: 1.4vh;\n  padding: 1vh 2vh;\n  border-radius: 2vh;\n  background: rgba(var(--es-acc-rgb), 0.12);\n  font-size: 2.9vh;\n}\n.mini [data-act=\"close\"] {\n  flex: 1;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.mini b {\n  margin-right: 2vh;\n}\n.mini button {\n  border-radius: 50%;\n  width: 7vh;\n  height: 7vh;\n  color: var(--accent);\n  background: #ffffff15;\n  display: grid;\n  place-items: center;\n}\n.mini ha-icon {\n  --mdc-icon-size: 4vh;\n}\n.media .np .prog.hide {\n  display: none;\n}\n.media.withStrip .info {\n  gap: 2vh;\n}\n.media.withStrip .ttl {\n  font-size: 6.4vh;\n}\n","settings":".panel {\n  height: 100vh;\n  width: 100vw;\n  border-radius: 0;\n  border: none;\n  background: var(--es-bg);\n  flex-direction: row-reverse;\n}\n.rail {\n  background: #0611203d;\n  padding: 3.5vh 2vh;\n  border-left: 1px solid #ffffff19;\n}\n.rail h1 {\n  font-weight: 600;\n  margin-bottom: 2.5vh;\n}\n.tab {\n  border-radius: 5vh;\n  height: 7.5vh;\n  font-size: 3.25vh;\n}\n.tab.sel,\n.chip.sel {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n  font-weight: 600;\n}\n.hd h2 {\n  font-size: 5.2vh;\n  letter-spacing: -0.16vh;\n  font-weight: 550;\n}\n.side {\n  min-width: 0;\n}\n.body,\n.hd {\n  padding-left: 4vh;\n  padding-right: 4vh;\n}\n.row {\n  background: none;\n  border-bottom: 1px solid #ffffff1c;\n  border-radius: 0;\n  padding: 0 1vh;\n}\n.row .t {\n  font-size: 3.25vh;\n}\n.row .t small,\n.note {\n  font-size: 2.55vh;\n  opacity: 0.78;\n}\n.sec {\n  font-size: 2.5vh;\n  opacity: 1;\n  color: var(--es-acc);\n  font-weight: 550;\n}\n.sw.on:after {\n  background: var(--es-on-acc);\n}\n.themes {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\n.th {\n  height: 24vh;\n  background: var(--es-base);\n}\n.th.sel {\n  border-color: var(--es-acc);\n}\n.th .pill,\n.th .bar {\n  display: none;\n}\n.th .pv {\n  bottom: 10vh;\n}\n.th .pv svg {\n  width: 100%;\n  height: 100%;\n}\n.th .nm {\n  font-weight: 600;\n  font-size: 3.3vh;\n}\n.th .nm small {\n  font-weight: 400;\n  font-size: 2.25vh;\n}\n.th .ck {\n  bottom: 5vh;\n  color: var(--es-acc);\n}\n.timerNames {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.2vh;\n  margin: 1.5vh 0;\n}\n.timerNames input {\n  min-width: 0;\n  background: #ffffff0d;\n  color: white;\n  border: 1px solid #ffffff28;\n  padding: 1.6vh;\n  font: inherit;\n  font-size: 3vh;\n  border-radius: 1.4vh;\n}\n","alerts":":host(:not(.finished)) {\n  top: auto;\n  bottom: 1vh;\n  left: 2.8vw;\n  right: 2.8vw;\n}\n:host(:not(.finished)) .box {\n  max-width: none;\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n  padding: 0 2vh;\n  box-shadow: none;\n  border-radius: 2vh;\n  background: #051123d9;\n  font-size: 3vh;\n}\n.box .t {\n  flex: 1;\n  gap: 1.6vh;\n  min-width: 0;\n  position: relative;\n  border: none !important;\n  height: 6.4vh;\n  padding: 0.5vh 0;\n  color: var(--es-acc);\n}\n.box .t:nth-child(2) {\n  color: #79e1d4;\n}\n.box .t:nth-child(3) {\n  color: #bba2ff;\n}\n.box .nm {\n  font-size: 3vh;\n  font-weight: 550;\n  opacity: 1;\n  flex: 1;\n}\n.box .tm {\n  font-size: 4.6vh;\n  color: white;\n  letter-spacing: -0.15vh;\n  font-weight: 550;\n}\n.box i {\n  position: absolute;\n  bottom: 0;\n  height: 0.5vh;\n  background: currentColor;\n  border-radius: 1vh;\n}\n:host(.finished) {\n  position: fixed;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  background: #020817b5;\n  backdrop-filter: blur(8px);\n  z-index: 900;\n}\n:host(.finished) .box {\n  width: 74vw;\n  max-width: none;\n  padding: 4vh;\n  border: 2px solid var(--es-acc);\n  font-size: 4vh;\n  cursor: default;\n}\n.finishTitle {\n  font-size: 4.4vh;\n  color: var(--es-acc);\n  margin-bottom: 3vh;\n}\n.doneList {\n  overflow: auto;\n  max-height: 53vh;\n}\n.doneList,\n.doneList * {\n  touch-action: pan-y !important;\n}\n.finishedRow {\n  display: flex;\n  gap: 2vh;\n  align-items: center;\n  border-top: 1px solid #ffffff26;\n  padding: 3vh 0;\n}\n.finishedRow strong {\n  flex: 1;\n  font-size: 6.4vh;\n  overflow-wrap: anywhere;\n}\n.box button {\n  font: inherit;\n  padding: 2vh 4vh;\n  border-radius: 6vh;\n  border: 0;\n  background: #ffffff18;\n  color: white;\n}\n.box button:last-child {\n  color: var(--es-on-acc);\n  background: var(--es-acc);\n}\n.box > button {\n  width: 100%;\n}\n.snooze {\n  display: flex;\n  align-items: center;\n  gap: 2vh;\n  height: 7.4vh;\n}\n.snooze button {\n  font-size: 2.8vh;\n  padding: 1vh 2.5vh;\n}\n:host(.custom.top-right:not(.finished)),\n:host(.custom.top-left:not(.finished)) {\n  top: 12vh;\n  bottom: auto;\n}\n:host(.custom:not(.finished)) .box {\n  width: fit-content;\n  min-width: 36vw;\n  max-width: 100%;\n}\n:host(.custom.top-right) .box,\n:host(.custom.bottom-right) .box {\n  margin-left: auto;\n}\n.wrap .panel {\n  flex-direction: row;\n  border: 2px solid var(--c);\n  background: radial-gradient(ellipse at top right, var(--c22), transparent 64%), var(--es-base, #101d2e);\n  max-height: 87vh;\n}\n.beacon {\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  min-width: 0;\n  padding: 2vh;\n}\n.beacon .bar {\n  display: none;\n}\n.beacon .ic {\n  border-radius: 50%;\n  width: 10vh;\n  height: 10vh;\n  background: var(--c14);\n  box-shadow: 0 0 0 1.1vh var(--c14);\n}\n.beacon .hd {\n  gap: 3vh;\n}\n.beacon .title {\n  font-size: 5.3vh;\n  letter-spacing: -0.1vh;\n  font-weight: 600;\n}\n.beacon .kick {\n  font-size: 2.7vh;\n}\n.beacon .body {\n  font-size: 3.45vh;\n  overflow-wrap: anywhere;\n}\n.wrap nav {\n  width: 26vw;\n  flex: none;\n  overflow: auto;\n  max-height: 80vh;\n  padding: 2.4vh;\n  background: #02081355;\n  border-right: 1px solid #ffffff26;\n}\n.wrap nav,\n.wrap nav * {\n  touch-action: pan-y !important;\n}\n.wrap nav button {\n  display: block;\n  text-align: left;\n  border: 1px solid transparent;\n  border-radius: 2vh;\n  background: none;\n  color: white;\n  font: 500 3.1vh/1.28 inherit;\n  font-family: inherit;\n  font-size: 3.1vh;\n  padding: 2vh;\n  width: 100%;\n  cursor: pointer;\n}\n.wrap nav button.picked {\n  border-color: var(--tone);\n  background: #ffffff0d;\n}\n.wrap nav small {\n  display: block;\n  color: var(--tone);\n  text-transform: uppercase;\n  letter-spacing: 0.1em;\n  font-size: 2.3vh;\n  margin-bottom: 1vh;\n}\n"};
+  var VERSION = "1.1.0";
+  const css = {"base":":host {\n  --accent: var(--es-acc, #ffda97);\n  --ink: var(--es-on-acc, #111d2c);\n  --glass: rgba(5, 14, 29, 0.68);\n  --line: 1px solid #ffffff24;\n  color: #fffaf5;\n  font-family: var(--es-font, Roboto, \"Helvetica Neue\", Arial, sans-serif);\n}\n.root {\n  background: var(--es-bg, #101d2e);\n  letter-spacing: -0.035vh;\n}\n.root .content {\n  padding: 3vh 2.8vw 2.5vh;\n}\n.focusSky {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n}\n.root .btns,\n.root .seg {\n  display: flex;\n  gap: 0.45vh;\n  background: var(--glass);\n  border: var(--line);\n  border-radius: 6vh;\n  padding: 0.6vh;\n  box-sizing: border-box;\n  height: 8.4vh;\n  align-items: center;\n}\n.root .btns {\n  position: absolute;\n  right: 2.8vw;\n  top: 3vh;\n  z-index: 3;\n  margin: 0;\n  max-width: 32vw;\n}\n.root .btns .btn,\n.root .seg .sg {\n  min-width: 0;\n  height: 7vh;\n  border-radius: 5vh;\n  padding: 0 1.7vh;\n  flex: auto;\n  white-space: nowrap;\n  background: transparent;\n  color: #fff;\n  font-size: 2.9vh;\n}\n.root .btns .btn ha-icon {\n  width: 4.2vh;\n  height: 4.2vh;\n  --mdc-icon-size: 4.2vh;\n  color: inherit;\n}\n.root .btns .bdg {\n  display: none;\n}\n.root .btns .active {\n  background: rgba(var(--es-acc-rgb), 0.18);\n  color: var(--accent);\n}\n.root .seg .sg.sel,\n.root .focusPrimary {\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n}\n.root .top {\n  justify-content: flex-start;\n}\n.root button {\n  font: inherit;\n  border: 0;\n  cursor: pointer;\n}\n.root [role=\"button\"]:active,\n.root button:active {\n  filter: brightness(1.25);\n}\n@media (prefers-reduced-motion: no-preference) {\n  .moving .breeze {\n    animation: drifting 38s ease-in-out infinite alternate;\n  }\n  .moving .showers {\n    animation: falling 1.65s linear infinite;\n  }\n  .moving .flakes {\n    animation: falling 14s linear infinite;\n  }\n  @keyframes drifting {\n    to {\n      transform: translateX(58px);\n    }\n  }\n  @keyframes falling {\n    to {\n      transform: translateY(420px);\n    }\n  }\n}\n.root.withStrip .content {\n  padding-bottom: 10vh;\n}\n.root.stripTop .content {\n  padding-bottom: 2vh;\n}\n.root.stripTop .top {\n  margin-bottom: 10vh;\n}\n.root.weather.stripTop .top {\n  height: 46vh;\n  grid-template-rows: 8vh 29vh 8vh;\n}\n.root.weather.stripTop .hero {\n  margin-top: 8vh;\n}\n.root.media.stripTop .main {\n  margin-top: 9vh;\n}\n.root.media.stripTop .np .hdr {\n  top: -9vh;\n}\n.root.media.stripTop .idle .hdr {\n  transform: translateY(-9vh);\n}\n.root .seg .sg {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn,\n.root .btns .btn ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.root .btns .btn.active {\n  color: var(--accent);\n}\n/* When the strip is disabled, keep the configured navigation countdown. */\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) {\n  padding: 0 1vh;\n  flex-direction: column;\n}\n.root:not(.withStrip) .btns .btn:has(.bdg:not(:empty)) ha-icon {\n  --mdc-icon-size: 3vh;\n  height: 3vh;\n}\n.root:not(.withStrip) .btns .bdg:not(:empty) {\n  display: block;\n  margin: 0;\n  font-size: 2.5vh;\n  line-height: 1;\n}\n/* Keep the five frequent targets at least 80px square on the Show 8. */\n.root .btns {\n  top: 1.7vh;\n  right: 2.2vw;\n  max-width: 36vw;\n  height: 11.3vh;\n  gap: 0.45vh;\n  padding: 0.45vh;\n  border-radius: 6vh;\n}\n.root .btns .btn {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 10.5vh;\n  height: 10vh;\n  padding: 0;\n  box-sizing: border-box;\n  touch-action: manipulation;\n}\n.root .btns .btn svg,\n.root .btns .btn ha-icon {\n  width: 5.45vh;\n  height: 5.45vh;\n  --mdc-icon-size: 5.45vh;\n  pointer-events: none;\n}\n.root .btns .esrun {\n  top: 1vh !important;\n  left: 73% !important;\n  width: 1.7vh !important;\n  height: 1.7vh !important;\n}\n","weather":".weather .top {\n  height: 38vh;\n  flex: none;\n  border: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: auto 1fr auto;\n  grid-template-rows: 8.4vh 21.5vh 8vh;\n  margin: 0;\n}\n.weather .now {\n  flex-direction: row;\n  gap: 2vh;\n  grid-column: 1/3;\n  justify-content: start;\n  font-size: 3.35vh;\n}\n.now .place {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-width: 19vw;\n  background: #07142466;\n  padding: 1.6vh 2.6vh;\n  border-radius: 5vh;\n  border: var(--line);\n}\n.now time {\n  font-variant-numeric: tabular-nums;\n}\n.weather .seg {\n  position: absolute;\n  top: 3vh;\n  right: 34vw;\n}\n.weather .temp {\n  font-size: 21.5vh;\n  letter-spacing: -1.3vh;\n  font-weight: 400;\n  line-height: 1;\n}\n.weather .hero {\n  grid-column: 1/4;\n  display: flex;\n  align-items: center;\n  gap: 4vh;\n}\n.hero strong {\n  display: block;\n  font-size: 6.3vh;\n  line-height: 1.12;\n  letter-spacing: -0.22vh;\n}\n.hero small {\n  display: block;\n  color: var(--accent);\n  font-size: 4.35vh;\n  margin-top: 1vh;\n}\n.weather .facts {\n  display: flex;\n  justify-content: space-between;\n  grid-column: 1/4;\n  align-items: center;\n}\n.weather .item {\n  font-size: clamp(2.9vh, 2.52vw, 4.1vh);\n  font-weight: 550;\n  gap: 0.7vh;\n}\n.weather .item svg {\n  width: 5.4vh;\n  height: 5.4vh;\n}\n.weather .fc {\n  margin: 1vh -0.9vw 0;\n  border: var(--line);\n  border-radius: 3.7vh;\n  background:\n    linear-gradient(120deg, #ffffff09, #0001), rgba(var(--es-shade-rgb), 0.65);\n  overflow: hidden;\n}\n.weather .scroller {\n  inset: 1.6vh 0.7vw 1.4vh;\n}\n.weather .empty {\n  font-size: 4vh;\n  text-align: center;\n  margin-top: 16vh;\n}\n.weather echo-timer-overlay {\n  --focus-offset: 12vh;\n}\n.weather .seg {\n  right: 39vw;\n}\n.weather .seg .sg {\n  padding: 0 1.4vh;\n  font-size: 2.8vh;\n}\n.weather .now {\n  gap: 1.3vh;\n}\n.weather .now .place {\n  max-width: 15vw;\n  box-sizing: border-box;\n}\n.weather .seg .sg {\n  font-size: 3.2vh;\n  padding: 0 2.1vh;\n}\n.weather .now .place {\n  max-width: 22vw;\n}\n","clock":".timepage .focusSky {\n  height: 119%;\n  opacity: 0.54;\n}\n.timepage.resting .focusSky,\n.timepage[data-tab=\"alarms\"] .focusSky {\n  opacity: 1;\n}\n.timepage[data-tab=\"stopwatch\"] .focusSky {\n  display: none;\n}\n.timepage .top {\n  width: 64vw;\n}\n.timepage .seg {\n  background: none;\n  border: 0;\n  padding: 0;\n  gap: 1vh;\n}\n.timepage .seg .sg {\n  background: #09152680;\n  padding: 0 1.8vh;\n  font-size: 3vh;\n  height: 7.8vh;\n}\n.timepage .sg .bdg {\n  top: 0.35vh;\n  right: 1vh;\n}\n.timepage .tbl {\n  left: auto;\n  right: 9vh;\n}\n.timepage .focusTimers {\n  flex-direction: column;\n  gap: 0;\n}\n.focusTimers button {\n  background: none;\n  color: inherit;\n}\n.running,\n.idleClock {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  gap: 4%;\n}\n.timerFace {\n  width: 43%;\n  position: relative;\n  display: grid;\n  place-items: center;\n  max-height: 100%;\n  aspect-ratio: 1;\n}\n.timerFace svg {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  color: #ffffff70;\n}\n.wallTime {\n  font-size: 10vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.wallTime small {\n  font-size: 3.4vh;\n  display: block;\n  text-align: center;\n  color: var(--accent);\n  letter-spacing: 0.12em;\n}\n.liveList,\n.historyList {\n  overflow: auto;\n  min-height: 0;\n  max-height: 100%;\n  flex: 1;\n  scrollbar-width: none;\n}\n.liveList,\n.liveList *,\n.historyList,\n.historyList * {\n  touch-action: pan-y !important;\n}\n.tcol {\n  padding: 1.25vh 0.8vh 1.65vh;\n}\n.rowTop,\n.rowControls,\n.fastRow,\n.quick,\n.alarmJump,\n.nextSummary,\n.shortcuts > div,\n.entryTitle,\n.nudges,\n.lengths,\n.units {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.rowTop {\n  font-size: 4.1vh;\n  font-weight: 600;\n  gap: 1vh;\n}\n.rowTop .nm {\n  color: var(--tone);\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.rowTop .nm:before {\n  content: \"• \";\n  font-size: 0.85em;\n}\n.rowTop .sub,\n.main.many .rowTop .sub {\n  font-size: 2.75vh;\n  margin: 0;\n  font-weight: 400;\n  opacity: 0.9;\n}\n.rowControls {\n  margin: 1.1vh 0 1.6vh;\n}\n.rowControls .ring {\n  width: auto;\n  height: auto;\n}\n.rowControls .clock,\n.main.many .rowControls .clock {\n  font-size: 8.3vh;\n  font-weight: 550;\n  letter-spacing: -0.4vh;\n}\n.rowControls .clock.long,\n.main.many .rowControls .clock.long {\n  font-size: 5.8vh;\n}\n.timepage .rowControls .ctl {\n  flex-direction: row-reverse;\n  gap: 1vh;\n}\n.timepage .rowControls .rb {\n  height: 7.5vh;\n  width: 7.5vh;\n  border-radius: 6vh;\n  background: #ffffff0d;\n}\n.rowControls .rb ha-icon {\n  width: 3.6vh;\n  height: 3.6vh;\n  --mdc-icon-size: 3.6vh;\n}\n.rowControls .ctl .minute {\n  width: 13vh;\n  font-size: 2.8vh;\n}\n.rowControls .ctl .pause,\n.rowControls .ctl .play {\n  color: var(--ink);\n  background: var(--tone);\n}\n.progress {\n  background: #ffffff21;\n  border-radius: 1vh;\n  overflow: hidden;\n}\n.progress div {\n  height: 0.85vh;\n  background: var(--tone);\n  border-radius: inherit;\n}\n.fastRow {\n  height: 11.5vh;\n  flex: none;\n  border-top: var(--line);\n  border-bottom: var(--line);\n  gap: 1vh;\n}\n.quick,\n.lengths {\n  overflow: auto;\n  scrollbar-width: none;\n  flex: 1;\n}\n.quick,\n.quick *,\n.lengths,\n.lengths * {\n  touch-action: pan-x !important;\n}\n.quick button,\n.lengths button {\n  flex: 1;\n  min-width: 14vh;\n  white-space: nowrap;\n  font-size: 3vh;\n  height: 7vh;\n  border-right: var(--line);\n}\n.fastRow .plus {\n  position: static;\n  width: 26vh;\n  height: 7.8vh;\n  border-radius: 6vh;\n  font-size: 3.4vh;\n  box-shadow: none;\n}\n.focusTimers .alarmJump {\n  height: 8.2vh;\n  font-size: 2.9vh;\n  gap: 2vh;\n}\n.alarmJump b,\n.shortcuts strong,\n.historyList h2,\n.ends {\n  color: var(--accent);\n}\n.nextSummary {\n  gap: 1.5vh;\n}\n.idleClock {\n  flex-direction: column;\n  justify-content: center;\n  align-items: start;\n  font-size: 4vh;\n  margin-left: 2vh;\n}\n.idleClock .wallTime {\n  font-size: 18.5vh;\n  letter-spacing: -1vh;\n  line-height: 1;\n}\n.idleClock small {\n  display: inline;\n  font-size: 6vh;\n  letter-spacing: 0;\n  margin-left: 1.5vh;\n}\n.shortcuts {\n  padding: 1vh 2vh 3vh;\n}\n.shortcuts strong,\n.historyList h2 {\n  font-size: 2.7vh;\n  letter-spacing: 0.12em;\n  text-transform: uppercase;\n}\n.shortcuts > div,\n.historyList > div {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  margin-top: 2vh;\n  gap: 2vh;\n}\n.shortcuts button,\n.historyList button {\n  min-width: 0;\n  position: relative;\n  text-align: left;\n  font-size: 3.7vh;\n  border-right: var(--line);\n  padding-right: 11vh;\n}\n.shortcuts span,\n.historyList span {\n  display: block;\n  text-overflow: ellipsis;\n  overflow: hidden;\n  white-space: nowrap;\n}\n.shortcuts b,\n.historyList b {\n  display: block;\n  font-size: 6vh;\n  letter-spacing: -0.25vh;\n}\n.shortcuts i,\n.historyList i {\n  position: absolute;\n  right: 4vh;\n  top: 3vh;\n  background: #ffffff12;\n  color: var(--accent);\n  border-radius: 50%;\n  font-style: normal;\n  padding: 1.3vh;\n  font-size: 3vh;\n}\n.historyList {\n  background: var(--glass);\n  border-radius: 4vh;\n  padding: 3vh;\n  font-size: 3.6vh;\n}\n.timepage .focusTimers .tile.add {\n  display: grid;\n  grid-template-columns: 54% 42%;\n  background: none;\n  box-shadow: none;\n  border: 0;\n  padding: 1vh;\n  align-items: stretch;\n}\n.entry,\n.pad {\n  min-width: 0;\n  min-height: 0;\n}\n.entry {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 1vh;\n}\n.entryTitle {\n  font-size: 4.3vh;\n  font-weight: bold;\n}\n.entryTitle button {\n  width: 7vh;\n  height: 7vh;\n  border-radius: 50%;\n  background: #ffffff1a;\n}\n.digits {\n  text-align: center;\n  font-size: 11vh;\n  font-weight: 600;\n  letter-spacing: -0.4vh;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.units,\n.ends {\n  justify-content: space-around;\n  text-align: center;\n  font-size: 3vh;\n}\n.nudges button,\n.names button,\n.entry .tname,\n.pad button {\n  background: #ffffff12;\n  border-radius: 2vh;\n  font-size: 3vh;\n  color: white;\n  height: 7.2vh;\n}\n.nudges button {\n  width: 24%;\n}\n.entry .tname {\n  box-sizing: border-box;\n  width: 100%;\n  margin: 0;\n  border: var(--line);\n}\n.lengths {\n  flex: none;\n  height: 6vh;\n}\n.lengths button {\n  height: 6vh;\n  min-width: 12vh;\n  font-size: 2.5vh;\n}\n.entry .chip.sel {\n  background: rgba(var(--es-acc-rgb), 0.19);\n  color: var(--accent);\n  border-color: var(--accent);\n}\n.names,\n.pad {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.3vh;\n}\n.names button {\n  overflow: hidden;\n  display: block;\n  text-overflow: ellipsis;\n}\n.pad {\n  background: var(--glass);\n  padding: 3vh;\n  border: var(--line);\n  border-radius: 4vh;\n  grid-template-rows: repeat(5, 1fr);\n}\n.pad button {\n  font-size: 5.5vh;\n  height: auto;\n  font-weight: 550;\n}\n.pad button:nth-child(10),\n.pad button:nth-child(12) {\n  font-size: 3.4vh;\n  color: var(--accent);\n}\n.pad .go {\n  grid-column: 1/4;\n  width: auto;\n  font-size: 4vh;\n  margin: 0;\n}\n.pad .go:disabled {\n  opacity: 0.45;\n}\n.timepage .p-sw {\n  display: none;\n  position: relative;\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  display: grid;\n  grid-template-columns: 51% 46%;\n  grid-template-rows: 39% 61%;\n  gap: 0 3%;\n}\n.timepage .swl {\n  align-items: start;\n  gap: 3vh;\n}\n.timepage .swd {\n  font-size: 13.6vh;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.timepage .swd.long {\n  font-size: 10.7vh;\n}\n.timepage .swb {\n  flex-direction: row-reverse;\n  width: 100%;\n  justify-content: end;\n  gap: 2vh;\n}\n.swb .circ {\n  height: 9vh;\n  width: 28vh;\n  border-radius: 6vh;\n  font-size: 3.9vh;\n}\n.swb .circ.green {\n  background: var(--accent);\n  color: var(--ink);\n}\n.timepage .swr {\n  grid-row: 2;\n  background: none;\n  border: none;\n  border-top: var(--line);\n  border-radius: 0;\n}\n.dialWatch {\n  grid-area: 1/2/3/3;\n  align-self: center;\n  width: 100%;\n  color: #132c43;\n  fill: currentColor;\n  text-anchor: middle;\n  font: bold 12px Arial;\n  filter: drop-shadow(0 1vh 2vh #0006);\n}\n.timepage .anext {\n  height: 21vh;\n  gap: 6vh;\n  color: white;\n  font-size: 5.4vh;\n}\n.anext strong {\n  font-size: 15vh;\n  letter-spacing: -0.8vh;\n}\n.anext strong span {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n}\n.anext small,\n.anext div span {\n  display: block;\n  font-size: 3.3vh;\n}\n.anext small {\n  text-transform: uppercase;\n  letter-spacing: 0.12em;\n  color: var(--accent);\n}\n.timepage .alist {\n  grid-template-columns: 1fr;\n  gap: 0;\n  background: rgba(var(--es-shade-rgb), 0.8);\n  border-radius: 2.5vh;\n}\n.timepage .aw,\n.timepage .aw .arow {\n  border-radius: 0;\n  border: 0;\n  border-bottom: var(--line);\n}\n.timepage .aw .arow {\n  background: var(--es-base);\n  padding: 2.1vh 2.6vh;\n}\n.arow .ab {\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n}\n.timepage .alist .arow .tm {\n  font-size: 6.5vh;\n  min-width: 29vh;\n  font-weight: 500;\n}\n.timepage .alist .arow .lb {\n  font-size: 3.7vh;\n}\n.timepage .arow .sw.on {\n  background: var(--accent);\n}\n.timepage .avol {\n  order: 4;\n  margin: 2vh 0;\n}\n.timepage .afoot {\n  order: 5;\n}\n.anext strong {\n  white-space: nowrap;\n  font-weight: 550;\n  letter-spacing: -0.6vh;\n}\n.anext strong span {\n  display: inline !important;\n}\n.timepage .alarmJump {\n  justify-content: space-between;\n}\n.timepage .main:has(.add) + .others {\n  display: none;\n}\n.timepage .main:has(.add) .entry {\n  overflow: auto;\n}\n.timepage .main:has(.add) .entry > * {\n  flex-shrink: 0;\n}\n.timepage .main:has(.add) .entry .lengths {\n  display: flex;\n}\n.anext strong small {\n  display: inline;\n  font-size: 5vh;\n  letter-spacing: 0;\n  margin-left: 1vh;\n}\n.timepage[data-tab=\"timers\"]:not(.resting) .focusSky {\n  opacity: 0.33;\n}\n.timepage .entry .tname {\n  font: inherit;\n  font-size: 3.1vh;\n}\n.timepage .liveList .ring {\n  display: flex;\n  align-items: center;\n}\n.timepage .main:has(.add) {\n  min-height: 0;\n}\n.timepage .rowControls .rb ha-icon {\n  align-items: center;\n  justify-content: center;\n  display: flex;\n}\n.timepage .top {\n  width: 57vw;\n}\n.timepage .seg .sg {\n  padding: 0 1.55vh;\n}\n.timepage .alarmTools {\n  display: flex;\n  order: 4;\n  gap: 5vh;\n  align-items: center;\n  margin: 2vh 0;\n}\n.timepage .alarmTools .avol {\n  order: 0;\n  flex: 1;\n  margin: 0;\n}\n.timepage .add-alarm {\n  margin-left: auto;\n  height: 9vh;\n  background: var(--accent);\n  color: var(--ink);\n  font-weight: 600;\n  font-size: 3.6vh;\n  border-radius: 5vh;\n  padding: 0 5.5vh;\n}\n.timepage .avol .vtrack {\n  background: none;\n  border: none;\n  overflow: visible;\n  margin: 0 11vh 0 2vh;\n  height: 7vh;\n}\n.timepage .avol .vtrack:before,\n.timepage .avol .vfill {\n  content: \"\";\n  position: absolute;\n  inset: calc(50% - 0.5vh) 0 auto;\n  height: 1vh;\n  border-radius: 1vh;\n  background: #ffffff33;\n}\n.timepage .avol .vfill {\n  background: var(--accent);\n}\n.timepage .avol .vv {\n  right: -10vh;\n  font-size: 3vh;\n}\n.timepage .avol .vl {\n  font-size: 3.35vh;\n  color: white;\n}\n.timepage .alist {\n  background: none;\n  border-radius: 0;\n}\n.timepage .alist .aw .arow {\n  background: var(--es-base);\n  padding: 2.6vh 1vh;\n}\n.timepage .alist .arow .lb {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.weekdays {\n  display: flex;\n  gap: 0.7vh;\n  margin-right: 4vh;\n  font-size: 2.8vh;\n}\n.weekdays span {\n  width: 5.7vh;\n  height: 5.7vh;\n  display: grid;\n  place-items: center;\n  border-radius: 50%;\n  background: #ffffff0a;\n  color: #ffffff87;\n}\n.weekdays .chosen {\n  color: var(--accent);\n  background: rgba(var(--es-acc-rgb), 0.15);\n}\n.timepage .arow.off .weekdays {\n  opacity: 0.55;\n}\n.timepage .arow .sw.on:after {\n  background: var(--ink);\n}\n.timepage[data-tab=\"stopwatch\"] .p-sw {\n  grid-template-rows: 45% 55%;\n}\n.timepage .swl {\n  gap: 2vh;\n  justify-content: center;\n}\n.timepage .swd {\n  font-size: 16vh;\n  font-weight: 550;\n}\n.timepage .swd span,\n.swStatus,\n.timepage .lap.best {\n  color: #82e6d7;\n}\n.swStatus {\n  font-size: 3.4vh;\n  white-space: pre;\n}\n.timepage .swb .circ {\n  border: 0;\n  box-shadow: none;\n  background: #ffffff15;\n  color: white;\n}\n.timepage .swb [data-sw=\"right\"] {\n  color: #102739;\n  background: #82e6d7;\n}\n.timepage .swb .circ:after {\n  display: none;\n}\n.timepage .swr .lh,\n.timepage .lap {\n  display: grid;\n  grid-template-columns: 23% 30% 19% 28%;\n  text-transform: none;\n  letter-spacing: 0;\n  font-size: 3vh;\n  padding-left: 0;\n  padding-right: 0;\n}\n.timepage .swr .lh {\n  opacity: 0.8;\n}\n.timepage .swr .laps {\n  padding: 0;\n}\n.timepage .swr .lh span:last-child,\n.timepage .lap span:last-child {\n  text-align: right;\n}\n.timepage .lap.worst {\n  color: #ffa27d;\n}\n.timepage .dialWatch {\n  width: 97%;\n  justify-self: end;\n}\n.timepage .main:has(.add) .digits {\n  font-size: 13vh;\n  line-height: 1.07;\n}\n.timepage .lengths {\n  overflow-x: auto;\n  justify-content: start;\n}\n.timepage .alarmTools .edit-alarms {\n  position: static;\n  height: 8vh;\n  color: var(--accent);\n  border-radius: 5vh;\n}\n.timepage .timerFace svg {\n  color: #fffc;\n  overflow: visible;\n}\n.timepage .alarmTools {\n  gap: 2.5vh;\n}\n.timepage .swb {\n  justify-content: flex-end;\n}\n.timepage .anext {\n  padding-top: 1.5vh;\n}\n.timepage .entry .lengths button {\n  flex: 1 0 max-content;\n  min-width: 12vh;\n  padding: 0 1.5vh;\n}\n/* Between timers the horizon stays open, with one-tap durations below. */\n.timepage.resting .idleClock {\n  margin: 0 1.5vh;\n  gap: 1.2vh;\n  align-items: flex-start;\n  justify-content: center;\n}\n.todayDate {\n  font-size: 3.9vh;\n  font-weight: 480;\n  color: #fffef5;\n  letter-spacing: -0.05vh;\n}\n.timepage.resting .wallTime {\n  font-size: clamp(13vh, 13.5vw, 22vh);\n  font-weight: 500;\n  letter-spacing: -1.3vh;\n  line-height: 1;\n}\n.timepage.resting:has(.others:not(:empty)) .wallTime {\n  font-size: 15vh;\n}\n.idleClock .alarmJump {\n  height: 6.6vh;\n  border: none;\n  justify-content: start;\n  font-size: 3.1vh;\n  padding: 0;\n  gap: 1.2vh;\n}\n.idleClock .alarmJump .nextSummary:not(:empty) + b {\n  font-size: 0;\n}\n.idleClock .alarmJump .nextSummary:not(:empty) + b:after {\n  content: \"›\";\n  font-size: 4vh;\n}\n.startLine {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  margin: 1vh 1.5vh 2vh;\n}\n.startLine h2 {\n  font-size: 4.6vh;\n  font-weight: 550;\n  margin: 0;\n  letter-spacing: -0.11vh;\n}\n.startLine .corner.plus,\n.timepage .createAlarm {\n  position: static;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 1.5vh;\n  background: var(--accent);\n  color: var(--ink);\n  border: 0;\n  border-radius: 6vh;\n  width: 34vh;\n  height: 9.8vh;\n  font-size: 3.9vh;\n  font-weight: 600;\n}\n.durationKeys,\n.repeatLine {\n  display: flex;\n  gap: 1.5vh;\n  margin: 0 1.5vh;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n.durationKeys,\n.durationKeys *,\n.repeatLine,\n.repeatLine * {\n  touch-action: pan-x !important;\n}\n.durationKeys button {\n  flex: 1 0 15vh;\n  display: grid;\n  place-content: center;\n  gap: 0.7vh;\n  min-height: 16.8vh;\n  border-radius: 3.4vh;\n  box-sizing: border-box;\n  background: linear-gradient(155deg, rgba(var(--es-acc-rgb), 0.14), #ffffff08);\n  box-shadow: inset 0 0 0 1px #ffffff1f;\n}\n.durationKeys b {\n  font-size: 7.1vh;\n  line-height: 1;\n  font-weight: 550;\n  letter-spacing: -0.35vh;\n}\n.durationKeys span {\n  font-size: 2.9vh;\n  color: var(--accent);\n}\n.repeatLine {\n  border-top: var(--line);\n  gap: 2.6vh;\n  padding: 1.4vh 0 0;\n  margin-top: 2.8vh;\n}\n.repeatLine button {\n  display: flex;\n  align-items: center;\n  gap: 1.6vh;\n  font-size: 3.5vh;\n  min-width: 0;\n  flex: 0 1 33%;\n  height: 9.6vh;\n  padding: 0 1vh;\n  color: var(--accent);\n}\n.repeatLine button:nth-child(2) {\n  color: #83e4d4;\n}\n.repeatLine button:nth-child(3) {\n  color: #c3b4ff;\n}\n.repeatLine button span {\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\n.repeatLine button b {\n  color: #fff;\n  font-weight: 550;\n  font-variant-numeric: tabular-nums;\n}\n.repeatLine button svg {\n  border-radius: 50%;\n  background: #ffffff12;\n  padding: 1.9vh;\n  flex: none;\n}\n.timepage .p-alarms:has(.quiet) :is(.anext, .add-alarm, .afoot) {\n  display: none;\n}\n.timepage .alist.quiet {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  justify-content: center;\n  padding: 0 1vw;\n  gap: 5vh;\n  overflow: auto;\n}\n.quietMorning {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2.6vh;\n}\n.quietMorning h2 {\n  margin: 0;\n  font-size: 9.1vh;\n  line-height: 1.12;\n  font-weight: 550;\n  letter-spacing: -0.33vh;\n}\n.alarmNow {\n  font-size: 4.8vh;\n  color: var(--accent);\n  font-weight: 550;\n}\n.alarmNow small,\n.alarmPresets small {\n  margin-left: 1vh;\n  font-size: 0.6em;\n}\n.alarmPresets {\n  display: flex;\n  gap: 2.4vh;\n  padding-top: 3vh;\n  border-top: var(--line);\n}\n.alarmPresets button {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: center;\n  text-align: left;\n  gap: 1.3vh;\n  flex: 1;\n  color: white;\n  background: linear-gradient(140deg, #ffffff13, #ffffff05);\n  border-radius: 3vh;\n  padding: 2.6vh 3.2vh;\n}\n.alarmPresets span {\n  font-size: 3.2vh;\n  color: var(--accent);\n}\n.alarmPresets b {\n  font-size: 6vh;\n  line-height: 1;\n  letter-spacing: -0.1vh;\n}\n.alarmPresets svg {\n  grid-column: 2;\n  grid-row: 1/3;\n  opacity: 0.7;\n}\n.timepage .p-alarms:has(.quiet) .alarmTools {\n  margin: 0 1vw 1vh;\n}\n","climate":".climate:not([data-tab=\"now\"]) .focusSky {\n  display: none;\n}\n.climate .top {\n  width: 64vw;\n  gap: 1.3vh;\n}\n.climate .house {\n  position: static;\n  max-width: 19vh;\n  background: var(--glass);\n}\n.climate .seg .sg {\n  padding: 0 1.45vh;\n  font-size: 2.75vh;\n}\n.climate.dirty .house,\n.climate.dirty .sg ha-icon {\n  display: none;\n}\n.climate.dirty .tright {\n  right: auto;\n  position: static;\n}\n.climate .p-now {\n  flex-direction: column;\n  gap: 0;\n}\n.climate .dialw,\n.climate .dial,\n.climate .mid,\n.climate .side {\n  display: contents;\n}\n.climate .dial .glow {\n  display: none;\n}\n.climate .big {\n  position: absolute;\n  left: 1vw;\n  top: 2vh;\n  font-size: 20vh;\n  font-weight: 500;\n  letter-spacing: -1.2vh;\n}\n.climate .big sup {\n  font-size: 9vh;\n  top: 0;\n}\n.climate .act,\n.climate .roomlbl,\n.climate .status {\n  position: absolute;\n  left: 22vw;\n  top: 3vh;\n  font-size: 4.5vh;\n  letter-spacing: 0;\n  text-transform: capitalize;\n  font-weight: 600;\n  opacity: 1;\n}\n.climate .roomlbl {\n  top: 9vh;\n  font-size: 3.3vh;\n  font-weight: 400;\n}\n.climate .status {\n  top: 14.5vh;\n  max-width: 44vw;\n  font-weight: 400;\n  padding: 0;\n  background: none;\n  border: 0;\n  text-transform: none;\n}\n.climate .status .si {\n  display: none;\n}\n.climate .status .t1 {\n  font-size: 3vh;\n}\n.climate .status .t2 {\n  font-size: 2.5vh;\n}\n.climate .rooms {\n  position: absolute;\n  top: 2vh;\n  right: 0;\n  width: 26vw;\n  max-height: 22vh;\n  overflow: auto;\n  display: block;\n  border-radius: 3vh;\n  background: var(--glass);\n}\n.climate .rooms .room {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1vh;\n  background: none;\n  padding: 0.9vh 2.4vh;\n  border-radius: 0;\n  border: none;\n  border-bottom: var(--line);\n}\n.climate .rooms .rn {\n  font-size: 2.8vh;\n}\n.climate .rooms .rv {\n  font-size: 3.8vh;\n  margin: 0;\n}\n.climate .rooms .dead .rv {\n  font-size: 2.1vh;\n}\n.climate .sps,\n.climate .offmsg {\n  position: absolute;\n  top: 26vh;\n  margin: 0;\n  left: 0;\n  width: 100%;\n  justify-content: center;\n  gap: 5vh;\n  font-size: 3vh;\n  text-align: center;\n}\n.climate .sp {\n  font-size: 5vh;\n  height: 8vh;\n  gap: 2vh;\n  font-weight: 600;\n  padding: 0 4vh;\n  border-radius: 5vh;\n}\n.climate .sp small {\n  font-size: 2.8vh;\n}\n.climate .pm {\n  width: 8vh;\n  height: 8vh;\n  top: 26vh;\n  bottom: auto;\n}\n.climate .pm.minus {\n  left: 18%;\n}\n.climate .pm.plus {\n  right: 18%;\n}\n.climate .dial > svg {\n  top: 35vh;\n  left: 2%;\n  width: 96%;\n  height: 14vh;\n  touch-action: none !important;\n}\n.climate .p-now:before {\n  content: \"\";\n  position: absolute;\n  top: 24.8vh;\n  height: 25.3vh;\n  left: 0;\n  right: 0;\n  border-radius: 3vh;\n  background: rgba(var(--es-shade-rgb), 0.84);\n  border: var(--line);\n  pointer-events: none;\n}\n.climate .p-now .side {\n  display: grid;\n  position: absolute;\n  top: 51.5vh;\n  bottom: 0;\n  width: 100%;\n  grid-template-columns: 1fr 1fr;\n  gap: 1vh 2vh;\n  overflow: auto;\n  align-content: start;\n}\n.climate .side .row {\n  min-width: 0;\n}\n.climate .side .row .lbl {\n  min-width: 11vh;\n  width: 11vh;\n  font-size: 2.1vh;\n}\n.climate .side .row .chip {\n  height: 6.4vh;\n  padding: 0 0.4vh;\n  font-size: 2.4vh;\n}\n.climate .side .row .chip ha-icon {\n  display: none;\n}\n.climate .today {\n  grid-column: 1/-1;\n  padding: 0.6vh 1.3vh;\n}\n.climate .today .lbl {\n  display: none;\n}\n.climate .tbar {\n  height: 4.1vh;\n}\n.climate .side,\n.climate .rooms,\n.climate .rooms * {\n  touch-action: pan-y !important;\n}\n.climate .p-sched .sbar,\n.climate .pcard,\n.climate .panel {\n  border-radius: 2.1vh;\n}\n\n.climate .pm,\n.climate .pm ha-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.climate .status {\n  max-height: 9vh;\n}\n.climate .roomlbl {\n  max-width: 42vw;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.climate .p-now .side * {\n  touch-action: pan-y !important;\n}\n.climate .dial > svg * {\n  touch-action: none !important;\n}\n.climate .rooms:empty {\n  display: none;\n}\n.climate .readouts .rooms {\n  background: rgba(4, 14, 28, 0.8);\n}\n.climate[data-tab=\"now\"] .top {\n  position: static;\n}\n.climate[data-tab=\"now\"] .seg {\n  position: absolute;\n  bottom: 2.5vh;\n  left: 3vw;\n  right: 3vw;\n  z-index: 2;\n  background: none;\n  border: 0;\n  border-radius: 0;\n  border-top: var(--line);\n  justify-content: space-between;\n  padding: 1.6vh 0 0;\n}\n.climate[data-tab=\"now\"] .sg[data-tab=\"now\"] {\n  display: none;\n}\n.climate[data-tab=\"now\"] .seg .sg {\n  flex: 1;\n  font-size: 3.45vh;\n  gap: 1vh;\n}\n.climate[data-tab=\"now\"] .seg .sg:first-of-type + .sg {\n  background: #ffffff10;\n  color: var(--accent);\n}\n.climate .p-now .big {\n  top: 4vh;\n  font-size: 24vh;\n  left: 0;\n}\n.climate .p-now .act,\n.climate .p-now .roomlbl,\n.climate .p-now .status {\n  left: 26vw;\n}\n.climate .p-now .act {\n  top: 5vh;\n  font-size: 5vh;\n}\n.climate .p-now .roomlbl {\n  top: 12vh;\n  font-size: 3.45vh;\n}\n.climate .p-now .status {\n  top: 18vh;\n  max-width: 40vw;\n}\n.climate .rooms {\n  top: 4vh;\n  max-height: 25vh;\n}\n.climate .rooms .room {\n  padding: 1.3vh 2.6vh;\n}\n.climate .rooms .rn {\n  font-size: 3.35vh;\n}\n.climate .rooms .rv {\n  font-size: 4.3vh;\n}\n.climate .p-now:before {\n  top: 31vh;\n  height: 33vh;\n}\n.climate .sps {\n  top: 33vh;\n  justify-content: space-between;\n  pointer-events: none;\n}\n.climate .target {\n  width: 25%;\n  text-align: center;\n  pointer-events: auto;\n}\n.climate .target.heat {\n  color: #ffa472;\n}\n.climate .target.cool {\n  color: #90d5ff;\n  margin-left: auto;\n}\n.climate .target small {\n  font-size: 3.4vh;\n  font-weight: 550;\n}\n.climate .steps {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 2vh;\n}\n.climate .target .sp {\n  color: inherit;\n  background: none;\n  border: 0;\n  padding: 0;\n  font-size: 7vh;\n  line-height: 1.1;\n  height: 10vh;\n}\n.climate .steps .pm {\n  position: static;\n  width: 8vh;\n  height: 8vh;\n  font-size: 5vh;\n  line-height: 1;\n  color: inherit;\n}\n.climate .dial > svg {\n  top: 48vh;\n  height: 15vh;\n}\n.climate .offmsg {\n  top: 28vh;\n  display: none;\n}\n.climate .p-now .side {\n  inset: 0;\n  overflow: visible;\n  display: block;\n  pointer-events: none;\n}\n.horizonTools {\n  display: flex;\n  justify-content: center;\n  gap: 1vh;\n  position: absolute;\n  left: 25%;\n  right: 25%;\n  top: 36.7vh;\n}\n.climate .side button {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 0.65vh;\n  background: #ffffff14;\n  color: white;\n  border-radius: 6vh;\n  padding: 0 1.65vh;\n  min-height: 8vh;\n  font-size: 2.95vh;\n  white-space: nowrap;\n  pointer-events: auto;\n}\n.horizonTools svg {\n  width: 3.25vh;\n  height: 3.25vh;\n}\n.climate .side .row[hidden] {\n  display: none;\n}\n.climate .side .row:not([hidden]) {\n  position: absolute;\n  bottom: 54vh;\n  left: 8%;\n  right: 8%;\n  background: var(--es-base);\n  border: 1px solid #ffffff45;\n  box-shadow: 0 2vh 8vh #0009;\n  z-index: 5;\n  display: flex;\n  gap: 2vh;\n  border-radius: 3vh;\n  align-items: center;\n  padding: 3vh;\n  pointer-events: auto;\n}\n.climate .side .row .lbl {\n  width: auto;\n  font-size: 3vh;\n  color: var(--accent);\n}\n.climate .side .row .chip {\n  font-size: 3.1vh;\n  height: 9vh;\n  padding: 0 1.4vh;\n}\n.climate .side .row button {\n  width: 8vh;\n  font-size: 4.5vh;\n}\n.climate .side .today {\n  position: absolute;\n  top: 65.6vh;\n  left: 1%;\n  width: 98%;\n  padding: 0;\n  background: none;\n  border: none;\n  pointer-events: auto;\n}\n.climate .side .tbar {\n  height: 3.6vh;\n}\n.climate .sedit {\n  width: 12vh;\n  flex-basis: 12vh;\n  color: var(--accent);\n  font-size: 2.8vh;\n  gap: 0.65vh;\n}\n.climate:not([data-tab=\"now\"]) .top {\n  width: 58vw;\n}\n.climate:not([data-tab=\"now\"]) .seg .sg {\n  padding: 0 1vh;\n}\n.climate.withStrip:not(.stripTop)[data-tab=\"now\"] .seg {\n  bottom: 10.5vh;\n}\n.climate.withStrip .side .today {\n  display: none;\n}\n.climate .side .row:not([hidden]) {\n  top: 8vh;\n  bottom: auto;\n}\n.climate .side .row .chips {\n  display: flex;\n  gap: 1vh;\n  flex-wrap: wrap;\n}\n.climate .side .row .chip {\n  min-width: 13vh;\n}\n.climate .side .horizonTools button {\n  font-size: 2.8vh;\n}\n.climate .side .horizonTools button[data-v=\"fan\"] svg {\n  display: none;\n}\n.climate .srow .sedit {\n  opacity: 1;\n}\n","media":".media .np {\n  padding: 10vh 1.4vh 13vh;\n  gap: 11vw;\n}\n.media .art {\n  width: 35vw;\n  height: 35vw;\n  margin: 0;\n  border-radius: 1.3vh;\n  overflow: visible;\n  isolation: isolate;\n}\n.media.withStrip .art {\n  width: 32vw;\n  height: 32vw;\n  margin-right: 3vw;\n}\n.media .art img {\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n}\n.media .art:before {\n  content: \"\";\n  position: absolute;\n  inset: 3% -22% 3% 28%;\n  border-radius: 50%;\n  background:\n    repeating-radial-gradient(#ffffff10 0 1px, transparent 1px 3px),\n    conic-gradient(\n      #11121b,\n      #4e515d,\n      #0d0e12,\n      #2c2e35,\n      #12131c,\n      #505463,\n      #101118\n    );\n  box-shadow: 1vh 1vh 3vh #0006;\n}\n.media .np .hdr {\n  position: absolute;\n  left: 0;\n  top: 0.4vh;\n  width: 60vw;\n}\n.media .np .hdr .ib {\n  display: none;\n}\n.media .info {\n  justify-content: center;\n  gap: 3.4vh;\n}\n.media .meta {\n  align-items: start;\n  text-align: left;\n}\n.media .src {\n  color: var(--accent);\n  font-size: 2.5vh;\n  font-weight: 650;\n  opacity: 1;\n}\n.media .ttl {\n  font-size: 7.3vh;\n  font-weight: 650;\n  letter-spacing: -0.25vh;\n  line-height: 1.08;\n}\n.media .by {\n  font-size: 4.5vh;\n  margin-top: 1.4vh;\n}\n.media .alb {\n  font-size: 3.3vh;\n}\n.media .tb.big {\n  background: var(--accent);\n  height: 13vh;\n  width: 13vh;\n}\n.media .np .vol,\n.mediaTools {\n  position: absolute;\n  bottom: 1.4vh;\n  right: 1vh;\n  width: 43%;\n  height: 8vh;\n}\n.mediaTools {\n  left: 1vh;\n  right: auto;\n  display: flex;\n  align-items: center;\n  gap: 1.3vh;\n  width: 54%;\n}\n.mediaTools > div {\n  font-size: 3vh;\n  display: flex;\n  gap: 1.2vh;\n  align-items: center;\n  background: #ffffff12;\n  border-radius: 6vh;\n  padding: 2vh 2.6vh;\n  cursor: pointer;\n}\n.mediaTools ha-icon {\n  width: 3.8vh;\n  height: 3.8vh;\n  --mdc-icon-size: 3.8vh;\n}\n.mediaTools > div:first-child {\n  background: rgba(var(--es-acc-rgb), 0.14);\n  color: var(--accent);\n}\n.media .np:after {\n  content: \"\";\n  position: absolute;\n  bottom: 11vh;\n  left: 0;\n  right: 0;\n  border-top: var(--line);\n}\n.media .idle .hdr {\n  width: 63vw;\n}\n.media .ov {\n  background: var(--es-bg);\n  z-index: 8;\n  border-radius: 3.2vh;\n}\n.media .grid {\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 3vh;\n}\n.media .tile .tt {\n  font-size: 2.95vh;\n  font-weight: 550;\n}\n.media .tile .ts {\n  font-size: 2.4vh;\n}\n.media .sh {\n  font-size: 3.7vh;\n  text-transform: none;\n  letter-spacing: 0;\n  opacity: 1;\n  font-weight: 600;\n}\n.media .tile.round .ti {\n  border-radius: 50%;\n  background: #ffffff15;\n}\n.media .tile.round img {\n  object-fit: contain;\n}\n.media .tile .more {\n  background: #09121bea;\n}\n.media .trow {\n  border-bottom: var(--line);\n}\n.mini:not(:empty) {\n  display: flex;\n  align-items: center;\n  gap: 1.4vh;\n  margin-top: 1.4vh;\n  padding: 1vh 2vh;\n  border-radius: 2vh;\n  background: rgba(var(--es-acc-rgb), 0.12);\n  font-size: 2.9vh;\n}\n.mini [data-act=\"close\"] {\n  flex: 1;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.mini b {\n  margin-right: 2vh;\n}\n.mini button {\n  border-radius: 50%;\n  width: 7vh;\n  height: 7vh;\n  color: var(--accent);\n  background: #ffffff15;\n  display: grid;\n  place-items: center;\n}\n.mini ha-icon {\n  --mdc-icon-size: 4vh;\n}\n.media .np .prog.hide {\n  display: none;\n}\n.media.withStrip .info {\n  gap: 2vh;\n}\n.media.withStrip .ttl {\n  font-size: 6.4vh;\n}\n.media .idle .hdr {\n  width: 55vw;\n}\n.media .idle {\n  padding: 0 1vh;\n  background: radial-gradient(\n    ellipse at 6% 10%,\n    rgba(var(--es-acc-rgb), 0.19),\n    transparent 65%\n  );\n}\n.media .idle .ibody {\n  padding: 0;\n  gap: 4vw;\n}\n.media .idle .hero {\n  align-items: flex-start;\n  text-align: left;\n  width: 39vw;\n  gap: 2.7vh;\n}\n.media .idle .hn {\n  font-size: 8.6vh;\n  font-weight: 600;\n  max-width: 100%;\n  letter-spacing: -0.32vh;\n}\n.media .idle .sub {\n  opacity: 0.87;\n  font-size: 3.25vh;\n  max-width: 100%;\n}\n.media .idle .kick {\n  color: var(--accent);\n  font-weight: 600;\n}\n.media .idle .acts,\n.media .idle .vol {\n  margin: 0;\n  width: 100%;\n}\n.media .idle .go:not(.alt) {\n  flex: 1;\n  padding: 0;\n  font-weight: 600;\n  background: var(--accent);\n  color: var(--ink);\n  box-shadow: none;\n}\n.media .idle .qf {\n  width: 49vw;\n  position: relative;\n  padding-bottom: 10vh;\n}\n.media .qh .sh {\n  font-size: 5vh;\n  letter-spacing: -0.15vh;\n}\n.media .qh .all {\n  position: absolute;\n  bottom: 0;\n  left: 0;\n  right: 0;\n  justify-content: center;\n  font-size: 3vh;\n  opacity: 1;\n  background: #ffffff10;\n  border-radius: 6vh;\n  height: 8vh;\n  padding: 0;\n}\n.media .qfg {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 1.8vh;\n}\n.media .qfg .tile,\n.media .grid .station {\n  display: grid;\n  grid-template-columns: 8vh 1fr;\n  grid-template-rows: 1fr 1fr;\n  column-gap: 2vh;\n  height: 14vh;\n  box-sizing: border-box;\n  align-items: center;\n  border: 1px solid #ffffff0d;\n  padding: 1.5vh 2vh;\n  border-radius: 2.4vh;\n  background: linear-gradient(\n    125deg,\n    color-mix(in srgb, var(--tone, #ffb16c) 28%, transparent),\n    #ffffff08\n  );\n}\n.media .tile:nth-child(6n + 2) {\n  --tone: #b297fc;\n}\n.media .tile:nth-child(6n + 3) {\n  --tone: #ff786d;\n}\n.media .tile:nth-child(6n + 4) {\n  --tone: #61d4ff;\n}\n.media .tile:nth-child(6n + 5) {\n  --tone: #89e3b3;\n}\n.media .tile:nth-child(6n) {\n  --tone: #ef80ae;\n}\n.media :is(.qfg .tile, .grid .station) .ti {\n  grid-row: 1/3;\n  width: 8vh;\n  height: 8vh;\n  padding: 0;\n  box-shadow: none;\n  border-radius: 1.8vh;\n  background: var(--tone, #ffb16c);\n  color: #12263c;\n}\n.media :is(.qfg .tile, .grid .station) .ti ha-icon {\n  opacity: 1;\n}\n.media .qf .ti:before,\n.media .qf .ti:after {\n  display: none;\n}\n.media :is(.qfg .tile, .grid .station) :is(.tt, .ts) {\n  display: block;\n  text-align: left;\n  margin: 0;\n  align-self: end;\n  font-size: 3.25vh;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\n.media :is(.qfg .tile, .grid .station) .ts {\n  align-self: start;\n  font-size: 2.5vh;\n  opacity: 0.8;\n}\n.media .grid:has(.station) {\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.8vh;\n}\n.media .vtrack,\n.media .slist .vtrack {\n  border: 0;\n  background: transparent;\n  overflow: visible;\n  margin: 0 12vh 0 2vh;\n  height: 7vh;\n}\n.media .vtrack:before,\n.media .vtrack .vfill {\n  content: \"\";\n  position: absolute;\n  inset: calc(50% - 0.48vh) 0 auto;\n  height: 0.96vh;\n  border-radius: 2vh;\n  background: #ffffff35;\n}\n.media .vtrack .vfill {\n  background: var(--accent);\n}\n.media .vtrack .vv {\n  right: -11vh;\n  font-size: 3vh;\n}\n.media .vtrack .vlab {\n  top: -1vh;\n  bottom: auto;\n}\n.media .np.liveRadio .tp .dis {\n  display: none;\n}\n.media .ov {\n  border: 0;\n  border-radius: 0;\n  background:\n    linear-gradient(140deg, rgba(var(--es-acc-rgb), 0.13), transparent 60%),\n    var(--es-bg);\n}\n.media .browse .tab {\n  background: none;\n  border: none;\n  border-radius: 0;\n  font-size: 3.6vh;\n  padding: 0 2vh;\n}\n.media .browse .tab.sel {\n  background: none;\n  color: var(--accent);\n  box-shadow: inset 0 -0.5vh var(--accent);\n}\n.media .mini {\n  border-top: var(--line);\n  background: none;\n  border-radius: 0;\n}\n.media .mini .toQueue {\n  width: auto;\n  padding: 0 3vh;\n  border-radius: 5vh;\n  color: white;\n}\n.media.withStrip .idle .qfg .tile {\n  height: 12.7vh;\n}\n.media .idle {\n  background: none;\n}\n.media .main.isidle:before {\n  position: absolute;\n  content: \"\";\n  inset: -15vh -10vw;\n  background: radial-gradient(\n    ellipse at 4% 18%,\n    rgba(var(--es-acc-rgb), 0.19),\n    transparent 60%\n  );\n  pointer-events: none;\n}\n.media:has(.ov:not(.hidden)) .btns {\n  visibility: hidden;\n}\n.media .ovh > .ib[data-act=\"close\"] {\n  order: -1;\n  margin: 0 2vh 0 0;\n}\n.media .ovh h2 {\n  font-weight: 600;\n  font-size: 4.6vh;\n}\n.media .ovh .tab ha-icon {\n  display: none;\n}\n.media .np.noart .art img {\n  display: none;\n}\n.media .np.noart .art:after {\n  content: attr(data-initial);\n  position: absolute;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  border-radius: inherit;\n  box-shadow: 1vh 1vh 2vh #0006;\n  background:\n    radial-gradient(circle at 48% 130%, var(--es-base) 48%, transparent 48.3%),\n    radial-gradient(circle at 70% 36%, var(--accent) 24%, transparent 24.3%),\n    linear-gradient(145deg, #182238, rgba(var(--es-acc-rgb), 0.45)),\n    var(--es-base);\n  font-size: 27vh;\n  font-weight: 650;\n  color: #fff9;\n}\n","settings":".panel {\n  height: 100vh;\n  width: 100vw;\n  border-radius: 0;\n  border: none;\n  background: var(--es-bg);\n  flex-direction: row-reverse;\n}\n.rail {\n  background: #0611203d;\n  padding: 3.5vh 2vh;\n  border-left: 1px solid #ffffff19;\n}\n.rail h1 {\n  font-weight: 600;\n  margin-bottom: 2.5vh;\n}\n.tab {\n  border-radius: 5vh;\n  height: 7.5vh;\n  font-size: 3.25vh;\n}\n.tab.sel,\n.chip.sel {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n  font-weight: 600;\n}\n.hd h2 {\n  font-size: 5.2vh;\n  letter-spacing: -0.16vh;\n  font-weight: 550;\n}\n.side {\n  min-width: 0;\n}\n.body,\n.hd {\n  padding-left: 4vh;\n  padding-right: 4vh;\n}\n.row {\n  background: none;\n  border-bottom: 1px solid #ffffff1c;\n  border-radius: 0;\n  padding: 0 1vh;\n}\n.row .t {\n  font-size: 3.25vh;\n}\n.row .t small,\n.note {\n  font-size: 2.55vh;\n  opacity: 0.78;\n}\n.sec {\n  font-size: 2.5vh;\n  opacity: 1;\n  color: var(--es-acc);\n  font-weight: 550;\n}\n.sw.on:after {\n  background: var(--es-on-acc);\n}\n.themes {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n}\n.th {\n  height: 24vh;\n  background: var(--es-base);\n}\n.th.sel {\n  border-color: var(--es-acc);\n}\n.th .pill,\n.th .bar {\n  display: none;\n}\n.th .pv {\n  bottom: 10vh;\n}\n.th .pv svg {\n  width: 100%;\n  height: 100%;\n}\n.th .nm {\n  font-weight: 600;\n  font-size: 3.3vh;\n}\n.th .nm small {\n  font-weight: 400;\n  font-size: 2.25vh;\n}\n.th .ck {\n  bottom: 5vh;\n  color: var(--es-acc);\n}\n.timerNames {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 1.2vh;\n  margin: 1.5vh 0;\n}\n.timerNames input {\n  min-width: 0;\n  background: #ffffff0d;\n  color: white;\n  border: 1px solid #ffffff28;\n  padding: 1.6vh;\n  font: inherit;\n  font-size: 3vh;\n  border-radius: 1.4vh;\n}\n.panel {\n  background:\n    radial-gradient(\n      ellipse at 84% 5%,\n      rgba(var(--es-acc-rgb), 0.13),\n      transparent 56%\n    ),\n    var(--es-bg);\n}\n.panel .rail {\n  display: none;\n}\n.panel.quick .rail {\n  display: flex;\n  flex-basis: 49%;\n  margin: 16vh 2vw 4vh 0;\n  padding: 0 2.6vw 0 4vw;\n  background: none;\n  border-right: none;\n}\n.rail h1,\n.quick .back {\n  display: none;\n}\n.quick .hd {\n  position: absolute;\n  top: 0;\n  left: 0;\n  right: 0;\n  padding: 3vh 3.6vw;\n}\n.quick .body {\n  margin-top: 16vh;\n  padding: 0 3.6vw;\n}\n.quick .tab {\n  color: white;\n  border-bottom: 1px solid #ffffff24;\n  border-radius: 0;\n  height: 8.6vh;\n  font-size: 3.6vh;\n  padding: 0;\n}\n.quick .tab + .tab {\n  margin: 0;\n}\n.quick .tab:after {\n  content: \"›\";\n  margin-left: auto;\n  opacity: 0.65;\n}\n.quick .tab:last-child {\n  border: none;\n}\n.quick .tab ha-icon {\n  color: var(--es-acc);\n  margin-right: 2.5vh;\n}\n.quick .tab:nth-child(3n + 1) ha-icon {\n  color: #83dacc;\n}\n.quick .tab:nth-child(3n) ha-icon {\n  color: #b7abed;\n}\n.deviceName {\n  font-size: 2.6vh;\n  text-transform: uppercase;\n  color: var(--es-acc);\n  letter-spacing: 0.1em;\n  font-weight: 600;\n}\n.quick h3 {\n  font-size: 6vh;\n  letter-spacing: -0.2vh;\n  margin: 1vh 0 3vh;\n}\n.shortcuts {\n  display: flex;\n  gap: 1vh;\n  margin-bottom: 2vh;\n}\n.shortcuts .tl {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: start;\n  text-align: center;\n  border: none;\n  background: none;\n  padding: 0;\n  gap: 0.6vh;\n  min-width: 0;\n}\n.shortcuts .tl ha-icon {\n  padding: 2.5vh;\n  border-radius: 50%;\n  background: #ffffff19;\n  margin: 0;\n  width: 4.8vh;\n  height: 4.8vh;\n  --mdc-icon-size: 4.8vh;\n}\n.shortcuts .tl.on ha-icon {\n  background: var(--es-acc);\n  color: var(--es-on-acc);\n}\n.shortcuts .tl .n {\n  font-size: 3.1vh;\n  white-space: normal;\n}\n.shortcuts .tl .s {\n  font-size: 2.45vh;\n  white-space: normal;\n}\n.quick .sl {\n  flex-wrap: wrap;\n  margin: 2vh 0;\n}\n.quick .sl .lb {\n  width: auto;\n  font-size: 3.4vh;\n}\n.quick .track {\n  flex: 0 0 100%;\n  margin-top: 1vh;\n  overflow: visible;\n  height: 4vh;\n}\n.quick .track .fill {\n  border-radius: 4vh;\n}\n.quick .track .v {\n  top: -5vh;\n  bottom: auto;\n  right: 0;\n  font-size: 3.4vh;\n  color: var(--es-acc);\n}\n.quick [data-a=\"clean\"] {\n  margin-top: 4vh;\n  border: none;\n  border-top: 1px solid #ffffff27;\n  background: none;\n  border-radius: 0;\n}\n.quick [data-a=\"clean\"] .n {\n  font-size: 3.4vh;\n}\n.back {\n  cursor: pointer;\n  display: grid;\n  place-items: center;\n  background: #ffffff16;\n  width: 8vh;\n  height: 8vh;\n  border-radius: 50%;\n  margin-right: 2vh;\n}\n.panel:not(.quick) .body {\n  padding: 0 4vw 4vh;\n}\n.panel:not(.quick) .hd {\n  padding: 3vh 4vw;\n}\n.panel:not(.quick) .themes {\n  gap: 2vh;\n}\n.panel:not(.quick) .th {\n  height: 29vh;\n}\n.panel:not(.quick) .th .pv {\n  bottom: 11vh;\n}\n.quick .sl .lb {\n  flex-basis: auto;\n}\n.quick .sl {\n  margin-top: 3.6vh;\n}\n.quick .shortcuts {\n  margin-bottom: 3vh;\n}\n.quick .body .tl[data-a=\"clean\"] {\n  display: flex;\n  flex-direction: row;\n  gap: 2vh;\n  align-items: center;\n}\n.hd .btns {\n  display: flex;\n  align-items: center;\n  gap: 0.45vh;\n  background: #071222bb;\n  border-radius: 6vh;\n  padding: 0.45vh;\n  border: 1px solid #ffffff24;\n}\n.hd .btn {\n  display: grid;\n  place-items: center;\n  position: relative;\n  width: 10.5vh;\n  height: 10vh;\n  border-radius: 5vh;\n  cursor: pointer;\n}\n.hd .btn.active {\n  background: rgba(var(--es-acc-rgb), 0.16);\n  color: var(--es-acc);\n}\n.hd .btn svg,\n.hd .btn ha-icon {\n  width: 5.45vh;\n  height: 5.45vh;\n  --mdc-icon-size: 5.45vh;\n}\n.hd .done {\n  margin-right: 2vh;\n  font-size: 3vh;\n}\n.quick .hd {\n  padding: 1.7vh 2.2vw 1.7vh 3.6vw;\n}\n.panel:not(.quick) .hd {\n  padding: 1.7vh 2.2vw 2vh 4vw;\n}\n.quick .body .tl[data-a=\"clean\"] {\n  justify-content: flex-start;\n  text-align: left;\n}\n.quick .tab svg {\n  width: 3.9vh;\n  height: 3.9vh;\n  margin-right: 2.6vh;\n  color: var(--es-acc);\n}\n.quick .tab:nth-child(3n + 1) svg {\n  color: #83dacc;\n}\n.quick .tab:nth-child(3n) svg {\n  color: #b7abed;\n}\n","alerts":":host(:not(.finished)) {\n  top: auto;\n  bottom: 1vh;\n  left: 2.8vw;\n  right: 2.8vw;\n}\n:host(:not(.finished)) .box {\n  max-width: none;\n  display: flex;\n  align-items: center;\n  gap: 3vh;\n  padding: 0 2vh;\n  box-shadow: none;\n  border-radius: 2vh;\n  background: #051123d9;\n  font-size: 3vh;\n}\n.box .t {\n  flex: 1;\n  gap: 1.6vh;\n  min-width: 0;\n  position: relative;\n  border: none !important;\n  height: 6.4vh;\n  padding: 0.5vh 0;\n  color: var(--es-acc);\n}\n.box .t:nth-child(2) {\n  color: #79e1d4;\n}\n.box .t:nth-child(3) {\n  color: #bba2ff;\n}\n.box .nm {\n  font-size: 3vh;\n  font-weight: 550;\n  opacity: 1;\n  flex: 1;\n}\n.box .tm {\n  font-size: 4.6vh;\n  color: white;\n  letter-spacing: -0.15vh;\n  font-weight: 550;\n}\n.box i {\n  position: absolute;\n  bottom: 0;\n  height: 0.5vh;\n  background: currentColor;\n  border-radius: 1vh;\n}\n:host(.finished) {\n  position: fixed;\n  inset: 0;\n  display: grid;\n  place-items: center;\n  background: #020817b5;\n  backdrop-filter: blur(8px);\n  z-index: 900;\n}\n:host(.finished) .box {\n  width: 74vw;\n  max-width: none;\n  padding: 4vh;\n  border: 2px solid var(--es-acc);\n  font-size: 4vh;\n  cursor: default;\n}\n.finishTitle {\n  font-size: 4.4vh;\n  color: var(--es-acc);\n  margin-bottom: 3vh;\n}\n.doneList {\n  overflow: auto;\n  max-height: 53vh;\n}\n.doneList,\n.doneList * {\n  touch-action: pan-y !important;\n}\n.finishedRow {\n  display: flex;\n  gap: 2vh;\n  align-items: center;\n  border-top: 1px solid #ffffff26;\n  padding: 3vh 0;\n}\n.finishedRow strong {\n  flex: 1;\n  font-size: 6.4vh;\n  overflow-wrap: anywhere;\n}\n.box button {\n  font: inherit;\n  padding: 2vh 4vh;\n  border-radius: 6vh;\n  border: 0;\n  background: #ffffff18;\n  color: white;\n}\n.box button:last-child {\n  color: var(--es-on-acc);\n  background: var(--es-acc);\n}\n.box > button {\n  width: 100%;\n}\n.snooze {\n  display: flex;\n  align-items: center;\n  gap: 2vh;\n  height: 7.4vh;\n}\n.snooze button {\n  font-size: 2.8vh;\n  padding: 1vh 2.5vh;\n}\n:host(.custom.top-right:not(.finished)),\n:host(.custom.top-left:not(.finished)) {\n  top: 12vh;\n  bottom: auto;\n}\n:host(.custom:not(.finished)) .box {\n  width: fit-content;\n  min-width: 36vw;\n  max-width: 100%;\n}\n:host(.custom.top-right) .box,\n:host(.custom.bottom-right) .box {\n  margin-left: auto;\n}\n.wrap .panel {\n  flex-direction: row;\n  border: 2px solid var(--c);\n  background: radial-gradient(ellipse at top right, var(--c22), transparent 64%), var(--es-base, #101d2e);\n  max-height: 87vh;\n}\n.beacon {\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  min-width: 0;\n  padding: 2vh;\n}\n.beacon .bar {\n  display: none;\n}\n.beacon .ic {\n  border-radius: 50%;\n  width: 10vh;\n  height: 10vh;\n  background: var(--c14);\n  box-shadow: 0 0 0 1.1vh var(--c14);\n}\n.beacon .hd {\n  gap: 3vh;\n}\n.beacon .title {\n  font-size: 5.3vh;\n  letter-spacing: -0.1vh;\n  font-weight: 600;\n}\n.beacon .kick {\n  font-size: 2.7vh;\n}\n.beacon .body {\n  font-size: 3.45vh;\n  overflow-wrap: anywhere;\n}\n.wrap nav {\n  width: 26vw;\n  flex: none;\n  overflow: auto;\n  max-height: 80vh;\n  padding: 2.4vh;\n  background: #02081355;\n  border-right: 1px solid #ffffff26;\n}\n.wrap nav,\n.wrap nav * {\n  touch-action: pan-y !important;\n}\n.wrap nav button {\n  display: block;\n  text-align: left;\n  border: 1px solid transparent;\n  border-radius: 2vh;\n  background: none;\n  color: white;\n  font: 500 3.1vh/1.28 inherit;\n  font-family: inherit;\n  font-size: 3.1vh;\n  padding: 2vh;\n  width: 100%;\n  cursor: pointer;\n}\n.wrap nav button.picked {\n  border-color: var(--tone);\n  background: #ffffff0d;\n}\n.wrap nav small {\n  display: block;\n  color: var(--tone);\n  text-transform: uppercase;\n  letter-spacing: 0.1em;\n  font-size: 2.3vh;\n  margin-bottom: 1vh;\n}\n"};
   let serial = 0;
 
   const lunarNames = [
@@ -49,7 +49,8 @@
   function lunarDisc(i, size, x = 0, y = 0) {
     const f = fractions[i],
       rx = Math.abs(1 - 2 * f) * 46;
-    const path = "M50 4A46 46 0 0 1 50 96A" + rx + " 46 0 0 " + Number(f > 0.5) + " 50 4Z";
+    const path =
+      "M50 4A46 46 0 0 1 50 96A" + rx + " 46 0 0 " + Number(f > 0.5) + " 50 4Z";
     return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${lunarNames[i]}"><circle cx="50" cy="50" r="46" fill="#223451" stroke="#91a7cc" stroke-width="2.5"/><path d="${path}" fill="#fff4cf" transform="${i > 4 ? "translate(100) scale(-1 1)" : ""}"/><g fill="#7686a6" opacity=".19"><circle cx="33" cy="39" r="9"/><circle cx="60" cy="65" r="10"/><circle cx="68" cy="33" r="6"/><circle cx="41" cy="71" r="5"/></g></svg>`;
   }
   function solar(up) {
@@ -70,10 +71,15 @@
       a = sun && sun.attributes;
     const afterDark = sun
       ? sun.state === "below_horizon"
-      : condition === "clear-night" || new Date().getHours() < 6 || new Date().getHours() >= 20;
+      : condition === "clear-night" ||
+        new Date().getHours() < 6 ||
+        new Date().getHours() >= 20;
     const phase = preview
       ? 2
-      : a && a.elevation != null && Math.abs(a.elevation) < 6 && typeof a.rising === "boolean"
+      : a &&
+          a.elevation != null &&
+          Math.abs(a.elevation) < 6 &&
+          typeof a.rising === "boolean"
         ? a.rising
           ? 0
           : 2
@@ -104,7 +110,8 @@
       let seed = Math.floor(x * 39 + y * 91),
         crown = "";
       const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const xy = (x, y) => Math.round(x * 10) / 10 + " " + Math.round(y * 10) / 10;
+      const xy = (x, y) =>
+        Math.round(x * 10) / 10 + " " + Math.round(y * 10) / 10;
       for (const [angle, len, bend] of [
         [-147, 83, 62],
         [-116, 99, 53],
@@ -123,13 +130,26 @@
           ay = len * Math.sin(theta),
           cx = ax * 0.55 + sign * bend * 0.19,
           cy = ay * 0.5 - bend;
-        const point = (t) => [2 * cx * t * (1 - t) + ax * t * t, 2 * cy * t * (1 - t) + ay * t * t];
-        crown += '<path d="M0 3Q' + xy(cx, cy - 4) + " " + xy(ax, ay) + "Q" + xy(cx, cy + 3) + ' 0 5Z"/>';
+        const point = (t) => [
+          2 * cx * t * (1 - t) + ax * t * t,
+          2 * cy * t * (1 - t) + ay * t * t,
+        ];
+        crown +=
+          '<path d="M0 3Q' +
+          xy(cx, cy - 4) +
+          " " +
+          xy(ax, ay) +
+          "Q" +
+          xy(cx, cy + 3) +
+          ' 0 5Z"/>';
         for (let j = 1; j <= 24; j++) {
           const t = j / 26,
             [u, v] = point(t),
             [uu, vv] = point(t + 0.053);
-          const h = (10 + 19 * Math.sin(t * Math.PI)) * (1.18 - t * 0.46) * (0.61 + r() * 0.62);
+          const h =
+            (10 + 19 * Math.sin(t * Math.PI)) *
+            (1.18 - t * 0.46) *
+            (0.61 + r() * 0.62);
           const deltaX = uu - u,
             deltaY = vv - v,
             mag = Math.hypot(deltaX, deltaY);
@@ -137,8 +157,14 @@
             if (r() < 0.12) continue;
             const dir = Math.atan2(deltaY, deltaX) + side * (1.25 - t * 0.79);
             const l = h * (side === sign ? 1 : 0.58);
-            const end = xy(u + Math.cos(dir) * l, v + Math.sin(dir) * l + l * 0.48);
-            const mid = xy(u + Math.cos(dir) * l * 0.48, v + Math.sin(dir) * l * 0.46);
+            const end = xy(
+              u + Math.cos(dir) * l,
+              v + Math.sin(dir) * l + l * 0.48,
+            );
+            const mid = xy(
+              u + Math.cos(dir) * l * 0.48,
+              v + Math.sin(dir) * l * 0.46,
+            );
             crown +=
               '<path d="M' +
               xy(u, v) +
@@ -179,7 +205,16 @@
         '" y2="' +
         Number(!h) +
         '">' +
-        colors.map((v, i) => '<stop offset="' + i / (colors.length - 1) + '" stop-color="' + v + '"/>').join("") +
+        colors
+          .map(
+            (v, i) =>
+              '<stop offset="' +
+              i / (colors.length - 1) +
+              '" stop-color="' +
+              v +
+              '"/>',
+          )
+          .join("") +
         "</linearGradient>";
       let s = `<defs>
  ${grad("vsky", [a, b, c, d])}${grad("vsea", [night ? "#7829bb" : "#cc38ac", "#5533bd", "#171957", "#090e2f"])}
@@ -220,7 +255,9 @@
               `<path transform="translate(${400 + i * 245} ${(i % 2) * 28})" fill="#342059" d="M-45 157q46-53 101-41q72-64 160-8q57-19 126 21l90 17Z"/>`,
           ) +
           "</g>";
-      if (wet === 4) s += '<path d="M963 101l-53 65 31-6-54 67 90-89-36 9z" fill="#fff6ae"/>';
+      if (wet === 4)
+        s +=
+          '<path d="M963 101l-53 65 31-6-54 67 90-89-36 9z" fill="#fff6ae"/>';
       s +=
         '<rect y="226" width="1280" height="574" fill="#0f0a2a"/><rect y="226" width="1280" height="151" fill="url(#vsea)"/><path d="M0 226H1280" stroke="#6efffc" stroke-width="2"/>';
       s += many(144, (i) => {
@@ -242,7 +279,8 @@
         palms(1266, 141, 0.83);
       s +=
         '<path d="M0 176Q588 206 751 272L630 402H0ZM1280 238Q1213 216 1091 259L1020 406H1280Z" fill="#0c0925"/>';
-      if (wet === 5) s += '<rect width="1280" height="300" fill="#e0bde8" opacity=".31"/>';
+      if (wet === 5)
+        s += '<rect width="1280" height="300" fill="#e0bde8" opacity=".31"/>';
       if ([3, 4, 6].includes(wet))
         s +=
           '<g class="' +
@@ -279,14 +317,36 @@
     function shoreArt(desert, night, hazy, x) {
       let n = 912;
       const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
-      const draw = (num, f) => Array.from({ length: num }, (_, i) => f(i)).join("");
-      const path = (d, c, op = 1) => '<path d="' + d + '" fill="' + c + '" opacity="' + op + '"/>';
+      const draw = (num, f) =>
+        Array.from({ length: num }, (_, i) => f(i)).join("");
+      const path = (d, c, op = 1) =>
+        '<path d="' + d + '" fill="' + c + '" opacity="' + op + '"/>';
       const line = (d, c, w, op = 1) =>
-        '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" opacity="' + op + '"/>';
+        '<path d="' +
+        d +
+        '" fill="none" stroke="' +
+        c +
+        '" stroke-width="' +
+        w +
+        '" opacity="' +
+        op +
+        '"/>';
       const group = (t, body) => '<g transform="' + t + '">' + body + "</g>";
-      const tint = night ? "#131836" : hazy ? "#364859" : desert ? "#b05346" : "#3d858e";
+      const tint = night
+        ? "#131836"
+        : hazy
+          ? "#364859"
+          : desert
+            ? "#b05346"
+            : "#3d858e";
       const dark = night ? "#0a1026" : desert ? "#331829" : "#092b35";
-      const light = night ? "#8faffc" : hazy ? "#b5cdd5" : desert ? "#ffb55f" : "#ffdfa0";
+      const light = night
+        ? "#8faffc"
+        : hazy
+          ? "#b5cdd5"
+          : desert
+            ? "#ffb55f"
+            : "#ffdfa0";
       if (desert) {
         const cactus = (cx, y, s, flip) =>
           group(
@@ -312,7 +372,12 @@
                 "M-10-43L-2-61L1-89L8-92L10-74L14-68L14-95L24-87L27-51L32-39L42-42L46-23L53-27L56-72L57-38L68-17L99 5L52 0L19-16L-26-8Z",
                 night ? "#261531" : "#642338",
               ) +
-              line("M-32-30L-9-32M-49-17L-21-19M-61-6L-17-9M-5-58L10-59M44-74L44-48", light, 1.8, 0.52),
+              line(
+                "M-32-30L-9-32M-49-17L-21-19M-61-6L-17-9M-5-58L10-59M44-74L44-48",
+                light,
+                1.8,
+                0.52,
+              ),
           );
         return (
           path(
@@ -323,9 +388,19 @@
           tower(808, 213, 0.71, 0.67, -1) +
           tower(1110, 228, 1, 1.13) +
           tower(1245, 214, 0.62, 0.78) +
-          path("M0 204Q651 185 885 220L1053 211L1177 234L1280 214V800H0Z", night ? "#332041" : "#c95740") +
-          path("M0 220Q627 167 820 234T1280 233V800H0Z", night ? "#251733" : "#86313a") +
-          path("M699 221Q865 265 972 238Q1033 223 1108 236Q1030 230 974 250Q888 274 699 221Z", light, 0.5) +
+          path(
+            "M0 204Q651 185 885 220L1053 211L1177 234L1280 214V800H0Z",
+            night ? "#332041" : "#c95740",
+          ) +
+          path(
+            "M0 220Q627 167 820 234T1280 233V800H0Z",
+            night ? "#251733" : "#86313a",
+          ) +
+          path(
+            "M699 221Q865 265 972 238Q1033 223 1108 236Q1030 230 974 250Q888 274 699 221Z",
+            light,
+            0.5,
+          ) +
           path("M0 245Q477 164 873 261Q1061 295 1280 212V800H0Z", dark) +
           cactus(716, 244, 0.86, 1) +
           cactus(657, 247, 0.49, -1) +
@@ -334,7 +409,10 @@
           draw(80, () => {
             const a = 550 + rand() * 750,
               b = 255 + rand() * 34;
-            return path("M" + a + " " + b + "l-7-13 9 10 1-17 3 15 8-8-6 16Z", dark);
+            return path(
+              "M" + a + " " + b + "l-7-13 9 10 1-17 3 15 8-8-6 16Z",
+              dark,
+            );
           })
         );
       }
@@ -353,9 +431,14 @@
             "M-69 0L-51-15L-46-33L-38-36L-26-76L-18-87L-6-91L-1-98L10-93L23-70L31-66L36-42L47-32L51-13L72 0Z",
             dark,
           ) +
-            path("M-63-2L-43-21L-39-36L-26-76L-18-87L-6-91L-1-98L-9-74L-15-72L-20-45L-29-32L-32-15Z", tint) +
+            path(
+              "M-63-2L-43-21L-39-36L-26-76L-18-87L-6-91L-1-98L-9-74L-15-72L-20-45L-29-32L-32-15Z",
+              tint,
+            ) +
             path("M-28-5L-6-38L3-74L9-61L7-43L-4-28L-3-18Z", tint, 0.5) +
-            draw(9, (i) => fir(-19 + 3 * i, -85 - (i % 6), 5 + rand() * 11, dark)),
+            draw(9, (i) =>
+              fir(-19 + 3 * i, -85 - (i % 6), 5 + rand() * 11, dark),
+            ),
         );
       let art =
         '<defs><linearGradient id="pacific" x2="0" y2="1"><stop stop-color="' +
@@ -365,10 +448,17 @@
         '"/><stop offset="1" stop-color="' +
         dark +
         '"/></linearGradient></defs>';
-      art += path("M0 195H1280V369H0Z", "url(#pacific)") + path("M0 360H1280V800H0Z", dark);
+      art +=
+        path("M0 195H1280V369H0Z", "url(#pacific)") +
+        path("M0 360H1280V800H0Z", dark);
       art += draw(134, () =>
         line(
-          "M" + (498 + rand() * 790) + " " + (196 + rand() * 85) + "h" + (7 + rand() * 60),
+          "M" +
+            (498 + rand() * 790) +
+            " " +
+            (196 + rand() * 85) +
+            "h" +
+            (7 + rand() * 60),
           "#d3fffb",
           rand() * 2,
           0.39,
@@ -376,35 +466,78 @@
       );
       art += draw(47, (i) =>
         line(
-          "M" + (x - rand() * 76) + " " + (196 + i * 1.25) + "h" + (8 + rand() * 80),
+          "M" +
+            (x - rand() * 76) +
+            " " +
+            (196 + i * 1.25) +
+            "h" +
+            (8 + rand() * 80),
           light,
           1 + rand(),
           0.67 - i / 94,
         ),
       );
-      art += path("M1280 145L1180 151L1110 175L1065 182L1020 196H1280Z", tint, 0.63);
+      art += path(
+        "M1280 145L1180 151L1110 175L1065 182L1020 196H1280Z",
+        tint,
+        0.63,
+      );
       art +=
         stack(813, 217, 0.93, 0.96) +
         stack(896, 212, 0.41, 0.66) +
         stack(928, 208, 0.26, 0.4) +
         stack(659, 220, 0.53, 1.6);
-      art += path("M1280 163L1210 171L1183 184L1112 193L1087 212L1153 220L1280 218Z", dark);
-      art += draw(39, (i) =>
-        fir(1109 + 5 * i, 200 - i * 0.9, (15 + rand() * 49) * Math.min(1, (i + 3) / 13), dark),
+      art += path(
+        "M1280 163L1210 171L1183 184L1112 193L1087 212L1153 220L1280 218Z",
+        dark,
       );
-      art += path("M1280 220Q989 229 1107 243T909 304L1280 402Z", night ? "#485069" : "#b8a590");
+      art += draw(39, (i) =>
+        fir(
+          1109 + 5 * i,
+          200 - i * 0.9,
+          (15 + rand() * 49) * Math.min(1, (i + 3) / 13),
+          dark,
+        ),
+      );
+      art += path(
+        "M1280 220Q989 229 1107 243T909 304L1280 402Z",
+        night ? "#485069" : "#b8a590",
+      );
       art += draw(3, (i) =>
         group(
           "translate(" + -14 * i + " " + -7 * i + ")",
-          line("M1280 221Q1012 230 1106 242Q1197 256 897 292", "#dbfff7", 3 - i, 0.84),
+          line(
+            "M1280 221Q1012 230 1106 242Q1197 256 897 292",
+            "#dbfff7",
+            3 - i,
+            0.84,
+          ),
         ),
       );
-      art += line("M671 221Q806 217 859 222T989 219M891 233L1002 230", "#dafff9", 2, 0.83);
+      art += line(
+        "M671 221Q806 217 859 222T989 219M891 233L1002 230",
+        "#dafff9",
+        2,
+        0.83,
+      );
       art += path("M0 186L673 215L766 273L914 318L1280 245V800H0Z", dark);
-      art += draw(18, (i) => fir(542 + i * 10, 214 + Math.max(0, i - 12) * 7, 32 + rand() * 64, dark));
+      art += draw(18, (i) =>
+        fir(
+          542 + i * 10,
+          214 + Math.max(0, i - 12) * 7,
+          32 + rand() * 64,
+          dark,
+        ),
+      );
       art += draw(3, (i) =>
         group(
-          "translate(" + (872 + i * 28) + " " + (124 + Math.sin(i * 4) * 16) + ") scale(" + (1 - i * 0.14) + ")",
+          "translate(" +
+            (872 + i * 28) +
+            " " +
+            (124 + Math.sin(i * 4) * 16) +
+            ") scale(" +
+            (1 - i * 0.14) +
+            ")",
           line("M-10 0Q-3-1 0 4Q3-2 10-2", dark, 2.2),
         ),
       );
@@ -445,13 +578,20 @@
       "#" +
       [0, 2, 4]
         .map((j) =>
-          Math.round(parseInt(a.slice(j, j + 2), 16) * (1 - f) + parseInt(b.slice(j, j + 2), 16) * f)
+          Math.round(
+            parseInt(a.slice(j, j + 2), 16) * (1 - f) +
+              parseInt(b.slice(j, j + 2), 16) * f,
+          )
             .toString(16)
             .padStart(2, "0"),
         )
         .join("");
     const colors = skyColors[phase].map((c, i) =>
-      mix(c, layer ? layer[i] : c, layer ? (night ? 0.32 : phase === 1 ? 0.96 : 0.73) : 0),
+      mix(
+        c,
+        layer ? layer[i] : c,
+        layer ? (night ? 0.32 : phase === 1 ? 0.96 : 0.73) : 0,
+      ),
     );
     if (palette === "Ocean") {
       const targets = night
@@ -459,7 +599,11 @@
         : ["064460", "259294", "e5e8c5", "46858a", "155665", "053542"];
       colors.forEach(
         (c, i) =>
-          (colors[i] = mix(c.slice(1), targets[i], i > 2 ? 0.88 : i === 2 ? 0.24 : wet >= 2 ? 0.32 : 0.68)),
+          (colors[i] = mix(
+            c.slice(1),
+            targets[i],
+            i > 2 ? 0.88 : i === 2 ? 0.24 : wet >= 2 ? 0.32 : 0.68,
+          )),
       );
     }
     const biome = palette;
@@ -467,14 +611,26 @@
       colors.splice(
         0,
         3,
-        ...(phase === 1 ? ["#4e4e7d", "#f79e66", "#ffe097"] : ["#4a2147", "#ff7554", "#ffdd77"]),
+        ...(phase === 1
+          ? ["#4e4e7d", "#f79e66", "#ffe097"]
+          : ["#4a2147", "#ff7554", "#ffdd77"]),
       );
     const [topC, midC, lowC, ridge, near, base] = colors;
     let state = 137;
     const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
     const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
-    const sunX = biome === "Ocean" ? 992 : biome === "Ember" ? 966 : [882, 1009, 1037, 984][phase],
-      sunY = biome === "Ocean" || biome === "Ember" ? (phase === 1 ? 154 : 190) : [224, 157, 218, 155][phase];
+    const sunX =
+        biome === "Ocean"
+          ? 992
+          : biome === "Ember"
+            ? 966
+            : [882, 1009, 1037, 984][phase],
+      sunY =
+        biome === "Ocean" || biome === "Ember"
+          ? phase === 1
+            ? 154
+            : 190
+          : [224, 157, 218, 155][phase];
     let svg = `<defs>
  <linearGradient id="atmo" x2="0" y2="1"><stop stop-color="${topC}"/><stop offset=".22" stop-color="${midC}"/><stop offset=".37" stop-color="${lowC}"/><stop offset=".59" stop-color="${base}"/><stop offset="1" stop-color="#081727"/></linearGradient>
  <linearGradient id="read" x2="1" y2="0"><stop stop-color="#08172d" stop-opacity=".97"/><stop offset=".38" stop-color="#102039" stop-opacity=".83"/><stop offset=".71" stop-color="#11233e" stop-opacity="0"/></linearGradient>
@@ -500,15 +656,26 @@
       const bank = (x, y, w, h) =>
         `<path transform="translate(${x} ${y}) scale(${w / 300} ${h / 100})" d="M0 90 Q28 75 51 76 Q76 42 105 50 Q153 -27 206 41 Q245 34 260 68 Q280 70 300 90 Q150 106 0 90" fill="url(#puff)"/>`;
       const clouds = many(16, (i) =>
-        bank(180 + i * 72, random() * 142 - 55, 230 + random() * 420, 50 + random() * 120),
+        bank(
+          180 + i * 72,
+          random() * 142 - 55,
+          230 + random() * 420,
+          50 + random() * 120,
+        ),
       );
-      svg += '<g class="breeze" opacity="' + (night ? 0.42 : 0.78) + '">' + clouds + "</g>";
+      svg +=
+        '<g class="breeze" opacity="' +
+        (night ? 0.42 : 0.78) +
+        '">' +
+        clouds +
+        "</g>";
     }
     if (wet === 4)
       svg +=
         '<path d="M1050 102L987 161L1016 155L945 239L1044 144L1012 150Z" fill="#fff7fa" style="filter:drop-shadow(0 0 9px #bcb6ff)"/>';
     state = 87;
-    if (biome === "Ocean" || biome === "Ember") svg += shoreArt(biome === "Ember", night, wet > 1, sunX);
+    if (biome === "Ocean" || biome === "Ember")
+      svg += shoreArt(biome === "Ember", night, wet > 1, sunX);
     else
       for (let j = 0; j < 6; j++) {
         let d = "M-2 810",
@@ -530,7 +697,14 @@
             if (snow) ice += "M" + (x + 4) + " " + (y + 4 - h) + "l-2 6h4Z";
           }
         }
-        const col = j === 0 ? ridge : j === 1 ? near : j === 2 ? base : mix(base.slice(1), "081622", (j - 2) / 3);
+        const col =
+          j === 0
+            ? ridge
+            : j === 1
+              ? near
+              : j === 2
+                ? base
+                : mix(base.slice(1), "081622", (j - 2) / 3);
         svg +=
           '<path fill="' +
           col +
@@ -587,7 +761,8 @@
   // Presentation layer for the forecast. Keep the original plot coordinates.
   function polish(svg, rows, hours) {
     const all = (s) => Array.from(svg.querySelectorAll(s));
-    const set = (el, attrs) => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    const set = (el, attrs) =>
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
     const width = svg.viewBox.baseVal.width / Math.max(7, rows.length),
       unit = innerHeight / 800;
     svg.querySelector("defs").insertAdjacentHTML(
@@ -601,7 +776,11 @@
  <linearGradient id="clouds" x2=".25" y2="1"><stop stop-color="#fffdf4"/><stop offset=".55" stop-color="#e9f0ff"/><stop offset="1" stop-color="#a6bad7"/></linearGradient>`,
     );
     const fade = (a, b, t) =>
-      "rgb(" + a.map((n, j) => Math.round(n + (b[j] - n) * Math.max(0, Math.min(1, t)))).join(",") + ")";
+      "rgb(" +
+      a
+        .map((n, j) => Math.round(n + (b[j] - n) * Math.max(0, Math.min(1, t))))
+        .join(",") +
+      ")";
     const high = rows
       .filter((r) => r.hi != null)
       .map((r) => fade([255, 221, 138], [255, 133, 100], (r.hi - 58) / 20));
@@ -611,13 +790,21 @@
     all("#ewcHi stop").forEach((s, i) => set(s, { "stop-color": high[i] }));
     all("#ewcLo stop").forEach((s, i) => set(s, { "stop-color": low[i] }));
     const paths = all(":scope > path[stroke]");
-    if (!hours && paths.length === 2 && rows.length > 1 && rows.every((r) => r.hi != null && r.lo != null)) {
+    if (
+      !hours &&
+      paths.length === 2 &&
+      rows.length > 1 &&
+      rows.every((r) => r.hi != null && r.lo != null)
+    ) {
       const upper = paths[0].getAttribute("d"),
         lower = paths[1].getAttribute("d");
       const points = lower.match(/-?[\d.]+ -?[\d.]+/g).reverse();
       let band = upper + " L" + points.shift();
       while (points.length) band += " C" + points.splice(0, 3).join(" ");
-      paths[0].insertAdjacentHTML("beforebegin", '<path fill="url(#band)" d="' + band + ' Z"/>');
+      paths[0].insertAdjacentHTML(
+        "beforebegin",
+        '<path fill="url(#band)" d="' + band + ' Z"/>',
+      );
     }
     const points = [];
     let ih = 0,
@@ -627,7 +814,12 @@
       if (row.lo != null) points.push(low[il++]);
     });
     all(":scope > circle").forEach((c, i) =>
-      set(c, { fill: points[i], stroke: "#152333", "stroke-width": 2 * unit, r: 6.8 * unit }),
+      set(c, {
+        fill: points[i],
+        stroke: "#152333",
+        "stroke-width": 2 * unit,
+        r: 6.8 * unit,
+      }),
     );
     all(":scope > rect").forEach((r) => {
       set(r, { fill: "url(#rainbar)", rx: 8 });
@@ -636,7 +828,9 @@
     if (!hours && rows[0].top === "Today")
       svg.insertAdjacentHTML(
         "afterbegin",
-        '<rect x="6" y="-10" width="' + (width - 12) + '" height="100%" rx="24" fill="url(#today)"/>',
+        '<rect x="6" y="-10" width="' +
+          (width - 12) +
+          '" height="100%" rx="24" fill="url(#today)"/>',
       );
     all(":scope > svg").forEach((el, i) => {
       if (rows[i].night) return;
@@ -669,8 +863,17 @@
     all(".txt text").forEach((el, i) => {
       const txt = el.textContent;
       if (i < rows.length * 2 && !txt.endsWith("°") && !txt.endsWith("%")) {
-        if (i % 2 === 1) set(el, { fill: "#bdc9dc", "font-weight": 450, "font-size": 25 * unit });
-        else set(el, { fill: i === 0 && !hours ? "#ffda95" : "#fffaf2", "font-weight": 600 });
+        if (i % 2 === 1)
+          set(el, {
+            fill: "#bdc9dc",
+            "font-weight": 450,
+            "font-size": 25 * unit,
+          });
+        else
+          set(el, {
+            fill: i === 0 && !hours ? "#ffda95" : "#fffaf2",
+            "font-weight": 600,
+          });
       } else if (txt.endsWith("°")) {
         const isHigh = el.getAttribute("fill") === "#fff";
         set(el, {
@@ -679,14 +882,137 @@
           "font-weight": isHigh ? 600 : 500,
           y: +el.getAttribute("y") + (isHigh ? -3 : 6),
         });
-      } else if (txt.endsWith("%")) set(el, { "font-size": 29 * unit, fill: "#acdaff" });
+      } else if (txt.endsWith("%"))
+        set(el, { "font-size": 29 * unit, fill: "#acdaff" });
     });
   }
 
   function defaultNames(named) {
-    return [...new Set(named.concat(["Pasta", "Oven", "Rice", "Eggs", "Tea", "Bread"]))].slice(0, 6);
+    return [
+      ...new Set(
+        named.concat(["Pasta", "Oven", "Rice", "Eggs", "Tea", "Bread"]),
+      ),
+    ].slice(0, 6);
+  }
+  const lines = {
+    "weather-partly-cloudy":
+      "M9 20h9a4 4 0 0 0 .1-8 5.6 5.6 0 0 0-10.6 1A3.6 3.6 0 0 0 9 20ZM4.7 12A4.6 4.6 0 1 1 13 7M8.6 1v1M2.6 3l.9.9M1 9h1.3M14.8 3l-.9.9",
+    "clock-outline": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2.5",
+    music: "M2 10v4m4-8v12M10 2v20m4-15v10m4-12v14m4-9v4",
+    thermostat:
+      "M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 9v8m6-12h3m-3 4h2m-2 4h3M13 17a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
+    "home-outline": "M3 10 12 2l9 8v9q0 2-2 2h-5v-7h-4v7H5q-2 0-2-2Z",
+    "chevron-down": "M6 9l6 6 6-6",
+    "chevron-right": "M9 6l6 6-6 6",
+    "arrow-left": "M4 12h16M11 5l-7 7 7 7",
+    plus: "M4 12h16M12 4v16",
+    minus: "M4 12h16",
+    close: "M5 5l14 14M19 5 5 19",
+    timer: "M4 13a8 8 0 1 1 16 0 8 8 0 1 1-16 0ZM10 2h4M12 9v4l3-2M19 7l2-2",
+    alarm:
+      "M4 13a8 8 0 1 1 16 0 8 8 0 1 1-16 0ZM12 9v4l3 2M2 6l4-4m12 0 4 4M7 20l-1 2m11-2 1 2",
+    calendar:
+      "M3 7q0-2 2-2h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2ZM3 10h18M8 2v5m8-5v5M8 15h2m4 0h2",
+    tune: "M3 7h6m5 0h7M3 17h10m5 0h3M14 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m4 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
+    chart: "M4 20v-6m5 6V4m6 16V9m5 11V6",
+    rooms: "M3 3h18v18H3zM3 12h8m0-9v12m0 6v-2m6-8h4",
+    speaker:
+      "M5 5q0-3 3-3h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3ZM16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 6v.5",
+    volume: "M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q6 7 0 14",
+    mute: "M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6",
+    queue: "M3 5h17M3 11h10M3 17h7m6-4 6 4-6 4Z",
+    browse: "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
+    shuffle:
+      "M3 6h2c7 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-6q2-2 4-2h3m-3-3 3 3-3 3",
+    repeat: "M3 11V9q0-3 3-3h14m-3-3 3 3-3 3m4 4v2q0 3-3 3H4m3 3-3-3 3-3",
+    play: "M6 4l14 8-14 8Z",
+    pause: "M8 5v14m8-14v14",
+    next: "M5 5l11 7-11 7ZM19 5v14",
+    previous: "M19 5 8 12l11 7ZM5 5v14",
+    mic: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-3 0h6",
+    camera: "M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+    clean:
+      "M9 3q0 7 7 7-7 0-7 8 0-8-7-8 7 0 7-7ZM18 13v8m-4-4h8M18 2v5m-2.5-2.5h5",
+    light:
+      "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+    look: "M12 2a10 10 0 1 0 0 20q3 0 2-3t3-4q5 0 5-4 0-8-10-9ZM6 12h.2m2-5h.2m5-1h.2m4 4h.2",
+    bell: "M5 12q0-8 7-8t7 8l2 5H3ZM10 21h4M12 2v2",
+    info: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v6m0-10v.4",
+    edit: "M4 16 17 3l4 4-13 13-5 1ZM14 6l4 4",
+  };
+
+  function icon(n, w = 34) {
+    const svg = (s, attr = "") =>
+      '<svg aria-hidden="true" width="' +
+      w +
+      '" height="' +
+      w +
+      '" viewBox="0 0 24 24" ' +
+      attr +
+      ">" +
+      s +
+      "</svg>";
+    if (n === "cog")
+      return svg(
+        '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="' +
+          Array.from({ length: 32 }, (_, j) => {
+            const a = ((j - 0.5) * Math.PI) / 16,
+              r = j % 4 < 2 ? 10.65 : 8.65;
+            return (
+              (j ? "L" : "M") +
+              (12 + Math.cos(a) * r) +
+              " " +
+              (12 + Math.sin(a) * r)
+            );
+          }).join(" ") +
+          'Z"/><circle cx="12" cy="12" r="3.8"/></g>',
+      );
+    if (Object.prototype.hasOwnProperty.call(lines, n))
+      return svg(
+        '<path d="' +
+          lines[n] +
+          '" fill="' +
+          (["play", "next", "previous"].includes(n) ? "currentColor" : "none") +
+          '" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="' +
+          (n === "pause" ? 4 : 1.75) +
+          '"/>',
+      );
+
+    return "";
+  }
+  function navigation(root, buttons) {
+    const aliases = {
+      "speaker-multiple": "music",
+      "music-note": "music",
+      "home-thermometer-outline": "thermostat",
+      "thermostat-auto": "thermostat",
+      "cog-outline": "cog",
+      clock: "clock-outline",
+    };
+    root.querySelectorAll(".btns .btn").forEach((btn) => {
+      const b = buttons[Number(btn.dataset.i)];
+      const key = (b.icon || "").replace(/^mdi:/, "");
+      const name = aliases[key] || key;
+      const svg = icon(name, 44);
+      const original = btn.querySelector("ha-icon");
+      if (svg && original) original.outerHTML = svg;
+      btn.setAttribute(
+        "aria-label",
+        b.name ||
+          {
+            "clock-outline": "Clock",
+            music: "Media",
+            thermostat: "Climate",
+            cog: "Settings",
+            "weather-partly-cloudy": "Weather",
+          }[name] ||
+          key,
+      );
+    });
   }
   window.EchoFocus = {
+    icon,
+    navigation,
     defaultNames,
     css,
     skyTag,
@@ -729,7 +1055,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.0.0";
+  var VERSION = "3.1.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -1682,9 +2008,9 @@
 
   // ---------- settings panel ----------
   var TABS = [
-    { id: "general", icon: "mdi:tablet", label: "General" },
+    { id: "general", icon: "mdi:tablet", label: "Voice & privacy" },
     { id: "display", icon: "mdi:brightness-6", label: "Display" },
-    { id: "look", icon: "mdi:palette-outline", label: "Look" },
+    { id: "look", icon: "mdi:palette-outline", label: "Appearance" },
     { id: "weather", icon: "mdi:weather-partly-cloudy", label: "Weather" },
     { id: "timers", icon: "mdi:timer-sand", label: "Timers" },
     { id: "alarms", icon: "mdi:alarm", label: "Alarms" },
@@ -1810,7 +2136,7 @@
     var self = Reflect.construct(HTMLElement, [], EchoShowSettings);
     self._hass = null;
     self._ctx = {};
-    self._tab = "general";
+    self._tab = "quick";
     self._drag = null;
     self._local = {};      // entity -> value shown while waiting for HA after a change
     return self;
@@ -1823,7 +2149,7 @@
     set: function (h) {
       this._hass = h;
       if (this._alarmEl) this._alarmEl.hass = h;
-      if (this._built) this._refresh(false);
+      if (this._built) { runDots(this); this._refresh(false); }
     },
     get: function () { return this._hass; },
   });
@@ -1855,7 +2181,7 @@
     var self = this, root = this.attachShadow({ mode: "open" });
     root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + "</style>" +
       '<div class="panel"><div class="rail"><h1>Settings</h1><div class="tabs"></div></div>' +
-      '<div class="side"><div class="hd"><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
+      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
     this._tabsEl = root.querySelector(".tabs");
     this._bodyEl = root.querySelector(".body");
     this._titleEl = root.querySelector(".hd h2");
@@ -1868,6 +2194,11 @@
       if (path[0] === self) self.close();  // backdrop
     });
     root.querySelector(".done").addEventListener("click", function () { self.close(); });
+    root.querySelector(".back").onclick = () => {
+      this._tab="quick";
+      this._paintTabs();
+      this._refresh(true);
+    };
     this._tabsEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest(".tab") : null;
       if (!t) return;
@@ -1917,20 +2248,26 @@
 
   EchoShowSettings.prototype._paintTabs = function () {
     var tabs = this._tabsShown(), h = "", self = this;
-    if (!tabs.some(function (t) { return t.id === self._tab; })) this._tab = "general";
+    if (self._tab !== "quick" && !tabs.some(function (t) { return t.id === self._tab; })) this._tab = "quick";
     tabs.forEach(function (t) {
       h += '<div class="tab' + (t.id === self._tab ? " sel" : "") + '" role="button" data-t="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + "</div>";
     });
     this._tabsEl.innerHTML = h;
+    const art = {general:"mic",display:"light",look:"look",weather:"weather-partly-cloudy",timers:"timer",alarms:"alarm",media:"music",alerts:"bell",about:"info"};
+    this._tabsEl.querySelectorAll(".tab").forEach(t => {
+      const glyph = EchoFocus.icon(art[t.dataset.t]);
+      if(glyph) t.querySelector("ha-icon").outerHTML = glyph;
+    });
+    this.shadowRoot.querySelector(".panel").classList.toggle("quick",this._tab==="quick");
     var cur = TABS.filter(function (t) { return t.id === self._tab; })[0];
-    this._titleEl.textContent = cur ? cur.label : "";
+    this._titleEl.textContent = cur ? cur.label : "Settings";
   };
 
   // Re-render the open tab when something it shows changed (not while dragging).
   EchoShowSettings.prototype._refresh = function (force) {
     if (!this._built || !this._hass || this._drag) return;
     if (this._tab === "alarms" && !this._ks) this._ksLoad();
-    if (this._tab === "general" && this._device && !this._mic && !this._micEntity()) this._micLoad();
+    if ((this._tab === "general" || this._tab === "quick") && this._device && !this._mic && !this._micEntity()) this._micLoad();
     var ae = this.shadowRoot.activeElement;
     if (ae && ae.tagName === "INPUT") return;      // don't wipe what is being typed
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
@@ -2009,7 +2346,7 @@
     this._mic = { loading: true };
     this._ksCall("mic").then(function (r) {
       self._mic = r && r.ok ? { api: true, muted: !!r.muted } : { api: false, why: (r && (r.message || r.error)) || "" };
-      if (self._tab === "general") self._refresh(false);
+      if (self._tab === "general" || self._tab === "quick") self._refresh(false);
     });
   };
   EchoShowSettings.prototype._micState = function () {
@@ -2043,11 +2380,28 @@
         m.msg = "Couldn't " + (want ? "turn the microphone off" : "turn the microphone on") + ": " + ((r && (r.message || r.error)) || "no answer from the tablet.");
         self._local.mic = null;
       } else self._local.mic = { v: r.muted, until: Date.now() + 4000 };
-      if (self._tab === "general") self._refresh(false);
+      if (self._tab === "general" || self._tab === "quick") self._refresh(false);
     });
   };
 
   // --- tabs ---
+  EchoShowSettings.prototype._tab_quick = function () {
+    const header = '<div class="deviceName">'+esc(this._name || "This display")+'</div><h3>Quick controls</h3>';
+    if (!this._device) return header + this._noDevice();
+    const general = document.createElement("div");
+    general.innerHTML = this._tab_general();
+    const display = document.createElement("div");
+    display.innerHTML = this._tab_display();
+    const shortcuts = ["mic", this._dev("switch","camera_enabled"), this._dev("switch","voice_satellite")];
+    const tiles = Array.from(general.querySelectorAll(".tl")).filter(t=>shortcuts.includes(t.dataset.id));
+    const brightness = display.querySelector('.track[data-kind="light"]')?.closest(".sl");
+    const volume = Array.from(general.querySelectorAll(".sl")).find(el=>el.querySelector(".track").dataset.id===this._dev("number","volume"));
+    const clean = display.querySelector('[data-a="clean"]');
+    return header + '<div class="shortcuts">' + tiles.map(t=>t.outerHTML).join("")+"</div>" +
+      (brightness ? brightness.outerHTML : "") + (volume ? volume.outerHTML.replace(">Device<",">Device volume<") : "") +
+      (clean ? clean.outerHTML : "") + (general.querySelector(".warn")?.outerHTML || "");
+  };
+
   EchoShowSettings.prototype._tab_general = function () {
     if (!this._device) return this._noDevice();
     var cam = this._dev("switch", "camera_enabled");
@@ -2614,7 +2968,24 @@
     var el = document.createElement("echo-show-settings");
     current = el;
     el.onclose = function () { if (card) card._settingsEl = null; };
+    el._config = card._config;
     el.open(card._hass, ctx);
+    const nav = card.shadowRoot.querySelector(".btns");
+    if (nav) {
+      const bar = nav.cloneNode(true);
+      bar.querySelectorAll(".bdg").forEach(b => b.remove());
+      bar.querySelectorAll(".btn").forEach(btn => {
+        const b = card._config.buttons[Number(btn.dataset.i)];
+        const settings = b.action === "settings" || b.action === "timer-settings";
+        btn.classList.toggle("active",settings);
+        btn.onclick = () => {
+          el.close();
+          if(!settings) card._buttonTap(b);
+        };
+      });
+      el.shadowRoot.querySelector(".hd").appendChild(bar);
+      runDots(el);
+    }
     if (card) card._settingsEl = el;
     return el;
   }
@@ -3006,7 +3377,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
 
 
   // ---------- small helpers ----------
@@ -3415,7 +3786,7 @@
       '<div class="content">' +
       '<div class="top">' +
       '<div class="col now" role="button"></div>' +
-      '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div><div class="sg" role="button" data-mode="details">Details</div></div>' +
+      '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div></div>' +
       '<div class="hero"><div class="temp"></div><div class="summary"></div></div>' +
       '<div class="facts"></div></div>' +
       '<div class="fc" role="button"><div class="scroller"></div><div class="mode"></div></div>' +
@@ -3426,6 +3797,7 @@
       "</div>";
 
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._ovEl = root.querySelector("echo-timer-overlay");
     this._bgEl = root.querySelector(".bg");
     this._fxEl = root.querySelector(".fx");
@@ -3730,12 +4102,10 @@
       esc(label) +
       "</strong>" +
       (cur.feels == null ? "" : "<small>Feels like " + Math.round(cur.feels) + "°</small>");
-    var facts = [],
-      details = [];
+    var facts = [];
     function add(name, icon, value, full) {
       if (!value) return;
-      facts.push('<div class="item">' + icon + esc(value) + "</div>");
-      details.push("<div><small>" + esc(name) + "</small>" + esc(full || value) + "</div>");
+      facts.push('<div class="item" aria-label="' + esc(name + " " + (full || value)) + '">' + icon + esc(value) + "</div>");
     }
     var sun = this._state("sun.sun"),
       attrs = sun ? sun.attributes : {};
@@ -3807,10 +4177,6 @@
       );
     }
     root.querySelector(".facts").innerHTML = facts.join("");
-    if (cur.temp != null)
-      details.unshift("<div><small>Temperature</small>" + Math.round(cur.temp) + esc(cur.tUnit) + "</div>");
-    this._details = '<div class="detailGrid">' + details.join("") + "</div>";
-    if (this._mode === "details") this._scrollEl.innerHTML = this._details;
   };
 
   EchoWeatherCard.prototype._renderFx = function () {
@@ -3984,7 +4350,6 @@
     if (!W || !H) return;
     var mode=this._mode;
     this.shadowRoot.querySelectorAll(".sg").forEach(function(el){el.classList.toggle("sel",el.dataset.mode===mode);});
-    if(mode==="details"){this._scrollEl.innerHTML=this._details||"";return;}
     var data = this._mode === "hourly" ? this._hourlyData() : this._dailyData();
     if(mode==="daily" && data.length && data[0].top===this._fmt(new Date(),{weekday:"short"}))data[0].top="Today";
 
@@ -4206,7 +4571,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "4.0.0";
+  var VERSION = "4.1.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -5344,21 +5709,22 @@
     root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.clock + "</style>" +
       '<div class="root timepage"><div class="content">' +
       '<div class="top">' + (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
-      '<div class="tbl edit-alarms" role="button">Edit</div>' +
-      '<div class="tb add-alarm" role="button"><ha-icon icon="mdi:plus"></ha-icon></div></div>' +
+
+      "</div>" +
       '<div class="pane p-alarms"><div class="anext"></div>' +
-      '<div class="avol"><ha-icon icon="mdi:volume-high"></ha-icon><span class="vl">Alarm volume</span>' +
+      '<div class="alarmTools"><div class="avol"><ha-icon icon="mdi:volume-high"></ha-icon><span class="vl">Alarm volume</span>' +
       '<div class="vtrack"><div class="vfill"></div><div class="vv"></div></div>' +
-      '<div class="vtest" role="button"><ha-icon icon="mdi:play"></ha-icon></div></div>' +
+      '<div class="vtest" role="button"><ha-icon icon="mdi:play"></ha-icon></div></div><div class="tbl edit-alarms" role="button">Edit</div><button class="add-alarm">＋ New alarm</button></div>' +
       '<div class="aring"></div><div class="alist"></div>' +
       '<div class="afoot"><ha-icon icon="mdi:shield-check-outline"></ha-icon>Alarms ring from this display’s own clock, even when Home Assistant or Wi-Fi is down.</div></div>' +
-      '<div class="pane p-sw"><div class="swl"><div class="swd">00:00.00</div><div class="swb">' +
+      '<div class="pane p-sw"><div class="swl"><div class="swd">00:00<span>.00</span></div><div class="swStatus"></div><div class="swb">' +
       '<div class="circ grey" role="button" data-sw="left">Lap</div><div class="circ green" role="button" data-sw="right">Start</div></div></div>' +
-      '<div class="swr"><div class="lh">Laps</div><div class="laps"></div></div></div>' +
+      '<div class="swr"><div class="lh"><span>Lap</span><span>Lap time</span><span></span><span>Total</span></div><div class="laps"></div></div></div>' +
       '<div class="pane p-timers"><div class="main"></div><div class="others"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._mainEl = root.querySelector(".main");
     this._otherEl = root.querySelector(".others");
     this._toastEl = root.querySelector(".toast");
@@ -5407,6 +5773,7 @@
       if (!t) return;
       var act = t.getAttribute("data-a");
       if (act === "retry") { self._alarmsLoad(true); return; }
+      if (act === "template") { self._openSheet(null, alarmTemplates[t.dataset.preset]); return; }
       var a = self._alarms && self._alarms[parseInt(t.getAttribute("data-k"), 10)];
       if (!a) return;
       if (act === "del") { ev.stopPropagation(); self._alarmDelete(a); return; }
@@ -5593,7 +5960,8 @@
     var el = swElapsed(s);
     left.textContent = s.start || !el ? "Lap" : "Reset";
     left.className = "circ grey" + (!s.start && !el ? " off" : "");
-    right.textContent = s.start ? "Stop" : "Start";
+    right.textContent = s.start ? "Ⅱ  Pause" : el ? "Resume" : "Start";
+    this.shadowRoot.querySelector(".swStatus").textContent = s.start ? "●  Running    ·    Lap " + (s.laps.length+1) : el ? "Paused" : "Ready";
     right.className = "circ " + (s.start ? "red" : "green");
     // laps: the running lap on top, then the finished ones newest first
     var sum = 0, best = -1, worst = -1, h = "";
@@ -5602,14 +5970,17 @@
       if (best < 0 || l < s.laps[best]) best = i;
       if (worst < 0 || l > s.laps[worst]) worst = i;
     });
-    if (el > 0) h += '<div class="lap cur"><span class="ln">Lap ' + (s.laps.length + 1) + '</span><span class="lt"></span></div>';
+    var cumulative = sum;
+    if (el > 0 || s.start) h += '<div class="lap cur"><span class="ln">Lap ' + (s.laps.length + 1) + '</span><span class="lt"></span><span></span><span class="sum"></span></div>';
     for (var i = s.laps.length - 1; i >= 0; i--) {
       var cls = s.laps.length > 1 ? (i === best ? " best" : i === worst ? " worst" : "") : "";
-      h += '<div class="lap' + cls + '"><span class="ln">Lap ' + (i + 1) + "</span><span>" + fmtSw(s.laps[i]) + "</span></div>";
+      h += '<div class="lap' + cls + '"><span class="ln">Lap ' + (i + 1) + "</span><span>" + fmtSw(s.laps[i]) + "</span><small>" + (cls===" best"?"Fastest":cls===" worst"?"Slowest":"") + "</small><span>" + fmtSw(cumulative) + "</span></div>";
+      cumulative -= s.laps[i];
     }
     if (!h) h = '<div class="lapnone">Tap Start, then Lap to<br>split the time</div>';
     this._lapsEl.innerHTML = h;
     this._swCurLap = this._lapsEl.querySelector(".lap.cur .lt");
+    const currentTotal = this._lapsEl.querySelector(".sum");
     this._swSum = sum;
     function frame() {
       var ES = window.EchoShow;
@@ -5621,7 +5992,9 @@
       var e = swElapsed(self._sw);
       var t = fmtSw(e);
       if (self._swD.textContent !== t) {
-        self._swD.textContent = t;
+        self._swD.firstChild.nodeValue = t.slice(0,-3);
+        self._swD.lastChild.textContent = t.slice(-3);
+        if(currentTotal) currentTotal.textContent = t;
         self._hand.setAttribute("transform","rotate("+((e%60000)*.006)+")");
         self._mins.setAttribute("transform","rotate("+((e%3600000)*.0001)+")");
         var long = t.length > 8;
@@ -5781,21 +6154,28 @@
         ? '<div class="aempty"><ha-icon icon="mdi:alarm-note-off"></ha-icon><b>Can’t reach the alarms</b><div class="msg">' + esc(this._alarmErr) + '</div><div class="retry" role="button" data-a="retry">Try again</div></div>'
         : '<div class="aempty"><ha-icon icon="mdi:alarm"></ha-icon><div class="msg">Loading alarms…</div></div>';
     } else if (!list.length) {
-      h = '<div class="aempty"><ha-icon icon="mdi:alarm-plus"></ha-icon><b>No alarms</b><div class="msg">Tap + to set one.</div>' +
-        (this._alarmErr ? '<div class="msg">' + esc(this._alarmErr) + '</div><div class="retry" role="button" data-a="retry">Try again</div>' : "") + "</div>";
+      h = '<div class="quietMorning"><div class="alarmNow">'+this._fmtTime(fmtHM(Date.now()),true)+'</div>'+
+        '<h2>No alarms set</h2><button class="createAlarm" data-a="template">'+EchoFocus.icon("plus",34)+'New alarm</button></div>'+
+        '<div class="alarmPresets">'+alarmTemplates.map((preset,i)=>
+          '<button data-a="template" data-preset="'+i+'"><span>'+preset.label+'</span><b>'+this._fmtTime(preset.time,true)+'</b>'+EchoFocus.icon("chevron-right",30)+'</button>'
+        ).join("")+'</div>'+
+        (this._alarmErr ? '<button class="retry" data-a="retry">'+esc(this._alarmErr)+' · Try again</button>' : "");
     } else {
       list.forEach(function (a, k) {
         var d = daysText(daysOf(a));
-        var lb = (a.label || "Alarm") + (d ? ", " + d : "");
+        var lb = a.label || "Alarm";
+        const repeats = d ? ["mon","tue","wed","thu","fri","sat","sun"].map(day =>
+          '<span class="'+(daysOf(a).includes(day) ? "chosen" : "")+'">'+DAY_SHORT[day][0]+'</span>').join("") : "Once";
         h += '<div class="aw" data-k="' + k + '"><div class="adel" role="button" data-a="del" data-k="' + k + '"><ha-icon icon="mdi:delete-outline"></ha-icon>Delete</div>' +
           '<div class="arow' + (a.on ? "" : " off") + (self._alarmBusy[a.time + "|" + (a.label || "")] ? " busy" : "") + '" role="button" data-a="edit" data-k="' + k + '">' +
           '<div class="ax" role="button" data-a="del" data-k="' + k + '"><ha-icon icon="mdi:close-circle"></ha-icon></div>' +
-          '<div class="ab"><div class="tm">' + self._fmtTime(a.time, true) + '</div><div class="lb">' + esc(lb) + "</div></div>" +
+          '<div class="ab"><div class="tm">' + self._fmtTime(a.time, true) + '</div><div class="lb">' + esc(lb) + '</div></div><div class="weekdays" aria-label="'+esc(d || "Once")+'">'+repeats+'</div>' +
           '<div class="sw' + (a.on ? " on" : "") + '" role="switch" data-a="toggle" data-k="' + k + '"></div></div></div>';
       });
     }
     if (!list || !list.length) this._editing = false;
     this._aList.className = "alist" + (!list || list.length < 3 ? " one" : "") + (this._editing ? " editing" : "");
+    this._aList.classList.toggle("quiet",!!(list && !list.length && this._kiosk()));
     this._aList.innerHTML = h;
     this._swOpen = null;
     var eb = this.shadowRoot.querySelector(".edit-alarms");
@@ -6047,16 +6427,22 @@
 
   // ----- alarm editor sheet -----
 
-  EchoClockCard.prototype._openSheet = function (a) {
+  const alarmTemplates = [
+    {label:"Once",time:"07:00",days:[]},
+    {label:"Weekdays",time:"06:30",days:["mon","tue","wed","thu","fri"]},
+    {label:"Weekends",time:"08:00",days:["sat","sun"]}
+  ];
+  EchoClockCard.prototype._openSheet = function (a, preset) {
     if (this._sheet) return;
     if (!this._kiosk()) { this._toast("This isn’t a Kiosk Satellite display."); return; }
     var self = this, h24 = this._h24();
     var hh = 7, mm = 0;
-    if (a) {
-      var m = /^(\d{1,2}):(\d{2})/.exec(a.time || "");
+    const initial = a || preset;
+    if (initial) {
+      var m = /^(\d{1,2}):(\d{2})/.exec(initial.time || "");
       if (m) { hh = parseInt(m[1], 10); mm = parseInt(m[2], 10); }
     }
-    var st = { days: daysOf(a).slice(), label: a ? a.label || "" : "" };
+    var st = { days: daysOf(initial).slice(), label: a ? a.label || "" : "" };
     var sh = document.createElement("div");
     sh.className = "sheet";
     var dchips = "";
@@ -6296,13 +6682,6 @@
     else {
       const presets = this._config.presets.map(presetOf).filter(Boolean);
       const plain = presets.filter((p) => !p.name);
-      const picks = historyList()
-        .concat(
-          presets.filter((p) => p.name),
-          plain
-        )
-        .filter((v, i, l) => l.findIndex((w) => w.name === v.name && w.secs === v.secs) === i)
-        .slice(0, 3);
       const quick =
         '<div class="quick">' +
         plain.map((p) => quickButton(p, false)).join("") +
@@ -6313,16 +6692,9 @@
           "</span><b>All alarms  ›</b></button>"
         : "";
       const rows = items.map((it, i) => this._timerHtml(it, i)).join("");
-      this._mainEl.innerHTML =
-        (items.length
-          ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + "</div></div>"
-          : '<div class="idleClock"><div class="wallTime"></div>No timers running</div><div class="shortcuts"><strong>Quick start</strong><div>' +
-            picks.map((p) => quickButton(p, true)).join("") +
-            "</div></div>") +
-        '<div class="fastRow">' +
-        quick +
-        "</div>" +
-        alarm;
+      this._mainEl.innerHTML = items.length
+        ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + '</div></div><div class="fastRow">' + quick + '</div>' + alarm
+        : idleTimers(presets, alarm);
       if (items.length) this._mainEl.querySelector(".liveList").scrollTop = offset;
     }
     var nin = this._mainEl.querySelector(".tname");
@@ -6365,6 +6737,24 @@
       "</button>"
     );
   }
+  function idleTimers(presets, alarm) {
+    const plain = presets.filter(p=>!p.name);
+    // Don't repeat the duration shortcuts as generic "Timer" entries.
+    const recent = historyList().filter(p=>p.name || !plain.some(t=>t.secs===p.secs));
+    const repeats = recent.concat(presets.filter(p=>p.name))
+      .filter((p,i,all)=>all.findIndex(q=>q.name===p.name && q.secs===p.secs)===i).slice(0,3);
+    const durations = plain.map(p=>{
+      const [number,...unit] = fmtLen(p.secs).split(" ");
+      return '<button data-act="quick" data-sec="'+Number(p.secs)+'" data-name=""><b>'+number+'</b><span>'+unit.join(" ")+'</span></button>';
+    }).join("");
+    return '<div class="idleClock"><div class="todayDate"></div><div class="wallTime"></div>'+alarm+'</div>'+
+      '<div class="startLine"><h2>Quick start</h2><button class="corner plus focusPrimary" data-act="add-open">'+EchoFocus.icon("plus",32)+'New timer</button></div>'+
+      (durations ? '<div class="durationKeys">'+durations+'</div>' : "")+
+      (repeats.length ? '<div class="repeatLine">'+repeats.map(p=>
+        '<button data-act="quick" data-name="'+esc(p.name)+'" data-sec="'+Number(p.secs)+'">'+EchoFocus.icon("play",24)+
+        '<span>'+esc(p.name || "Repeat")+'</span><b>'+fmtClock(p.secs)+'</b></button>').join("")+'</div>' : "");
+  }
+
   function historyHtml() {
     const list = historyList();
     return (
@@ -6412,6 +6802,7 @@
       ).join("") +
       '<g transform="translate(0 -40) scale(.25)"><circle r="100" fill="#cdd9da"/>' +
       marks(60) +
+      Array.from({length:6},(_,i)=>'<text style="font-size:20px" x="'+Math.sin(i*Math.PI/3)*64+'" y="'+(7-Math.cos(i*Math.PI/3)*64)+'">'+(i*10||60)+'</text>').join("")+
       '<path class="minutesHand" stroke="#14293a" stroke-width="7" d="M0 10V-80"/></g><text y="41" style="font-size:6px;letter-spacing:1px">SECONDS</text><path class="secondsHand" stroke="#ea4d23" stroke-width="2.4" d="M0 18V-92"/><circle r="5" fill="#132c43"/><circle r="2.6" fill="#ea4d23"/></svg>'
     );
   }
@@ -6421,6 +6812,7 @@
       Math.ceil(Math.max(...items.slice(0, 3).map((it) => Math.max(it.duration || 0, timers().left(it.t)))) / 300) *
         300
     );
+    const scale = fraction => Number((span * fraction / 60).toFixed(2));
     const rings = items
       .slice(0, 3)
       .map((it, i) => {
@@ -6440,9 +6832,9 @@
       })
       .join("");
     return (
-      '<div class="timerFace"><svg viewBox="-100 -100 200 200">' +
-      marks(60) +
+      '<div class="timerFace"><svg viewBox="-110 -105 220 210">' +
       rings +
+      '<g fill="currentColor" font-size="8" text-anchor="middle"><text y="-92">'+(span/60)+' min</text><text x="99" y="3">'+scale(.25)+'</text><text y="98">'+(span/120)+'</text><text x="-99" y="3">'+scale(.75)+'</text></g>' +
       '</svg><div class="wallTime"></div></div>'
     );
   }
@@ -6633,13 +7025,22 @@
   };
 
   EchoClockCard.prototype._paintTimes = function () {
+    if(this._tab==="alarms") {
+      const now = this._aList.querySelector(".alarmNow");
+      if(now) now.innerHTML = this._fmtTime(fmtHM(Date.now()),true);
+      return;
+    }
     if (this._tab !== "timers") return;
     this._paintOthers();
     var wall = this._mainEl.querySelector(".wallTime");
     if (wall) {
       const parts = this._fmtTime(fmtHM(Date.now())).split(" ");
       const time = parts[0] + "<small>" + (parts[1] || "") + "</small>";
-      if (wall.innerHTML !== time) wall.innerHTML = time;
+      if (wall.innerHTML !== time) {
+        wall.innerHTML = time;
+        const date = this._mainEl.querySelector(".todayDate");
+        if(date) date.textContent = new Date().toLocaleDateString(undefined,{ weekday:"long", month:"long", day:"numeric" });
+      }
     }
     var arcs = this._mainEl.querySelectorAll(".timerArc");
 
@@ -6829,7 +7230,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -6902,17 +7303,7 @@
     ".art{flex:0 0 auto;width:74vh;height:74vh;margin-right:5vh;border-radius:2.6vh;overflow:hidden;background:rgba(255,255,255,.06);box-shadow:0 2.4vh 6vh rgba(0,0,0,.55);position:relative;}",
     ".art img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;}",
     ".info{flex:1 1 auto;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:1vh 0 1.4vh;box-sizing:border-box;}",
-    ".np.noart .art{display:none;}",
-    ".np.noart .info{max-width:130vh;margin:0 auto;align-items:stretch;}",
-    ".np.noart .meta{text-align:center;align-items:center;flex:1 1 auto;justify-content:center;padding:2vh 0;}",
-    ".np.noart .ttl{font-size:8vh;-webkit-line-clamp:2;}",
-    ".np.noart .by{font-size:4.4vh;}",
-    ".np.noart .alb{font-size:3.2vh;}",
-    ".np.noart .tp{justify-content:center;}",
-    ".np.noart .prog.hide{display:none;}",
-    ".np.noart .vol{margin-top:3.5vh;}",
-    ".np.noart .tp .tb{margin:0 2vh;}",
-    ".np.noart .hdr .grow{flex:1 1 auto;}",
+
     /* header */
     ".hdr{display:flex;align-items:center;flex:0 0 auto;}",
     ".grow{flex:1 1 auto;}",
@@ -7715,11 +8106,10 @@
       "</div></div>" +
       // nothing playing
       '<div class="idle">' + headerHtml(false, true) + '<div class="ibody">' +
-      '<div class="hero"><div class="disc"><div class="glow"></div><div class="rec"><div class="lbl"></div></div>' +
-      '<div class="arm"><div class="pv"></div><div class="rod"><div class="hs"></div></div></div></div>' +
+      '<div class="hero">' +
       '<div class="kick">Nothing playing</div><div class="hn"></div><div class="sub"></div>' +
       '<div class="acts"><div class="go" role="button" data-act="browse"><ha-icon icon="mdi:music-box-multiple-outline"></ha-icon>Browse music</div>' +
-      '<div class="go alt" role="button" data-act="speakers"><ha-icon icon="mdi:speaker-multiple"></ha-icon></div></div></div>' +
+      '<div class="go alt" role="button" data-act="speakers"><ha-icon icon="mdi:speaker-multiple"></ha-icon></div></div>' + volRow("main") + "</div>" +
       '<div class="qf"></div></div></div>' +
       // overlays
       // timer countdown: below the panels (z-index 5), so browse / speakers / queue cover it
@@ -7732,7 +8122,11 @@
       '</div><div class="toast"></div></div>';
 
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._mainEl = root.querySelector(".main");
+    root.querySelector(".qf").addEventListener("error", function (ev) {
+      if (ev.target.tagName === "IMG") ev.target.style.visibility = "hidden";
+    }, true);
     this._npEl = root.querySelector(".np");
     this._npEl.insertAdjacentHTML("beforeend",'<div class="mediaTools">'+
       [["browse","music-box-multiple-outline","Browse"],["queue","playlist-music","Queue"],["speakers","speaker-multiple","Speakers"]].map(x=>'<div role="button" data-act="'+x[0]+'"><ha-icon icon="mdi:'+x[1]+'"></ha-icon>'+x[2]+'</div>').join("")+'</div>');
@@ -7889,7 +8283,7 @@
     set(".idle .hn", names[0] || "");
     set(".idle .sub", names.length > 1 ? "Grouped with " + names.slice(1).join(", ") : "Pick a station or browse your music");
     this._stopTick();
-    // Up to six radio stations from the Music Assistant library, beside the record.
+    // Up to six radio stations from the Music Assistant library, beside the room controls.
     var qn = Math.min(this._config.quick_favorites || 0, 6);
     var idle = root.querySelector(".idle"), qf = root.querySelector(".qf");
     var show = function (list) {
@@ -7937,8 +8331,11 @@
     var by = a.media_artist || (a.media_channel && a.media_channel !== title ? a.media_channel : "") || "";
     var album = a.media_album_name || "";
     var src = srcLabel(st);
-    var srcHtml = src ? '<ha-icon icon="' + src[0] + '"></ha-icon>' + esc(src[1]) : "";
+    var live = !a.media_duration && /radio|soma|tunein/i.test([a.media_content_type,a.media_content_id,a.media_channel,src && src[1]].join(" "));
+    var srcHtml = (src ? esc(src[1]) + " / " : "") + (live ? "Live radio" : st.state === "paused" ? "Paused" : "Now playing");
+    this._npEl.classList.toggle("liveRadio",live);
     var srcEl = root.querySelector(".src");
+    this._artEl.dataset.initial = Array.from(title)[0].toUpperCase();
     if (srcEl.getAttribute("data-h") !== srcHtml) { srcEl.innerHTML = srcHtml; srcEl.setAttribute("data-h", srcHtml); }
     var set = function (sel, v) { var el = root.querySelector(sel); if (el.textContent !== v) el.textContent = v; };
     set(".ttl", title);
@@ -8746,9 +9143,6 @@
     this._brEl.addEventListener("error", function (ev) {
       if (ev.target && ev.target.tagName === "IMG") ev.target.style.visibility = "hidden";
     }, true);
-    this.shadowRoot.querySelector(".qf").addEventListener("error", function (ev) {
-      if (ev.target && ev.target.tagName === "IMG") ev.target.style.visibility = "hidden";
-    }, true);
     this._brBuilt = true;
   };
 
@@ -8774,7 +9168,7 @@
           '"></ha-icon></button>' +
           (a.supported_features & F_NEXT
             ? '<button data-act="next" aria-label="Next"><ha-icon icon="mdi:skip-next"></ha-icon></button>'
-            : "")
+            : "") + '<button class="toQueue" data-act="queue">Queue</button>'
         : "";
       if (mini.dataset.html !== content) {
         mini.innerHTML = content;
@@ -9029,12 +9423,17 @@
         '<div class="tx"><div class="tt1">' + esc(it.title) + '</div><div class="ts1">' + esc(it.sub || "") + "</div></div>" +
         '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div></div>';
     }
-    var round = it.mtype === "artist" || it.mtype === "radio";
-    return '<div class="tile' + (round ? " round" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
+    var round = it.mtype === "artist";
+    var title = it.title, subtitle = it.sub;
+    if(it.mtype === "radio" && (!subtitle || subtitle === "Radio")){
+      const match = title.match(/^([A-Z]{3,6}(?:-FM)?)\s+(\d{2,3}\.\d.*)$/);
+      if(match){ title=match[1]; subtitle=match[2]; }
+    }
+    return '<div class="tile' + (round ? " round" : /^(radio|somafm)$/.test(it.mtype) ? " station" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
       '<div class="ti"><ha-icon icon="' + (TYPE_ICON[it.mtype] || "mdi:music") + '"></ha-icon>' +
       (it.img ? '<img loading="lazy" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
       (withMore && it.kind === "ma" && it.mtype !== "radio" && it.mtype !== "somafm" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
-      '<div class="tt">' + esc(it.title) + '</div><div class="ts">' + esc(it.sub || "") + "</div></div>";
+      '<div class="tt">' + esc(title) + '</div><div class="ts">' + esc(subtitle || "") + "</div></div>";
   };
 
   EchoMediaCard.prototype._itemFor = function (key) {
@@ -9372,7 +9771,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
 
   // An entity's name (EchoShow.entName, which also works without friendly_name).
   function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
@@ -9867,6 +10266,7 @@
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><echo-timer-overlay hidden auto-pos="top-right"></echo-timer-overlay><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._onTheme=()=>{if(this._hass&&this._tab==="now")EchoFocus.backdrop(this);};
     window.addEventListener("echo-show-prefs",this._onTheme);
     this._houseEl = root.querySelector(".house");
@@ -9925,6 +10325,7 @@
     if (this._config.tabs.indexOf(id) === -1) id = this._config.tabs[0];
     if (user && window.EchoShow && window.EchoShow.prefs) window.EchoShow.prefs.set("climate_tab", id);
     this._tab = id;
+    this._chooser = "";
     this._rootEl.setAttribute("data-tab", id);
     var sgs = this.shadowRoot.querySelectorAll(".sg");
     for (var i = 0; i < sgs.length; i++) {
@@ -10112,8 +10513,7 @@
     if (!c) { this._nowBuilt=false; this._nowEl.innerHTML = '<div class="loading">' + esc(this._config.entity) + " not found</div>"; return; }
     if (!this._nowBuilt) {
       this._nowEl.innerHTML = '<div class="dialw"><div class="dial"><div class="glow"></div><svg viewBox="0 0 1100 120" preserveAspectRatio="none"></svg>' +
-        '<div class="mid"></div><div class="pm minus" role="button" data-a="minus"><ha-icon icon="mdi:minus"></ha-icon></div>' +
-        '<div class="pm plus" role="button" data-a="plus"><ha-icon icon="mdi:plus"></ha-icon></div></div></div><div class="readouts"></div><div class="side"></div>';
+        '<div class="mid"></div></div></div><div class="readouts"></div><div class="side"></div>';
       this._nowBuilt = true;
     }
     this._paintDial();
@@ -10216,28 +10616,18 @@
     if (used.length && sp.hum !== null && roomTxt.indexOf("Humidity") !== 0)
       roomTxt += (roomTxt ? " · " : "") + Math.round(sp.hum) + "% humidity";
     var pend = this._draft ? " pend" : "";
-    var chips = "";
-    if (heatOn && sp.low !== null)
-      chips +=
-        '<div class="sp heat' +
-        (mode === "heat_cool" && this._sel === "heat" ? " sel" : "") +
-        pend +
-        '" role="button" data-a="sel-heat"><small>Heat</small>' +
-        fmtT(sp.low, u) +
-        "°</div>";
-    if (coolOn && sp.high !== null)
-      chips +=
-        '<div class="sp cool' +
-        (mode === "heat_cool" && this._sel === "cool" ? " sel" : "") +
-        pend +
-        '" role="button" data-a="sel-cool"><small>Cool</small>' +
-        fmtT(sp.high, u) +
-        "°</div>";
+    function target(key, temp, label) {
+      const step = (action, text) => '<div role="button" aria-label="'+action+' '+key+'" class="pm '+action+'" data-a="'+action+'" data-v="'+key+'">'+text+'</div>';
+      return '<div class="target '+key+'"><small>'+label+' to</small><div class="steps">'+step("minus","−")+
+        '<div role="button" class="sp '+key+pend+'" data-a="sel-'+key+'">'+fmtT(temp,u)+'°</div>'+step("plus","+")+'</div></div>';
+    }
+    const chips = (heatOn && sp.low!==null ? target("heat",sp.low,"Heat") : "") +
+      (coolOn && sp.high!==null ? target("cool",sp.high,"Cool") : "");
     var mid =
       '<div class="act"><ha-icon icon="' +
       aicon +
       '"></ha-icon>' +
-      act +
+      "Indoors · " + act +
       "</div>" +
       '<div class="big">' +
       fmtT(sp.cur, u) +
@@ -10249,8 +10639,7 @@
     var midEl = this._nowEl.querySelector(".mid");
     if (midEl.innerHTML !== mid) midEl.innerHTML = mid;
     var off = mode === "off" || mode === "unavailable";
-    this._nowEl.querySelector(".pm.minus").classList.toggle("off", off);
-    this._nowEl.querySelector(".pm.plus").classList.toggle("off", off);
+
   };
 
   EchoClimateCard.prototype._paintSide = function () {
@@ -10335,10 +10724,31 @@
     var readouts=this._nowEl.querySelector(".readouts");
     summary+='<div class="rooms">'+this._roomsHtml()+'</div>';
     if(readouts.dataset.html!==summary){readouts.dataset.html=summary;readouts.innerHTML=summary;}
-    // today
-    if (hasPkg) h += this._todayHtml();
-    var side = this._nowEl.querySelector(".side");
-    if (side.innerHTML !== h) side.innerHTML = h;
+    const side = this._nowEl.querySelector(".side");
+    const signature = h + this._chooser;
+    if (this._choicesHTML === signature && side.childElementCount) return;
+    this._choicesHTML = signature;
+    side.innerHTML = h;
+    const tools = document.createElement("div");
+    tools.className = "horizonTools";
+    for (const row of side.querySelectorAll(".row")) {
+      const option = row.querySelector("[data-a]");
+      if (!option) { row.remove(); continue; }
+      const key = option.dataset.a;
+      const selected = row.querySelector(".sel");
+      const text = selected ? selected.textContent : "";
+      const label = {mode:text||"Mode",fan:"Fan · "+(text||"Set"),hold:"Hold",profile:text||"Profile"}[key];
+      const tool = document.createElement("button");
+      tool.dataset.a = "choose";
+      tool.dataset.v = key;
+      tool.innerHTML = EchoFocus.icon({mode:"thermostat",fan:"music",profile:"home-outline",hold:"clock-outline"}[key],28)+esc(label);
+      tools.appendChild(tool);
+      row.hidden = this._chooser !== key;
+      row.insertAdjacentHTML("beforeend",'<button data-a="choose" data-v="" aria-label="Close">×</button>');
+    }
+    side.prepend(tools);
+    side.classList.toggle("choosing",!!this._chooser);
+    if (hasPkg) side.insertAdjacentHTML("beforeend",this._todayHtml());
   };
 
   EchoClimateCard.prototype._holdLen = function (hold) {
@@ -10412,7 +10822,16 @@
     var a = t.getAttribute("data-a"), v = t.getAttribute("data-v");
     var c = this._st(this._config.entity);
     if (!c) return;
-    if (a === "minus" || a === "plus") this._nudge(a === "plus" ? 1 : -1);
+    if (a === "choose") {
+      this._chooser = this._chooser === v ? "" : v;
+      this._paintSide();
+      return;
+    }
+    if(this._chooser){this._chooser="";this._paintSide();}
+    if (a === "minus" || a === "plus") {
+      if (v) this._sel = v;
+      this._nudge(a === "plus" ? 1 : -1);
+    }
     else if (a === "sel-heat" || a === "sel-cool") { this._sel = a === "sel-heat" ? "heat" : "cool"; this._paintDial(); }
     else if (a === "resume") {
       this._draft = null;
@@ -10560,7 +10979,7 @@
           (w > 7 ? "<b>" + esc(m.name) + "</b>" : "") + (w > 11 ? "<i>" + (s.from ? self._fmtHM(min2hm(s.from)) : "") + (pr.low !== undefined ? (s.from ? " · " : "") + fmtT(pr.low, self._unit()) + "–" + fmtT(pr.high, self._unit()) + "°" : "") + "</i>" : "") + "</div>";
       });
       if (d === today) h += '<div class="tnow" style="left:' + (nm / 14.4) + '%"></div>';
-      h += '</div><div class="sedit"><ha-icon icon="mdi:pencil-outline"></ha-icon></div></div>';
+      h += '</div><div class="sedit"><ha-icon icon="mdi:pencil-outline"></ha-icon>Edit</div></div>';
     });
     h += '<div class="legend">';
     PORDER.concat(Object.keys(profiles).filter(function (k) { return PORDER.indexOf(k) === -1; })).forEach(function (k) {
@@ -11665,6 +12084,6 @@
 })();
 
 ;(function () {
-  window.EchoShowDashboard = { version: "2.0.0", cards: ["echo-focus 1.0.0","echo-show-common 3.0.0","echo-weather-card 2.0.0","echo-clock-card 4.0.0","echo-media-card 2.0.0","echo-climate-card 2.0.0","echo-notify 2.0.0"] };
-  console.info("%c Echo Show Dashboard 2.0.0 ", "background:#ff8a00;color:#000;border-radius:3px");
+  window.EchoShowDashboard = { version: "2.1.0", cards: ["echo-focus 1.1.0","echo-show-common 3.1.0","echo-weather-card 2.1.0","echo-clock-card 4.1.0","echo-media-card 2.1.0","echo-climate-card 2.1.0","echo-notify 2.0.0"] };
+  console.info("%c Echo Show Dashboard 2.1.0 ", "background:#ff8a00;color:#000;border-radius:3px");
 })();

@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
 
 
   // ---------- small helpers ----------
@@ -415,7 +415,7 @@
       '<div class="content">' +
       '<div class="top">' +
       '<div class="col now" role="button"></div>' +
-      '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div><div class="sg" role="button" data-mode="details">Details</div></div>' +
+      '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div></div>' +
       '<div class="hero"><div class="temp"></div><div class="summary"></div></div>' +
       '<div class="facts"></div></div>' +
       '<div class="fc" role="button"><div class="scroller"></div><div class="mode"></div></div>' +
@@ -426,6 +426,7 @@
       "</div>";
 
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._ovEl = root.querySelector("echo-timer-overlay");
     this._bgEl = root.querySelector(".bg");
     this._fxEl = root.querySelector(".fx");
@@ -730,12 +731,10 @@
       esc(label) +
       "</strong>" +
       (cur.feels == null ? "" : "<small>Feels like " + Math.round(cur.feels) + "°</small>");
-    var facts = [],
-      details = [];
+    var facts = [];
     function add(name, icon, value, full) {
       if (!value) return;
-      facts.push('<div class="item">' + icon + esc(value) + "</div>");
-      details.push("<div><small>" + esc(name) + "</small>" + esc(full || value) + "</div>");
+      facts.push('<div class="item" aria-label="' + esc(name + " " + (full || value)) + '">' + icon + esc(value) + "</div>");
     }
     var sun = this._state("sun.sun"),
       attrs = sun ? sun.attributes : {};
@@ -807,10 +806,6 @@
       );
     }
     root.querySelector(".facts").innerHTML = facts.join("");
-    if (cur.temp != null)
-      details.unshift("<div><small>Temperature</small>" + Math.round(cur.temp) + esc(cur.tUnit) + "</div>");
-    this._details = '<div class="detailGrid">' + details.join("") + "</div>";
-    if (this._mode === "details") this._scrollEl.innerHTML = this._details;
   };
 
   EchoWeatherCard.prototype._renderFx = function () {
@@ -984,7 +979,6 @@
     if (!W || !H) return;
     var mode=this._mode;
     this.shadowRoot.querySelectorAll(".sg").forEach(function(el){el.classList.toggle("sel",el.dataset.mode===mode);});
-    if(mode==="details"){this._scrollEl.innerHTML=this._details||"";return;}
     var data = this._mode === "hourly" ? this._hourlyData() : this._dailyData();
     if(mode==="daily" && data.length && data[0].top===this._fmt(new Date(),{weekday:"short"}))data[0].top="Today";
 

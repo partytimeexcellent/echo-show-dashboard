@@ -158,3 +158,36 @@
   font-size: 2.5vh;
   line-height: 1;
 }
+/* Keep the five frequent targets at least 80px square on the Show 8. */
+.root .btns {
+  top: 1.7vh;
+  right: 2.2vw;
+  max-width: 36vw;
+  height: 11.3vh;
+  gap: 0.45vh;
+  padding: 0.45vh;
+  border-radius: 6vh;
+}
+.root .btns .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 10.5vh;
+  height: 10vh;
+  padding: 0;
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+.root .btns .btn svg,
+.root .btns .btn ha-icon {
+  width: 5.45vh;
+  height: 5.45vh;
+  --mdc-icon-size: 5.45vh;
+  pointer-events: none;
+}
+.root .btns .esrun {
+  top: 1vh !important;
+  left: 73% !important;
+  width: 1.7vh !important;
+  height: 1.7vh !important;
+}

@@ -16,7 +16,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
 
   // An entity's name (EchoShow.entName, which also works without friendly_name).
   function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
@@ -511,6 +511,7 @@
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><echo-timer-overlay hidden auto-pos="top-right"></echo-timer-overlay><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._onTheme=()=>{if(this._hass&&this._tab==="now")EchoFocus.backdrop(this);};
     window.addEventListener("echo-show-prefs",this._onTheme);
     this._houseEl = root.querySelector(".house");
@@ -569,6 +570,7 @@
     if (this._config.tabs.indexOf(id) === -1) id = this._config.tabs[0];
     if (user && window.EchoShow && window.EchoShow.prefs) window.EchoShow.prefs.set("climate_tab", id);
     this._tab = id;
+    this._chooser = "";
     this._rootEl.setAttribute("data-tab", id);
     var sgs = this.shadowRoot.querySelectorAll(".sg");
     for (var i = 0; i < sgs.length; i++) {
@@ -756,8 +758,7 @@
     if (!c) { this._nowBuilt=false; this._nowEl.innerHTML = '<div class="loading">' + esc(this._config.entity) + " not found</div>"; return; }
     if (!this._nowBuilt) {
       this._nowEl.innerHTML = '<div class="dialw"><div class="dial"><div class="glow"></div><svg viewBox="0 0 1100 120" preserveAspectRatio="none"></svg>' +
-        '<div class="mid"></div><div class="pm minus" role="button" data-a="minus"><ha-icon icon="mdi:minus"></ha-icon></div>' +
-        '<div class="pm plus" role="button" data-a="plus"><ha-icon icon="mdi:plus"></ha-icon></div></div></div><div class="readouts"></div><div class="side"></div>';
+        '<div class="mid"></div></div></div><div class="readouts"></div><div class="side"></div>';
       this._nowBuilt = true;
     }
     this._paintDial();
@@ -860,28 +861,18 @@
     if (used.length && sp.hum !== null && roomTxt.indexOf("Humidity") !== 0)
       roomTxt += (roomTxt ? " · " : "") + Math.round(sp.hum) + "% humidity";
     var pend = this._draft ? " pend" : "";
-    var chips = "";
-    if (heatOn && sp.low !== null)
-      chips +=
-        '<div class="sp heat' +
-        (mode === "heat_cool" && this._sel === "heat" ? " sel" : "") +
-        pend +
-        '" role="button" data-a="sel-heat"><small>Heat</small>' +
-        fmtT(sp.low, u) +
-        "°</div>";
-    if (coolOn && sp.high !== null)
-      chips +=
-        '<div class="sp cool' +
-        (mode === "heat_cool" && this._sel === "cool" ? " sel" : "") +
-        pend +
-        '" role="button" data-a="sel-cool"><small>Cool</small>' +
-        fmtT(sp.high, u) +
-        "°</div>";
+    function target(key, temp, label) {
+      const step = (action, text) => '<div role="button" aria-label="'+action+' '+key+'" class="pm '+action+'" data-a="'+action+'" data-v="'+key+'">'+text+'</div>';
+      return '<div class="target '+key+'"><small>'+label+' to</small><div class="steps">'+step("minus","−")+
+        '<div role="button" class="sp '+key+pend+'" data-a="sel-'+key+'">'+fmtT(temp,u)+'°</div>'+step("plus","+")+'</div></div>';
+    }
+    const chips = (heatOn && sp.low!==null ? target("heat",sp.low,"Heat") : "") +
+      (coolOn && sp.high!==null ? target("cool",sp.high,"Cool") : "");
     var mid =
       '<div class="act"><ha-icon icon="' +
       aicon +
       '"></ha-icon>' +
-      act +
+      "Indoors · " + act +
       "</div>" +
       '<div class="big">' +
       fmtT(sp.cur, u) +
@@ -893,8 +884,7 @@
     var midEl = this._nowEl.querySelector(".mid");
     if (midEl.innerHTML !== mid) midEl.innerHTML = mid;
     var off = mode === "off" || mode === "unavailable";
-    this._nowEl.querySelector(".pm.minus").classList.toggle("off", off);
-    this._nowEl.querySelector(".pm.plus").classList.toggle("off", off);
+
   };
 
   EchoClimateCard.prototype._paintSide = function () {
@@ -979,10 +969,31 @@
     var readouts=this._nowEl.querySelector(".readouts");
     summary+='<div class="rooms">'+this._roomsHtml()+'</div>';
     if(readouts.dataset.html!==summary){readouts.dataset.html=summary;readouts.innerHTML=summary;}
-    // today
-    if (hasPkg) h += this._todayHtml();
-    var side = this._nowEl.querySelector(".side");
-    if (side.innerHTML !== h) side.innerHTML = h;
+    const side = this._nowEl.querySelector(".side");
+    const signature = h + this._chooser;
+    if (this._choicesHTML === signature && side.childElementCount) return;
+    this._choicesHTML = signature;
+    side.innerHTML = h;
+    const tools = document.createElement("div");
+    tools.className = "horizonTools";
+    for (const row of side.querySelectorAll(".row")) {
+      const option = row.querySelector("[data-a]");
+      if (!option) { row.remove(); continue; }
+      const key = option.dataset.a;
+      const selected = row.querySelector(".sel");
+      const text = selected ? selected.textContent : "";
+      const label = {mode:text||"Mode",fan:"Fan · "+(text||"Set"),hold:"Hold",profile:text||"Profile"}[key];
+      const tool = document.createElement("button");
+      tool.dataset.a = "choose";
+      tool.dataset.v = key;
+      tool.innerHTML = EchoFocus.icon({mode:"thermostat",fan:"music",profile:"home-outline",hold:"clock-outline"}[key],28)+esc(label);
+      tools.appendChild(tool);
+      row.hidden = this._chooser !== key;
+      row.insertAdjacentHTML("beforeend",'<button data-a="choose" data-v="" aria-label="Close">×</button>');
+    }
+    side.prepend(tools);
+    side.classList.toggle("choosing",!!this._chooser);
+    if (hasPkg) side.insertAdjacentHTML("beforeend",this._todayHtml());
   };
 
   EchoClimateCard.prototype._holdLen = function (hold) {
@@ -1056,7 +1067,16 @@
     var a = t.getAttribute("data-a"), v = t.getAttribute("data-v");
     var c = this._st(this._config.entity);
     if (!c) return;
-    if (a === "minus" || a === "plus") this._nudge(a === "plus" ? 1 : -1);
+    if (a === "choose") {
+      this._chooser = this._chooser === v ? "" : v;
+      this._paintSide();
+      return;
+    }
+    if(this._chooser){this._chooser="";this._paintSide();}
+    if (a === "minus" || a === "plus") {
+      if (v) this._sel = v;
+      this._nudge(a === "plus" ? 1 : -1);
+    }
     else if (a === "sel-heat" || a === "sel-cool") { this._sel = a === "sel-heat" ? "heat" : "cool"; this._paintDial(); }
     else if (a === "resume") {
       this._draft = null;
@@ -1204,7 +1224,7 @@
           (w > 7 ? "<b>" + esc(m.name) + "</b>" : "") + (w > 11 ? "<i>" + (s.from ? self._fmtHM(min2hm(s.from)) : "") + (pr.low !== undefined ? (s.from ? " · " : "") + fmtT(pr.low, self._unit()) + "–" + fmtT(pr.high, self._unit()) + "°" : "") + "</i>" : "") + "</div>";
       });
       if (d === today) h += '<div class="tnow" style="left:' + (nm / 14.4) + '%"></div>';
-      h += '</div><div class="sedit"><ha-icon icon="mdi:pencil-outline"></ha-icon></div></div>';
+      h += '</div><div class="sedit"><ha-icon icon="mdi:pencil-outline"></ha-icon>Edit</div></div>';
     });
     h += '<div class="legend">';
     PORDER.concat(Object.keys(profiles).filter(function (k) { return PORDER.indexOf(k) === -1; })).forEach(function (k) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 — Focus controls
+
+- Larger navigation buttons with outline icons across the dashboard, including Settings. Weather switches directly between daily and hourly forecasts.
+- Media now opens with room volume and one-tap station tiles when idle. Tracks keep the sleeve layout even without cover art.
+- Quick controls open first in Settings. Climate has independent heat and cool controls and expandable mode, fan, hold and profile menus.
+- With no timers running, start one from the duration keys or reuse a recent timer. With no alarms saved, open a one-time, weekday or weekend draft and review it before saving.
+- Alarms show repeat days and a dedicated New alarm button. Stopwatch shows split and cumulative times. The timer dial labels its shared scale.
+
 ## 2.0.0 — Focus
 
 - Rebuilt the dashboard layout for the 1280×800 LineageOS kiosk. Midnight, Ocean, Ember and Vapor each have their own landscape, with weather and daylight variations.

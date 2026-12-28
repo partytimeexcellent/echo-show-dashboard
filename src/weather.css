@@ -76,25 +76,12 @@
   margin: 1vh -0.9vw 0;
   border: var(--line);
   border-radius: 3.7vh;
-  background: linear-gradient(120deg, #ffffff09, #0001), rgba(var(--es-shade-rgb), 0.65);
+  background:
+    linear-gradient(120deg, #ffffff09, #0001), rgba(var(--es-shade-rgb), 0.65);
   overflow: hidden;
 }
 .weather .scroller {
   inset: 1.6vh 0.7vw 1.4vh;
-}
-.weather .detailGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  height: 100%;
-  align-items: center;
-  text-align: center;
-  font-size: 4.7vh;
-}
-.detailGrid small {
-  display: block;
-  color: var(--accent);
-  font-size: 2.8vh;
-  margin-bottom: 1vh;
 }
 .weather .empty {
   font-size: 4vh;
@@ -103,4 +90,25 @@
 }
 .weather echo-timer-overlay {
   --focus-offset: 12vh;
+}
+.weather .seg {
+  right: 39vw;
+}
+.weather .seg .sg {
+  padding: 0 1.4vh;
+  font-size: 2.8vh;
+}
+.weather .now {
+  gap: 1.3vh;
+}
+.weather .now .place {
+  max-width: 15vw;
+  box-sizing: border-box;
+}
+.weather .seg .sg {
+  font-size: 3.2vh;
+  padding: 0 2.1vh;
+}
+.weather .now .place {
+  max-width: 22vw;
 }

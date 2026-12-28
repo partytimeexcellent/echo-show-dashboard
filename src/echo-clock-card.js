@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "4.0.0";
+  var VERSION = "4.1.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -1151,21 +1151,22 @@
     root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.clock + "</style>" +
       '<div class="root timepage"><div class="content">' +
       '<div class="top">' + (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
-      '<div class="tbl edit-alarms" role="button">Edit</div>' +
-      '<div class="tb add-alarm" role="button"><ha-icon icon="mdi:plus"></ha-icon></div></div>' +
+
+      "</div>" +
       '<div class="pane p-alarms"><div class="anext"></div>' +
-      '<div class="avol"><ha-icon icon="mdi:volume-high"></ha-icon><span class="vl">Alarm volume</span>' +
+      '<div class="alarmTools"><div class="avol"><ha-icon icon="mdi:volume-high"></ha-icon><span class="vl">Alarm volume</span>' +
       '<div class="vtrack"><div class="vfill"></div><div class="vv"></div></div>' +
-      '<div class="vtest" role="button"><ha-icon icon="mdi:play"></ha-icon></div></div>' +
+      '<div class="vtest" role="button"><ha-icon icon="mdi:play"></ha-icon></div></div><div class="tbl edit-alarms" role="button">Edit</div><button class="add-alarm">＋ New alarm</button></div>' +
       '<div class="aring"></div><div class="alist"></div>' +
       '<div class="afoot"><ha-icon icon="mdi:shield-check-outline"></ha-icon>Alarms ring from this display’s own clock, even when Home Assistant or Wi-Fi is down.</div></div>' +
-      '<div class="pane p-sw"><div class="swl"><div class="swd">00:00.00</div><div class="swb">' +
+      '<div class="pane p-sw"><div class="swl"><div class="swd">00:00<span>.00</span></div><div class="swStatus"></div><div class="swb">' +
       '<div class="circ grey" role="button" data-sw="left">Lap</div><div class="circ green" role="button" data-sw="right">Start</div></div></div>' +
-      '<div class="swr"><div class="lh">Laps</div><div class="laps"></div></div></div>' +
+      '<div class="swr"><div class="lh"><span>Lap</span><span>Lap time</span><span></span><span>Total</span></div><div class="laps"></div></div></div>' +
       '<div class="pane p-timers"><div class="main"></div><div class="others"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       '</div><div class="toast"></div></div>';
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._mainEl = root.querySelector(".main");
     this._otherEl = root.querySelector(".others");
     this._toastEl = root.querySelector(".toast");
@@ -1214,6 +1215,7 @@
       if (!t) return;
       var act = t.getAttribute("data-a");
       if (act === "retry") { self._alarmsLoad(true); return; }
+      if (act === "template") { self._openSheet(null, alarmTemplates[t.dataset.preset]); return; }
       var a = self._alarms && self._alarms[parseInt(t.getAttribute("data-k"), 10)];
       if (!a) return;
       if (act === "del") { ev.stopPropagation(); self._alarmDelete(a); return; }
@@ -1400,7 +1402,8 @@
     var el = swElapsed(s);
     left.textContent = s.start || !el ? "Lap" : "Reset";
     left.className = "circ grey" + (!s.start && !el ? " off" : "");
-    right.textContent = s.start ? "Stop" : "Start";
+    right.textContent = s.start ? "Ⅱ  Pause" : el ? "Resume" : "Start";
+    this.shadowRoot.querySelector(".swStatus").textContent = s.start ? "●  Running    ·    Lap " + (s.laps.length+1) : el ? "Paused" : "Ready";
     right.className = "circ " + (s.start ? "red" : "green");
     // laps: the running lap on top, then the finished ones newest first
     var sum = 0, best = -1, worst = -1, h = "";
@@ -1409,14 +1412,17 @@
       if (best < 0 || l < s.laps[best]) best = i;
       if (worst < 0 || l > s.laps[worst]) worst = i;
     });
-    if (el > 0) h += '<div class="lap cur"><span class="ln">Lap ' + (s.laps.length + 1) + '</span><span class="lt"></span></div>';
+    var cumulative = sum;
+    if (el > 0 || s.start) h += '<div class="lap cur"><span class="ln">Lap ' + (s.laps.length + 1) + '</span><span class="lt"></span><span></span><span class="sum"></span></div>';
     for (var i = s.laps.length - 1; i >= 0; i--) {
       var cls = s.laps.length > 1 ? (i === best ? " best" : i === worst ? " worst" : "") : "";
-      h += '<div class="lap' + cls + '"><span class="ln">Lap ' + (i + 1) + "</span><span>" + fmtSw(s.laps[i]) + "</span></div>";
+      h += '<div class="lap' + cls + '"><span class="ln">Lap ' + (i + 1) + "</span><span>" + fmtSw(s.laps[i]) + "</span><small>" + (cls===" best"?"Fastest":cls===" worst"?"Slowest":"") + "</small><span>" + fmtSw(cumulative) + "</span></div>";
+      cumulative -= s.laps[i];
     }
     if (!h) h = '<div class="lapnone">Tap Start, then Lap to<br>split the time</div>';
     this._lapsEl.innerHTML = h;
     this._swCurLap = this._lapsEl.querySelector(".lap.cur .lt");
+    const currentTotal = this._lapsEl.querySelector(".sum");
     this._swSum = sum;
     function frame() {
       var ES = window.EchoShow;
@@ -1428,7 +1434,9 @@
       var e = swElapsed(self._sw);
       var t = fmtSw(e);
       if (self._swD.textContent !== t) {
-        self._swD.textContent = t;
+        self._swD.firstChild.nodeValue = t.slice(0,-3);
+        self._swD.lastChild.textContent = t.slice(-3);
+        if(currentTotal) currentTotal.textContent = t;
         self._hand.setAttribute("transform","rotate("+((e%60000)*.006)+")");
         self._mins.setAttribute("transform","rotate("+((e%3600000)*.0001)+")");
         var long = t.length > 8;
@@ -1588,21 +1596,28 @@
         ? '<div class="aempty"><ha-icon icon="mdi:alarm-note-off"></ha-icon><b>Can’t reach the alarms</b><div class="msg">' + esc(this._alarmErr) + '</div><div class="retry" role="button" data-a="retry">Try again</div></div>'
         : '<div class="aempty"><ha-icon icon="mdi:alarm"></ha-icon><div class="msg">Loading alarms…</div></div>';
     } else if (!list.length) {
-      h = '<div class="aempty"><ha-icon icon="mdi:alarm-plus"></ha-icon><b>No alarms</b><div class="msg">Tap + to set one.</div>' +
-        (this._alarmErr ? '<div class="msg">' + esc(this._alarmErr) + '</div><div class="retry" role="button" data-a="retry">Try again</div>' : "") + "</div>";
+      h = '<div class="quietMorning"><div class="alarmNow">'+this._fmtTime(fmtHM(Date.now()),true)+'</div>'+
+        '<h2>No alarms set</h2><button class="createAlarm" data-a="template">'+EchoFocus.icon("plus",34)+'New alarm</button></div>'+
+        '<div class="alarmPresets">'+alarmTemplates.map((preset,i)=>
+          '<button data-a="template" data-preset="'+i+'"><span>'+preset.label+'</span><b>'+this._fmtTime(preset.time,true)+'</b>'+EchoFocus.icon("chevron-right",30)+'</button>'
+        ).join("")+'</div>'+
+        (this._alarmErr ? '<button class="retry" data-a="retry">'+esc(this._alarmErr)+' · Try again</button>' : "");
     } else {
       list.forEach(function (a, k) {
         var d = daysText(daysOf(a));
-        var lb = (a.label || "Alarm") + (d ? ", " + d : "");
+        var lb = a.label || "Alarm";
+        const repeats = d ? ["mon","tue","wed","thu","fri","sat","sun"].map(day =>
+          '<span class="'+(daysOf(a).includes(day) ? "chosen" : "")+'">'+DAY_SHORT[day][0]+'</span>').join("") : "Once";
         h += '<div class="aw" data-k="' + k + '"><div class="adel" role="button" data-a="del" data-k="' + k + '"><ha-icon icon="mdi:delete-outline"></ha-icon>Delete</div>' +
           '<div class="arow' + (a.on ? "" : " off") + (self._alarmBusy[a.time + "|" + (a.label || "")] ? " busy" : "") + '" role="button" data-a="edit" data-k="' + k + '">' +
           '<div class="ax" role="button" data-a="del" data-k="' + k + '"><ha-icon icon="mdi:close-circle"></ha-icon></div>' +
-          '<div class="ab"><div class="tm">' + self._fmtTime(a.time, true) + '</div><div class="lb">' + esc(lb) + "</div></div>" +
+          '<div class="ab"><div class="tm">' + self._fmtTime(a.time, true) + '</div><div class="lb">' + esc(lb) + '</div></div><div class="weekdays" aria-label="'+esc(d || "Once")+'">'+repeats+'</div>' +
           '<div class="sw' + (a.on ? " on" : "") + '" role="switch" data-a="toggle" data-k="' + k + '"></div></div></div>';
       });
     }
     if (!list || !list.length) this._editing = false;
     this._aList.className = "alist" + (!list || list.length < 3 ? " one" : "") + (this._editing ? " editing" : "");
+    this._aList.classList.toggle("quiet",!!(list && !list.length && this._kiosk()));
     this._aList.innerHTML = h;
     this._swOpen = null;
     var eb = this.shadowRoot.querySelector(".edit-alarms");
@@ -1854,16 +1869,22 @@
 
   // ----- alarm editor sheet -----
 
-  EchoClockCard.prototype._openSheet = function (a) {
+  const alarmTemplates = [
+    {label:"Once",time:"07:00",days:[]},
+    {label:"Weekdays",time:"06:30",days:["mon","tue","wed","thu","fri"]},
+    {label:"Weekends",time:"08:00",days:["sat","sun"]}
+  ];
+  EchoClockCard.prototype._openSheet = function (a, preset) {
     if (this._sheet) return;
     if (!this._kiosk()) { this._toast("This isn’t a Kiosk Satellite display."); return; }
     var self = this, h24 = this._h24();
     var hh = 7, mm = 0;
-    if (a) {
-      var m = /^(\d{1,2}):(\d{2})/.exec(a.time || "");
+    const initial = a || preset;
+    if (initial) {
+      var m = /^(\d{1,2}):(\d{2})/.exec(initial.time || "");
       if (m) { hh = parseInt(m[1], 10); mm = parseInt(m[2], 10); }
     }
-    var st = { days: daysOf(a).slice(), label: a ? a.label || "" : "" };
+    var st = { days: daysOf(initial).slice(), label: a ? a.label || "" : "" };
     var sh = document.createElement("div");
     sh.className = "sheet";
     var dchips = "";
@@ -2103,13 +2124,6 @@
     else {
       const presets = this._config.presets.map(presetOf).filter(Boolean);
       const plain = presets.filter((p) => !p.name);
-      const picks = historyList()
-        .concat(
-          presets.filter((p) => p.name),
-          plain
-        )
-        .filter((v, i, l) => l.findIndex((w) => w.name === v.name && w.secs === v.secs) === i)
-        .slice(0, 3);
       const quick =
         '<div class="quick">' +
         plain.map((p) => quickButton(p, false)).join("") +
@@ -2120,16 +2134,9 @@
           "</span><b>All alarms  ›</b></button>"
         : "";
       const rows = items.map((it, i) => this._timerHtml(it, i)).join("");
-      this._mainEl.innerHTML =
-        (items.length
-          ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + "</div></div>"
-          : '<div class="idleClock"><div class="wallTime"></div>No timers running</div><div class="shortcuts"><strong>Quick start</strong><div>' +
-            picks.map((p) => quickButton(p, true)).join("") +
-            "</div></div>") +
-        '<div class="fastRow">' +
-        quick +
-        "</div>" +
-        alarm;
+      this._mainEl.innerHTML = items.length
+        ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + '</div></div><div class="fastRow">' + quick + '</div>' + alarm
+        : idleTimers(presets, alarm);
       if (items.length) this._mainEl.querySelector(".liveList").scrollTop = offset;
     }
     var nin = this._mainEl.querySelector(".tname");
@@ -2172,6 +2179,24 @@
       "</button>"
     );
   }
+  function idleTimers(presets, alarm) {
+    const plain = presets.filter(p=>!p.name);
+    // Don't repeat the duration shortcuts as generic "Timer" entries.
+    const recent = historyList().filter(p=>p.name || !plain.some(t=>t.secs===p.secs));
+    const repeats = recent.concat(presets.filter(p=>p.name))
+      .filter((p,i,all)=>all.findIndex(q=>q.name===p.name && q.secs===p.secs)===i).slice(0,3);
+    const durations = plain.map(p=>{
+      const [number,...unit] = fmtLen(p.secs).split(" ");
+      return '<button data-act="quick" data-sec="'+Number(p.secs)+'" data-name=""><b>'+number+'</b><span>'+unit.join(" ")+'</span></button>';
+    }).join("");
+    return '<div class="idleClock"><div class="todayDate"></div><div class="wallTime"></div>'+alarm+'</div>'+
+      '<div class="startLine"><h2>Quick start</h2><button class="corner plus focusPrimary" data-act="add-open">'+EchoFocus.icon("plus",32)+'New timer</button></div>'+
+      (durations ? '<div class="durationKeys">'+durations+'</div>' : "")+
+      (repeats.length ? '<div class="repeatLine">'+repeats.map(p=>
+        '<button data-act="quick" data-name="'+esc(p.name)+'" data-sec="'+Number(p.secs)+'">'+EchoFocus.icon("play",24)+
+        '<span>'+esc(p.name || "Repeat")+'</span><b>'+fmtClock(p.secs)+'</b></button>').join("")+'</div>' : "");
+  }
+
   function historyHtml() {
     const list = historyList();
     return (
@@ -2219,6 +2244,7 @@
       ).join("") +
       '<g transform="translate(0 -40) scale(.25)"><circle r="100" fill="#cdd9da"/>' +
       marks(60) +
+      Array.from({length:6},(_,i)=>'<text style="font-size:20px" x="'+Math.sin(i*Math.PI/3)*64+'" y="'+(7-Math.cos(i*Math.PI/3)*64)+'">'+(i*10||60)+'</text>').join("")+
       '<path class="minutesHand" stroke="#14293a" stroke-width="7" d="M0 10V-80"/></g><text y="41" style="font-size:6px;letter-spacing:1px">SECONDS</text><path class="secondsHand" stroke="#ea4d23" stroke-width="2.4" d="M0 18V-92"/><circle r="5" fill="#132c43"/><circle r="2.6" fill="#ea4d23"/></svg>'
     );
   }
@@ -2228,6 +2254,7 @@
       Math.ceil(Math.max(...items.slice(0, 3).map((it) => Math.max(it.duration || 0, timers().left(it.t)))) / 300) *
         300
     );
+    const scale = fraction => Number((span * fraction / 60).toFixed(2));
     const rings = items
       .slice(0, 3)
       .map((it, i) => {
@@ -2247,9 +2274,9 @@
       })
       .join("");
     return (
-      '<div class="timerFace"><svg viewBox="-100 -100 200 200">' +
-      marks(60) +
+      '<div class="timerFace"><svg viewBox="-110 -105 220 210">' +
       rings +
+      '<g fill="currentColor" font-size="8" text-anchor="middle"><text y="-92">'+(span/60)+' min</text><text x="99" y="3">'+scale(.25)+'</text><text y="98">'+(span/120)+'</text><text x="-99" y="3">'+scale(.75)+'</text></g>' +
       '</svg><div class="wallTime"></div></div>'
     );
   }
@@ -2440,13 +2467,22 @@
   };
 
   EchoClockCard.prototype._paintTimes = function () {
+    if(this._tab==="alarms") {
+      const now = this._aList.querySelector(".alarmNow");
+      if(now) now.innerHTML = this._fmtTime(fmtHM(Date.now()),true);
+      return;
+    }
     if (this._tab !== "timers") return;
     this._paintOthers();
     var wall = this._mainEl.querySelector(".wallTime");
     if (wall) {
       const parts = this._fmtTime(fmtHM(Date.now())).split(" ");
       const time = parts[0] + "<small>" + (parts[1] || "") + "</small>";
-      if (wall.innerHTML !== time) wall.innerHTML = time;
+      if (wall.innerHTML !== time) {
+        wall.innerHTML = time;
+        const date = this._mainEl.querySelector(".todayDate");
+        if(date) date.textContent = new Date().toLocaleDateString(undefined,{ weekday:"long", month:"long", day:"numeric" });
+      }
     }
     var arcs = this._mainEl.querySelectorAll(".timerArc");
 

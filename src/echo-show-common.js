@@ -26,7 +26,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.0.0";
+  var VERSION = "3.1.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -979,9 +979,9 @@
 
   // ---------- settings panel ----------
   var TABS = [
-    { id: "general", icon: "mdi:tablet", label: "General" },
+    { id: "general", icon: "mdi:tablet", label: "Voice & privacy" },
     { id: "display", icon: "mdi:brightness-6", label: "Display" },
-    { id: "look", icon: "mdi:palette-outline", label: "Look" },
+    { id: "look", icon: "mdi:palette-outline", label: "Appearance" },
     { id: "weather", icon: "mdi:weather-partly-cloudy", label: "Weather" },
     { id: "timers", icon: "mdi:timer-sand", label: "Timers" },
     { id: "alarms", icon: "mdi:alarm", label: "Alarms" },
@@ -1107,7 +1107,7 @@
     var self = Reflect.construct(HTMLElement, [], EchoShowSettings);
     self._hass = null;
     self._ctx = {};
-    self._tab = "general";
+    self._tab = "quick";
     self._drag = null;
     self._local = {};      // entity -> value shown while waiting for HA after a change
     return self;
@@ -1120,7 +1120,7 @@
     set: function (h) {
       this._hass = h;
       if (this._alarmEl) this._alarmEl.hass = h;
-      if (this._built) this._refresh(false);
+      if (this._built) { runDots(this); this._refresh(false); }
     },
     get: function () { return this._hass; },
   });
@@ -1152,7 +1152,7 @@
     var self = this, root = this.attachShadow({ mode: "open" });
     root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + "</style>" +
       '<div class="panel"><div class="rail"><h1>Settings</h1><div class="tabs"></div></div>' +
-      '<div class="side"><div class="hd"><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
+      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2></h2><div class="done" role="button">Done</div></div><div class="body"></div></div></div>';
     this._tabsEl = root.querySelector(".tabs");
     this._bodyEl = root.querySelector(".body");
     this._titleEl = root.querySelector(".hd h2");
@@ -1165,6 +1165,11 @@
       if (path[0] === self) self.close();  // backdrop
     });
     root.querySelector(".done").addEventListener("click", function () { self.close(); });
+    root.querySelector(".back").onclick = () => {
+      this._tab="quick";
+      this._paintTabs();
+      this._refresh(true);
+    };
     this._tabsEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest(".tab") : null;
       if (!t) return;
@@ -1214,20 +1219,26 @@
 
   EchoShowSettings.prototype._paintTabs = function () {
     var tabs = this._tabsShown(), h = "", self = this;
-    if (!tabs.some(function (t) { return t.id === self._tab; })) this._tab = "general";
+    if (self._tab !== "quick" && !tabs.some(function (t) { return t.id === self._tab; })) this._tab = "quick";
     tabs.forEach(function (t) {
       h += '<div class="tab' + (t.id === self._tab ? " sel" : "") + '" role="button" data-t="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + "</div>";
     });
     this._tabsEl.innerHTML = h;
+    const art = {general:"mic",display:"light",look:"look",weather:"weather-partly-cloudy",timers:"timer",alarms:"alarm",media:"music",alerts:"bell",about:"info"};
+    this._tabsEl.querySelectorAll(".tab").forEach(t => {
+      const glyph = EchoFocus.icon(art[t.dataset.t]);
+      if(glyph) t.querySelector("ha-icon").outerHTML = glyph;
+    });
+    this.shadowRoot.querySelector(".panel").classList.toggle("quick",this._tab==="quick");
     var cur = TABS.filter(function (t) { return t.id === self._tab; })[0];
-    this._titleEl.textContent = cur ? cur.label : "";
+    this._titleEl.textContent = cur ? cur.label : "Settings";
   };
 
   // Re-render the open tab when something it shows changed (not while dragging).
   EchoShowSettings.prototype._refresh = function (force) {
     if (!this._built || !this._hass || this._drag) return;
     if (this._tab === "alarms" && !this._ks) this._ksLoad();
-    if (this._tab === "general" && this._device && !this._mic && !this._micEntity()) this._micLoad();
+    if ((this._tab === "general" || this._tab === "quick") && this._device && !this._mic && !this._micEntity()) this._micLoad();
     var ae = this.shadowRoot.activeElement;
     if (ae && ae.tagName === "INPUT") return;      // don't wipe what is being typed
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
@@ -1306,7 +1317,7 @@
     this._mic = { loading: true };
     this._ksCall("mic").then(function (r) {
       self._mic = r && r.ok ? { api: true, muted: !!r.muted } : { api: false, why: (r && (r.message || r.error)) || "" };
-      if (self._tab === "general") self._refresh(false);
+      if (self._tab === "general" || self._tab === "quick") self._refresh(false);
     });
   };
   EchoShowSettings.prototype._micState = function () {
@@ -1340,11 +1351,28 @@
         m.msg = "Couldn't " + (want ? "turn the microphone off" : "turn the microphone on") + ": " + ((r && (r.message || r.error)) || "no answer from the tablet.");
         self._local.mic = null;
       } else self._local.mic = { v: r.muted, until: Date.now() + 4000 };
-      if (self._tab === "general") self._refresh(false);
+      if (self._tab === "general" || self._tab === "quick") self._refresh(false);
     });
   };
 
   // --- tabs ---
+  EchoShowSettings.prototype._tab_quick = function () {
+    const header = '<div class="deviceName">'+esc(this._name || "This display")+'</div><h3>Quick controls</h3>';
+    if (!this._device) return header + this._noDevice();
+    const general = document.createElement("div");
+    general.innerHTML = this._tab_general();
+    const display = document.createElement("div");
+    display.innerHTML = this._tab_display();
+    const shortcuts = ["mic", this._dev("switch","camera_enabled"), this._dev("switch","voice_satellite")];
+    const tiles = Array.from(general.querySelectorAll(".tl")).filter(t=>shortcuts.includes(t.dataset.id));
+    const brightness = display.querySelector('.track[data-kind="light"]')?.closest(".sl");
+    const volume = Array.from(general.querySelectorAll(".sl")).find(el=>el.querySelector(".track").dataset.id===this._dev("number","volume"));
+    const clean = display.querySelector('[data-a="clean"]');
+    return header + '<div class="shortcuts">' + tiles.map(t=>t.outerHTML).join("")+"</div>" +
+      (brightness ? brightness.outerHTML : "") + (volume ? volume.outerHTML.replace(">Device<",">Device volume<") : "") +
+      (clean ? clean.outerHTML : "") + (general.querySelector(".warn")?.outerHTML || "");
+  };
+
   EchoShowSettings.prototype._tab_general = function () {
     if (!this._device) return this._noDevice();
     var cam = this._dev("switch", "camera_enabled");
@@ -1911,7 +1939,24 @@
     var el = document.createElement("echo-show-settings");
     current = el;
     el.onclose = function () { if (card) card._settingsEl = null; };
+    el._config = card._config;
     el.open(card._hass, ctx);
+    const nav = card.shadowRoot.querySelector(".btns");
+    if (nav) {
+      const bar = nav.cloneNode(true);
+      bar.querySelectorAll(".bdg").forEach(b => b.remove());
+      bar.querySelectorAll(".btn").forEach(btn => {
+        const b = card._config.buttons[Number(btn.dataset.i)];
+        const settings = b.action === "settings" || b.action === "timer-settings";
+        btn.classList.toggle("active",settings);
+        btn.onclick = () => {
+          el.close();
+          if(!settings) card._buttonTap(b);
+        };
+      });
+      el.shadowRoot.querySelector(".hd").appendChild(bar);
+      runDots(el);
+    }
     if (card) card._settingsEl = el;
     return el;
   }

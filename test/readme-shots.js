@@ -10,25 +10,69 @@ const path = require("path");
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   await p.addInitScript((icons) => {
     class Icon extends HTMLElement {
-      static get observedAttributes() { return ["icon"]; }
-      connectedCallback() { this.r(); }
-      attributeChangedCallback() { this.r(); }
+      static get observedAttributes() {
+        return ["icon"];
+      }
+      connectedCallback() {
+        this.r();
+      }
+      attributeChangedCallback() {
+        this.r();
+      }
       r() {
-        const d = icons[(this.getAttribute("icon")||"").replace(/^mdi:/,"")] || "";
+        const d =
+          icons[(this.getAttribute("icon") || "").replace(/^mdi:/, "")] || "";
         this.style.cssText += ";align-items:center;justify-content:center";
-        this.innerHTML = '<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor;display:block"><path d="' + d + '"/></svg>';
+        this.innerHTML =
+          '<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor;display:block"><path d="' +
+          d +
+          '"/></svg>';
       }
     }
-    try { localStorage.setItem("echo-show-prefs", JSON.stringify({ overlay: "off" })); } catch (e) {}   // keep pages uncovered
+    try {
+      localStorage.setItem(
+        "echo-show-prefs",
+        JSON.stringify({ overlay: "off" }),
+      );
+    } catch (e) {} // keep pages uncovered
     const define = customElements.define.bind(customElements);
-    customElements.define = (name, cls, opts) => define(name, name === "ha-icon" ? Icon : cls, opts);
+    customElements.define = (name, cls, opts) =>
+      define(name, name === "ha-icon" ? Icon : cls, opts);
   }, icons);
   const url = "file://" + path.join(__dirname, "index.html");
-  for (const [view, name] of [["weather", "weather"], ["clock-timers", "clock"], ["media", "media"], ["climate", "climate"], ["settings-general", "settings"]]) {
+  for (const [view, name] of [
+    ["weather", "weather"],
+    ["clock-timers", "clock"],
+    ["media", "media"],
+    ["climate", "climate"],
+    ["settings-quick", "settings"],
+  ]) {
     await p.goto(url + "?rooms&focus#" + view);
     await p.reload();
     await p.waitForTimeout(1800);
-    await p.screenshot({ path: path.join(__dirname, "..", "docs", name + ".png") });
+    await p.screenshot({
+      path: path.join(__dirname, "..", "docs", name + ".png"),
+    });
+  }
+  for (const [view, name] of [
+    ["clock-timers", "timer-start"],
+    ["clock-alarms", "alarm-start"],
+    ["media", "media-start"],
+  ]) {
+    await p.goto(url + "?kiosk&notimers&noalarms&radio#" + view);
+    await p.reload();
+    await p.waitForTimeout(950);
+    if (view === "media") {
+      await p.evaluate(() => {
+        card._manual = true;
+        card._sel = 1;
+        card._paint();
+      });
+      await p.waitForSelector(".qfg .tile");
+    }
+    await p.screenshot({
+      path: path.join(__dirname, "..", "docs", name + ".png"),
+    });
   }
   await b.close();
 })();

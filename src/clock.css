@@ -584,3 +584,397 @@
   justify-content: center;
   display: flex;
 }
+.timepage .top {
+  width: 57vw;
+}
+.timepage .seg .sg {
+  padding: 0 1.55vh;
+}
+.timepage .alarmTools {
+  display: flex;
+  order: 4;
+  gap: 5vh;
+  align-items: center;
+  margin: 2vh 0;
+}
+.timepage .alarmTools .avol {
+  order: 0;
+  flex: 1;
+  margin: 0;
+}
+.timepage .add-alarm {
+  margin-left: auto;
+  height: 9vh;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 3.6vh;
+  border-radius: 5vh;
+  padding: 0 5.5vh;
+}
+.timepage .avol .vtrack {
+  background: none;
+  border: none;
+  overflow: visible;
+  margin: 0 11vh 0 2vh;
+  height: 7vh;
+}
+.timepage .avol .vtrack:before,
+.timepage .avol .vfill {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 0.5vh) 0 auto;
+  height: 1vh;
+  border-radius: 1vh;
+  background: #ffffff33;
+}
+.timepage .avol .vfill {
+  background: var(--accent);
+}
+.timepage .avol .vv {
+  right: -10vh;
+  font-size: 3vh;
+}
+.timepage .avol .vl {
+  font-size: 3.35vh;
+  color: white;
+}
+.timepage .alist {
+  background: none;
+  border-radius: 0;
+}
+.timepage .alist .aw .arow {
+  background: var(--es-base);
+  padding: 2.6vh 1vh;
+}
+.timepage .alist .arow .lb {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.weekdays {
+  display: flex;
+  gap: 0.7vh;
+  margin-right: 4vh;
+  font-size: 2.8vh;
+}
+.weekdays span {
+  width: 5.7vh;
+  height: 5.7vh;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff0a;
+  color: #ffffff87;
+}
+.weekdays .chosen {
+  color: var(--accent);
+  background: rgba(var(--es-acc-rgb), 0.15);
+}
+.timepage .arow.off .weekdays {
+  opacity: 0.55;
+}
+.timepage .arow .sw.on:after {
+  background: var(--ink);
+}
+.timepage[data-tab="stopwatch"] .p-sw {
+  grid-template-rows: 45% 55%;
+}
+.timepage .swl {
+  gap: 2vh;
+  justify-content: center;
+}
+.timepage .swd {
+  font-size: 16vh;
+  font-weight: 550;
+}
+.timepage .swd span,
+.swStatus,
+.timepage .lap.best {
+  color: #82e6d7;
+}
+.swStatus {
+  font-size: 3.4vh;
+  white-space: pre;
+}
+.timepage .swb .circ {
+  border: 0;
+  box-shadow: none;
+  background: #ffffff15;
+  color: white;
+}
+.timepage .swb [data-sw="right"] {
+  color: #102739;
+  background: #82e6d7;
+}
+.timepage .swb .circ:after {
+  display: none;
+}
+.timepage .swr .lh,
+.timepage .lap {
+  display: grid;
+  grid-template-columns: 23% 30% 19% 28%;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 3vh;
+  padding-left: 0;
+  padding-right: 0;
+}
+.timepage .swr .lh {
+  opacity: 0.8;
+}
+.timepage .swr .laps {
+  padding: 0;
+}
+.timepage .swr .lh span:last-child,
+.timepage .lap span:last-child {
+  text-align: right;
+}
+.timepage .lap.worst {
+  color: #ffa27d;
+}
+.timepage .dialWatch {
+  width: 97%;
+  justify-self: end;
+}
+.timepage .main:has(.add) .digits {
+  font-size: 13vh;
+  line-height: 1.07;
+}
+.timepage .lengths {
+  overflow-x: auto;
+  justify-content: start;
+}
+.timepage .alarmTools .edit-alarms {
+  position: static;
+  height: 8vh;
+  color: var(--accent);
+  border-radius: 5vh;
+}
+.timepage .timerFace svg {
+  color: #fffc;
+  overflow: visible;
+}
+.timepage .alarmTools {
+  gap: 2.5vh;
+}
+.timepage .swb {
+  justify-content: flex-end;
+}
+.timepage .anext {
+  padding-top: 1.5vh;
+}
+.timepage .entry .lengths button {
+  flex: 1 0 max-content;
+  min-width: 12vh;
+  padding: 0 1.5vh;
+}
+/* Between timers the horizon stays open, with one-tap durations below. */
+.timepage.resting .idleClock {
+  margin: 0 1.5vh;
+  gap: 1.2vh;
+  align-items: flex-start;
+  justify-content: center;
+}
+.todayDate {
+  font-size: 3.9vh;
+  font-weight: 480;
+  color: #fffef5;
+  letter-spacing: -0.05vh;
+}
+.timepage.resting .wallTime {
+  font-size: clamp(13vh, 13.5vw, 22vh);
+  font-weight: 500;
+  letter-spacing: -1.3vh;
+  line-height: 1;
+}
+.timepage.resting:has(.others:not(:empty)) .wallTime {
+  font-size: 15vh;
+}
+.idleClock .alarmJump {
+  height: 6.6vh;
+  border: none;
+  justify-content: start;
+  font-size: 3.1vh;
+  padding: 0;
+  gap: 1.2vh;
+}
+.idleClock .alarmJump .nextSummary:not(:empty) + b {
+  font-size: 0;
+}
+.idleClock .alarmJump .nextSummary:not(:empty) + b:after {
+  content: "›";
+  font-size: 4vh;
+}
+.startLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1vh 1.5vh 2vh;
+}
+.startLine h2 {
+  font-size: 4.6vh;
+  font-weight: 550;
+  margin: 0;
+  letter-spacing: -0.11vh;
+}
+.startLine .corner.plus,
+.timepage .createAlarm {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5vh;
+  background: var(--accent);
+  color: var(--ink);
+  border: 0;
+  border-radius: 6vh;
+  width: 34vh;
+  height: 9.8vh;
+  font-size: 3.9vh;
+  font-weight: 600;
+}
+.durationKeys,
+.repeatLine {
+  display: flex;
+  gap: 1.5vh;
+  margin: 0 1.5vh;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.durationKeys,
+.durationKeys *,
+.repeatLine,
+.repeatLine * {
+  touch-action: pan-x !important;
+}
+.durationKeys button {
+  flex: 1 0 15vh;
+  display: grid;
+  place-content: center;
+  gap: 0.7vh;
+  min-height: 16.8vh;
+  border-radius: 3.4vh;
+  box-sizing: border-box;
+  background: linear-gradient(155deg, rgba(var(--es-acc-rgb), 0.14), #ffffff08);
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+}
+.durationKeys b {
+  font-size: 7.1vh;
+  line-height: 1;
+  font-weight: 550;
+  letter-spacing: -0.35vh;
+}
+.durationKeys span {
+  font-size: 2.9vh;
+  color: var(--accent);
+}
+.repeatLine {
+  border-top: var(--line);
+  gap: 2.6vh;
+  padding: 1.4vh 0 0;
+  margin-top: 2.8vh;
+}
+.repeatLine button {
+  display: flex;
+  align-items: center;
+  gap: 1.6vh;
+  font-size: 3.5vh;
+  min-width: 0;
+  flex: 0 1 33%;
+  height: 9.6vh;
+  padding: 0 1vh;
+  color: var(--accent);
+}
+.repeatLine button:nth-child(2) {
+  color: #83e4d4;
+}
+.repeatLine button:nth-child(3) {
+  color: #c3b4ff;
+}
+.repeatLine button span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.repeatLine button b {
+  color: #fff;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.repeatLine button svg {
+  border-radius: 50%;
+  background: #ffffff12;
+  padding: 1.9vh;
+  flex: none;
+}
+.timepage .p-alarms:has(.quiet) :is(.anext, .add-alarm, .afoot) {
+  display: none;
+}
+.timepage .alist.quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0 1vw;
+  gap: 5vh;
+  overflow: auto;
+}
+.quietMorning {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.6vh;
+}
+.quietMorning h2 {
+  margin: 0;
+  font-size: 9.1vh;
+  line-height: 1.12;
+  font-weight: 550;
+  letter-spacing: -0.33vh;
+}
+.alarmNow {
+  font-size: 4.8vh;
+  color: var(--accent);
+  font-weight: 550;
+}
+.alarmNow small,
+.alarmPresets small {
+  margin-left: 1vh;
+  font-size: 0.6em;
+}
+.alarmPresets {
+  display: flex;
+  gap: 2.4vh;
+  padding-top: 3vh;
+  border-top: var(--line);
+}
+.alarmPresets button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 1.3vh;
+  flex: 1;
+  color: white;
+  background: linear-gradient(140deg, #ffffff13, #ffffff05);
+  border-radius: 3vh;
+  padding: 2.6vh 3.2vh;
+}
+.alarmPresets span {
+  font-size: 3.2vh;
+  color: var(--accent);
+}
+.alarmPresets b {
+  font-size: 6vh;
+  line-height: 1;
+  letter-spacing: -0.1vh;
+}
+.alarmPresets svg {
+  grid-column: 2;
+  grid-row: 1/3;
+  opacity: 0.7;
+}
+.timepage .p-alarms:has(.quiet) .alarmTools {
+  margin: 0 1vw 1vh;
+}

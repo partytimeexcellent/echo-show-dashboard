@@ -18,7 +18,7 @@ const path = require("path");
   await page.goto(url + "#climate"); await page.reload(); await page.waitForTimeout(600);
   // +1 twice on the heat setpoint (68 -> 70), sent once after the pause
   await reset();
-  await tap('.sp.heat'); await tap('.pm.plus'); await tap('.pm.plus');
+  await tap('.sp.heat'); await tap('.heat .pm.plus'); await tap('.heat .pm.plus');
   await page.waitForTimeout(1500);
   let c = await calls();
   const hold = c.find((x) => x[0] === "echo_climate_hold");
@@ -28,7 +28,7 @@ const path = require("path");
   // cool down to the heat setpoint: the heat setpoint is pushed down by the differential
   await page.goto(url + "#climate"); await page.reload(); await page.waitForTimeout(600); await reset();
   await tap('.sp.cool');
-  for (let i = 0; i < 9; i++) await tap('.pm.minus');
+  for (let i = 0; i < 9; i++) await tap('.cool .pm.minus');
   await page.waitForTimeout(1500);
   c = await calls();
   const h2 = c.find((x) => x[0] === "echo_climate_hold");

@@ -242,3 +242,241 @@
 .climate .readouts .rooms {
   background: rgba(4, 14, 28, 0.8);
 }
+.climate[data-tab="now"] .top {
+  position: static;
+}
+.climate[data-tab="now"] .seg {
+  position: absolute;
+  bottom: 2.5vh;
+  left: 3vw;
+  right: 3vw;
+  z-index: 2;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-top: var(--line);
+  justify-content: space-between;
+  padding: 1.6vh 0 0;
+}
+.climate[data-tab="now"] .sg[data-tab="now"] {
+  display: none;
+}
+.climate[data-tab="now"] .seg .sg {
+  flex: 1;
+  font-size: 3.45vh;
+  gap: 1vh;
+}
+.climate[data-tab="now"] .seg .sg:first-of-type + .sg {
+  background: #ffffff10;
+  color: var(--accent);
+}
+.climate .p-now .big {
+  top: 4vh;
+  font-size: 24vh;
+  left: 0;
+}
+.climate .p-now .act,
+.climate .p-now .roomlbl,
+.climate .p-now .status {
+  left: 26vw;
+}
+.climate .p-now .act {
+  top: 5vh;
+  font-size: 5vh;
+}
+.climate .p-now .roomlbl {
+  top: 12vh;
+  font-size: 3.45vh;
+}
+.climate .p-now .status {
+  top: 18vh;
+  max-width: 40vw;
+}
+.climate .rooms {
+  top: 4vh;
+  max-height: 25vh;
+}
+.climate .rooms .room {
+  padding: 1.3vh 2.6vh;
+}
+.climate .rooms .rn {
+  font-size: 3.35vh;
+}
+.climate .rooms .rv {
+  font-size: 4.3vh;
+}
+.climate .p-now:before {
+  top: 31vh;
+  height: 33vh;
+}
+.climate .sps {
+  top: 33vh;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.climate .target {
+  width: 25%;
+  text-align: center;
+  pointer-events: auto;
+}
+.climate .target.heat {
+  color: #ffa472;
+}
+.climate .target.cool {
+  color: #90d5ff;
+  margin-left: auto;
+}
+.climate .target small {
+  font-size: 3.4vh;
+  font-weight: 550;
+}
+.climate .steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+}
+.climate .target .sp {
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 7vh;
+  line-height: 1.1;
+  height: 10vh;
+}
+.climate .steps .pm {
+  position: static;
+  width: 8vh;
+  height: 8vh;
+  font-size: 5vh;
+  line-height: 1;
+  color: inherit;
+}
+.climate .dial > svg {
+  top: 48vh;
+  height: 15vh;
+}
+.climate .offmsg {
+  top: 28vh;
+  display: none;
+}
+.climate .p-now .side {
+  inset: 0;
+  overflow: visible;
+  display: block;
+  pointer-events: none;
+}
+.horizonTools {
+  display: flex;
+  justify-content: center;
+  gap: 1vh;
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  top: 36.7vh;
+}
+.climate .side button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65vh;
+  background: #ffffff14;
+  color: white;
+  border-radius: 6vh;
+  padding: 0 1.65vh;
+  min-height: 8vh;
+  font-size: 2.95vh;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.horizonTools svg {
+  width: 3.25vh;
+  height: 3.25vh;
+}
+.climate .side .row[hidden] {
+  display: none;
+}
+.climate .side .row:not([hidden]) {
+  position: absolute;
+  bottom: 54vh;
+  left: 8%;
+  right: 8%;
+  background: var(--es-base);
+  border: 1px solid #ffffff45;
+  box-shadow: 0 2vh 8vh #0009;
+  z-index: 5;
+  display: flex;
+  gap: 2vh;
+  border-radius: 3vh;
+  align-items: center;
+  padding: 3vh;
+  pointer-events: auto;
+}
+.climate .side .row .lbl {
+  width: auto;
+  font-size: 3vh;
+  color: var(--accent);
+}
+.climate .side .row .chip {
+  font-size: 3.1vh;
+  height: 9vh;
+  padding: 0 1.4vh;
+}
+.climate .side .row button {
+  width: 8vh;
+  font-size: 4.5vh;
+}
+.climate .side .today {
+  position: absolute;
+  top: 65.6vh;
+  left: 1%;
+  width: 98%;
+  padding: 0;
+  background: none;
+  border: none;
+  pointer-events: auto;
+}
+.climate .side .tbar {
+  height: 3.6vh;
+}
+.climate .sedit {
+  width: 12vh;
+  flex-basis: 12vh;
+  color: var(--accent);
+  font-size: 2.8vh;
+  gap: 0.65vh;
+}
+.climate:not([data-tab="now"]) .top {
+  width: 58vw;
+}
+.climate:not([data-tab="now"]) .seg .sg {
+  padding: 0 1vh;
+}
+.climate.withStrip:not(.stripTop)[data-tab="now"] .seg {
+  bottom: 10.5vh;
+}
+.climate.withStrip .side .today {
+  display: none;
+}
+.climate .side .row:not([hidden]) {
+  top: 8vh;
+  bottom: auto;
+}
+.climate .side .row .chips {
+  display: flex;
+  gap: 1vh;
+  flex-wrap: wrap;
+}
+.climate .side .row .chip {
+  min-width: 13vh;
+}
+.climate .side .horizonTools button {
+  font-size: 2.8vh;
+}
+.climate .side .horizonTools button[data-v="fan"] svg {
+  display: none;
+}
+.climate .srow .sedit {
+  opacity: 1;
+}

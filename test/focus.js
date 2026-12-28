@@ -49,11 +49,13 @@ const { pathToFileURL } = require("node:url");
     }
     await click('[data-mode="hourly"]');
     assert.ok(await page.locator(".scroller svg").count());
-    await click('[data-mode="details"]');
-    assert.match(await page.locator(".detailGrid").innerText(), /32/);
+    assert.equal(await page.locator('[data-mode]').count(),2);
+    await click('[data-mode="daily"]');
+    assert.match(await page.locator(".facts").innerText(), /32/);
     await open("settings-look");
     assert.equal(await page.locator(".th .pv svg.focusSky").count(), 4);
     await shot("themes");
+    await click('echo-show-settings .back');
     await click('.tab[data-t="timers"]');
     await page.locator(".timerNames input").first().fill("Soup");
     await click('[data-a="saveNames"]');

@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -90,17 +90,7 @@
     ".art{flex:0 0 auto;width:74vh;height:74vh;margin-right:5vh;border-radius:2.6vh;overflow:hidden;background:rgba(255,255,255,.06);box-shadow:0 2.4vh 6vh rgba(0,0,0,.55);position:relative;}",
     ".art img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;}",
     ".info{flex:1 1 auto;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:1vh 0 1.4vh;box-sizing:border-box;}",
-    ".np.noart .art{display:none;}",
-    ".np.noart .info{max-width:130vh;margin:0 auto;align-items:stretch;}",
-    ".np.noart .meta{text-align:center;align-items:center;flex:1 1 auto;justify-content:center;padding:2vh 0;}",
-    ".np.noart .ttl{font-size:8vh;-webkit-line-clamp:2;}",
-    ".np.noart .by{font-size:4.4vh;}",
-    ".np.noart .alb{font-size:3.2vh;}",
-    ".np.noart .tp{justify-content:center;}",
-    ".np.noart .prog.hide{display:none;}",
-    ".np.noart .vol{margin-top:3.5vh;}",
-    ".np.noart .tp .tb{margin:0 2vh;}",
-    ".np.noart .hdr .grow{flex:1 1 auto;}",
+
     /* header */
     ".hdr{display:flex;align-items:center;flex:0 0 auto;}",
     ".grow{flex:1 1 auto;}",
@@ -903,11 +893,10 @@
       "</div></div>" +
       // nothing playing
       '<div class="idle">' + headerHtml(false, true) + '<div class="ibody">' +
-      '<div class="hero"><div class="disc"><div class="glow"></div><div class="rec"><div class="lbl"></div></div>' +
-      '<div class="arm"><div class="pv"></div><div class="rod"><div class="hs"></div></div></div></div>' +
+      '<div class="hero">' +
       '<div class="kick">Nothing playing</div><div class="hn"></div><div class="sub"></div>' +
       '<div class="acts"><div class="go" role="button" data-act="browse"><ha-icon icon="mdi:music-box-multiple-outline"></ha-icon>Browse music</div>' +
-      '<div class="go alt" role="button" data-act="speakers"><ha-icon icon="mdi:speaker-multiple"></ha-icon></div></div></div>' +
+      '<div class="go alt" role="button" data-act="speakers"><ha-icon icon="mdi:speaker-multiple"></ha-icon></div></div>' + volRow("main") + "</div>" +
       '<div class="qf"></div></div></div>' +
       // overlays
       // timer countdown: below the panels (z-index 5), so browse / speakers / queue cover it
@@ -920,7 +909,11 @@
       '</div><div class="toast"></div></div>';
 
     this._rootEl = root.querySelector(".root");
+    EchoFocus.navigation(root, buttons);
     this._mainEl = root.querySelector(".main");
+    root.querySelector(".qf").addEventListener("error", function (ev) {
+      if (ev.target.tagName === "IMG") ev.target.style.visibility = "hidden";
+    }, true);
     this._npEl = root.querySelector(".np");
     this._npEl.insertAdjacentHTML("beforeend",'<div class="mediaTools">'+
       [["browse","music-box-multiple-outline","Browse"],["queue","playlist-music","Queue"],["speakers","speaker-multiple","Speakers"]].map(x=>'<div role="button" data-act="'+x[0]+'"><ha-icon icon="mdi:'+x[1]+'"></ha-icon>'+x[2]+'</div>').join("")+'</div>');
@@ -1077,7 +1070,7 @@
     set(".idle .hn", names[0] || "");
     set(".idle .sub", names.length > 1 ? "Grouped with " + names.slice(1).join(", ") : "Pick a station or browse your music");
     this._stopTick();
-    // Up to six radio stations from the Music Assistant library, beside the record.
+    // Up to six radio stations from the Music Assistant library, beside the room controls.
     var qn = Math.min(this._config.quick_favorites || 0, 6);
     var idle = root.querySelector(".idle"), qf = root.querySelector(".qf");
     var show = function (list) {
@@ -1125,8 +1118,11 @@
     var by = a.media_artist || (a.media_channel && a.media_channel !== title ? a.media_channel : "") || "";
     var album = a.media_album_name || "";
     var src = srcLabel(st);
-    var srcHtml = src ? '<ha-icon icon="' + src[0] + '"></ha-icon>' + esc(src[1]) : "";
+    var live = !a.media_duration && /radio|soma|tunein/i.test([a.media_content_type,a.media_content_id,a.media_channel,src && src[1]].join(" "));
+    var srcHtml = (src ? esc(src[1]) + " / " : "") + (live ? "Live radio" : st.state === "paused" ? "Paused" : "Now playing");
+    this._npEl.classList.toggle("liveRadio",live);
     var srcEl = root.querySelector(".src");
+    this._artEl.dataset.initial = Array.from(title)[0].toUpperCase();
     if (srcEl.getAttribute("data-h") !== srcHtml) { srcEl.innerHTML = srcHtml; srcEl.setAttribute("data-h", srcHtml); }
     var set = function (sel, v) { var el = root.querySelector(sel); if (el.textContent !== v) el.textContent = v; };
     set(".ttl", title);
@@ -1934,9 +1930,6 @@
     this._brEl.addEventListener("error", function (ev) {
       if (ev.target && ev.target.tagName === "IMG") ev.target.style.visibility = "hidden";
     }, true);
-    this.shadowRoot.querySelector(".qf").addEventListener("error", function (ev) {
-      if (ev.target && ev.target.tagName === "IMG") ev.target.style.visibility = "hidden";
-    }, true);
     this._brBuilt = true;
   };
 
@@ -1962,7 +1955,7 @@
           '"></ha-icon></button>' +
           (a.supported_features & F_NEXT
             ? '<button data-act="next" aria-label="Next"><ha-icon icon="mdi:skip-next"></ha-icon></button>'
-            : "")
+            : "") + '<button class="toQueue" data-act="queue">Queue</button>'
         : "";
       if (mini.dataset.html !== content) {
         mini.innerHTML = content;
@@ -2217,12 +2210,17 @@
         '<div class="tx"><div class="tt1">' + esc(it.title) + '</div><div class="ts1">' + esc(it.sub || "") + "</div></div>" +
         '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div></div>';
     }
-    var round = it.mtype === "artist" || it.mtype === "radio";
-    return '<div class="tile' + (round ? " round" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
+    var round = it.mtype === "artist";
+    var title = it.title, subtitle = it.sub;
+    if(it.mtype === "radio" && (!subtitle || subtitle === "Radio")){
+      const match = title.match(/^([A-Z]{3,6}(?:-FM)?)\s+(\d{2,3}\.\d.*)$/);
+      if(match){ title=match[1]; subtitle=match[2]; }
+    }
+    return '<div class="tile' + (round ? " round" : /^(radio|somafm)$/.test(it.mtype) ? " station" : "") + '" role="button" data-act="item" data-k="' + key + '">' +
       '<div class="ti"><ha-icon icon="' + (TYPE_ICON[it.mtype] || "mdi:music") + '"></ha-icon>' +
       (it.img ? '<img loading="lazy" src="' + esc(it.img) + '" alt="">' : "") + "</div>" +
       (withMore && it.kind === "ma" && it.mtype !== "radio" && it.mtype !== "somafm" ? '<div class="more"><ha-icon icon="mdi:dots-horizontal"></ha-icon></div>' : "") +
-      '<div class="tt">' + esc(it.title) + '</div><div class="ts">' + esc(it.sub || "") + "</div></div>";
+      '<div class="tt">' + esc(title) + '</div><div class="ts">' + esc(subtitle || "") + "</div></div>";
   };
 
   EchoMediaCard.prototype._itemFor = function (key) {
