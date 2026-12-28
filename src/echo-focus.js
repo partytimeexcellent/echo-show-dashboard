@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.2.0";
+  var VERSION = "1.3.0";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -57,6 +57,236 @@
     const name = state.state.replace(/_/g, " ").toLowerCase();
     return lunarNames.findIndex((n) => n.toLowerCase() === name);
   }
+  function palms(x, y, s, flip = 1, fill = "#100c2c") {
+    let seed = Math.floor(x * 39 + y * 91),
+      crown = "";
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const xy = (x, y) =>
+      Math.round(x * 10) / 10 + " " + Math.round(y * 10) / 10;
+    for (const [angle, len, bend] of [
+      [-147, 83, 62],
+      [-116, 99, 53],
+      [-74, 93, 48],
+      [-35, 110, 59],
+      [9, 127, 52],
+      [40, 117, 56],
+      [65, 85, 32],
+      [119, 93, 33],
+      [148, 116, 60],
+      [176, 120, 42],
+    ]) {
+      const theta = ((angle + r() * 13 - 7) * Math.PI) / 180,
+        sign = Math.cos(theta) > 0 ? 1 : -1;
+      const ax = len * Math.cos(theta),
+        ay = len * Math.sin(theta),
+        cx = ax * 0.55 + sign * bend * 0.19,
+        cy = ay * 0.5 - bend;
+      const point = (t) => [
+        2 * cx * t * (1 - t) + ax * t * t,
+        2 * cy * t * (1 - t) + ay * t * t,
+      ];
+      crown +=
+        '<path d="M0 3Q' +
+        xy(cx, cy - 4) +
+        " " +
+        xy(ax, ay) +
+        "Q" +
+        xy(cx, cy + 3) +
+        ' 0 5Z"/>';
+      for (let j = 1; j <= 24; j++) {
+        const t = j / 26,
+          [u, v] = point(t),
+          [uu, vv] = point(t + 0.053);
+        const h =
+          (10 + 19 * Math.sin(t * Math.PI)) *
+          (1.18 - t * 0.46) *
+          (0.61 + r() * 0.62);
+        const deltaX = uu - u,
+          deltaY = vv - v,
+          mag = Math.hypot(deltaX, deltaY);
+        for (const side of [1, -1]) {
+          if (r() < 0.12) continue;
+          const dir = Math.atan2(deltaY, deltaX) + side * (1.25 - t * 0.79);
+          const l = h * (side === sign ? 1 : 0.58);
+          const end = xy(
+            u + Math.cos(dir) * l,
+            v + Math.sin(dir) * l + l * 0.48,
+          );
+          const mid = xy(
+            u + Math.cos(dir) * l * 0.48,
+            v + Math.sin(dir) * l * 0.46,
+          );
+          crown +=
+            '<path d="M' +
+            xy(u, v) +
+            "Q" +
+            mid +
+            " " +
+            end +
+            "Q" +
+            xy(uu + Math.cos(dir) * l * 0.34, vv + Math.sin(dir) * l * 0.33) +
+            " " +
+            xy(uu, vv) +
+            'Z"/>';
+        }
+      }
+    }
+    const lean = 54 + 42 * r();
+    return `<g transform="translate(${x} ${y}) scale(${flip * s} ${s})" fill="${fill}"><path d="M${lean} 240Q-18 59-4 0L4 0Q-7 66 ${lean + 20} 240Z"/><path d="M${lean} 240Q-18 59-4 0" fill="none" stroke="#f26fa2" stroke-width="2" opacity=".45"/><g transform="rotate(${r() * 26 - 13})">${crown}</g><ellipse cy="6" rx="11" ry="12"/></g>`;
+  }
+
+  // A fixed seed keeps the sky still when the card reconnects.
+  function soundscape(theme, phase) {
+    const palettes = {
+      midnight: [
+        "#161e40",
+        "#674c84",
+        "#fc8977",
+        "#ffd88a",
+        "#92557c",
+        "#573f77",
+        "#2c3460",
+        "#112236",
+      ],
+      ocean: [
+        "#0b203c",
+        "#226080",
+        "#66c8bd",
+        "#ffdab2",
+        "#397a90",
+        "#255b72",
+        "#153e57",
+        "#052332",
+      ],
+      ember: [
+        "#291c35",
+        "#863f50",
+        "#f4754a",
+        "#ffce83",
+        "#b54e39",
+        "#823738",
+        "#542736",
+        "#221820",
+      ],
+      vapor: [
+        "#160d40",
+        "#63228b",
+        "#ff62b7",
+        "#ffb285",
+        "#b146a6",
+        "#692f90",
+        "#302476",
+        "#130e34",
+      ],
+    };
+    const [top, mid, sky, horizon, ...layers] =
+      palettes[theme] || palettes.midnight;
+    const night = phase === "night";
+    const light = night ? "#d9ebff" : "#ffedae";
+    const accent =
+      { ocean: "#84f5ed", ember: "#ffb082", vapor: "#66efff" }[theme] ||
+      "#ffc78d";
+    const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+    let seed = 2048;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const waves = layers
+      .map((fill, k) => {
+        const curve = many(141, (i) => {
+          const x = i * 5;
+          let y =
+            445 +
+            k * 40 +
+            40 * Math.sin(x * 0.012 + 0.9 * k) +
+            23 * Math.sin(x * 0.02 + k) +
+            6 * Math.sin(x * 0.047 + k);
+          if (theme === "ocean")
+            y =
+              460 +
+              k * 33 +
+              16 * Math.sin(x * 0.023 + k) +
+              8 * Math.sin(x * 0.036 + k);
+          if (theme === "vapor") y = 460 + k * 35 + 12 * Math.sin(x * 0.012 + k);
+          if (theme === "ember")
+            y =
+              430 +
+              k * 41 +
+              37 * Math.tanh(Math.sin(x * 0.022 + k) * 4) +
+              9 * Math.cos(x * 0.05);
+          return (i ? "L" : "M") + x + " " + Math.round(y);
+        });
+        const id = "soundRidge" + k;
+        return (
+          '<path id="' +
+          id +
+          '" d="' +
+          curve +
+          '" fill="none"/><path d="' +
+          curve +
+          'V890H0Z" fill="' +
+          fill +
+          '"/>' +
+          many(
+            12,
+            (i) =>
+              '<use href="#' +
+              id +
+              '" y="' +
+              i * 6 +
+              '" stroke="url(#soundEdge)" stroke-width="1.25" opacity="' +
+              (0.84 - i * 0.054).toFixed(2) +
+              '"/>',
+          )
+        );
+      })
+      .join("");
+    let landmark = "";
+    if (theme === "vapor")
+      landmark = palms(115, 453, 0.61, -1) + palms(169, 484, 0.43, -1);
+    if (theme === "ocean")
+      landmark =
+        '<path fill="#16374b" d="M68 489l24-53 13-5 18-24 21 5 29 25 7 52ZM204 492l19-44 15 3 12 41Z"/>';
+    if (theme === "ember")
+      landmark =
+        '<path d="M111 530V411m0 58q-35 0-35-25v-20m35 64q37 0 37-28v-17" stroke="#462239" stroke-width="14" stroke-linecap="round" fill="none"/>';
+    const y = phase === "afternoon" ? 335 : 410;
+    return `<svg viewBox="0 0 700 890" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+         <linearGradient id="soundSky" x2=".15" y2="1">
+           <stop stop-color="${top}"/><stop offset=".3" stop-color="${night ? layers[2] : mid}"/>
+           <stop offset=".49" stop-color="${night ? mid : sky}"/><stop offset=".62" stop-color="${night ? layers[0] : horizon}"/>
+           <stop offset="1" stop-color="${layers[3]}"/>
+         </linearGradient>
+         <linearGradient id="soundEdge"><stop stop-color="${sky}"/><stop offset=".55" stop-color="${night ? light : horizon}"/><stop offset="1" stop-color="${accent}"/></linearGradient>
+         <linearGradient id="soundSignal"><stop offset=".48" stop-color="${accent}"/><stop offset=".81" stop-color="${accent}" stop-opacity="0"/></linearGradient>
+       <radialGradient id="soundGlow"><stop stop-color="${light}"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient>
+        </defs>
+        <path fill="url(#soundSky)" d="M0 0H700V890H0Z"/>
+        ${many(80, () => '<circle cx="' + Math.round(700 * random()) + '" cy="' + Math.round(random() * 375) + '" r="' + (random() * 1.3 + 0.3).toFixed(1) + '" fill="#fff4cb" opacity="' + random().toFixed(2) + '"/>')}
+        <circle cx="406" cy="${y}" r="220" fill="url(#soundGlow)" opacity="${night ? 0.35 : 0.85}"/>
+        <circle cx="406" cy="${y}" r="${night ? 59 : 83}" fill="${light}"/>
+        ${waves}${landmark}
+        <path class="soundBars" transform="translate(0 590)" stroke="url(#soundSignal)" stroke-width="3.1" stroke-linecap="round" opacity=".9"/>
+      </svg>`;
+  }
+
+  // One path for all bars. The shape is decorative and uses no audio input.
+  function soundBars(t) {
+    let path = "";
+    for (let i = 0; i < 109; i++) {
+      const swell = Math.sin(i * 0.096 - t * 0.82);
+      const detail = Math.sin(i * 0.38 + t * 0.7);
+      const h = Math.round(
+        2 +
+          detail *
+            detail *
+            (10 + 53 * swell ** 4) *
+            (0.71 + 0.29 * Math.cos(i * 2.7 + t * 1.5)),
+      );
+      path += "M" + i * 6 + " -" + h + "V" + h;
+    }
+    return path;
+  }
+
   function landscape(node, hass, condition, moon, animated, preview) {
     const sun = hass && hass.states["sun.sun"],
       a = sun && sun.attributes;
@@ -97,83 +327,6 @@
     if (node.dataset.scene === sig) return;
     node.dataset.scene = sig;
     const pref = { animated: !!animated };
-    function palms(x, y, s, flip = 1, fill = "#100c2c") {
-      let seed = Math.floor(x * 39 + y * 91),
-        crown = "";
-      const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const xy = (x, y) =>
-        Math.round(x * 10) / 10 + " " + Math.round(y * 10) / 10;
-      for (const [angle, len, bend] of [
-        [-147, 83, 62],
-        [-116, 99, 53],
-        [-74, 93, 48],
-        [-35, 110, 59],
-        [9, 127, 52],
-        [40, 117, 56],
-        [65, 85, 32],
-        [119, 93, 33],
-        [148, 116, 60],
-        [176, 120, 42],
-      ]) {
-        const theta = ((angle + r() * 13 - 7) * Math.PI) / 180,
-          sign = Math.cos(theta) > 0 ? 1 : -1;
-        const ax = len * Math.cos(theta),
-          ay = len * Math.sin(theta),
-          cx = ax * 0.55 + sign * bend * 0.19,
-          cy = ay * 0.5 - bend;
-        const point = (t) => [
-          2 * cx * t * (1 - t) + ax * t * t,
-          2 * cy * t * (1 - t) + ay * t * t,
-        ];
-        crown +=
-          '<path d="M0 3Q' +
-          xy(cx, cy - 4) +
-          " " +
-          xy(ax, ay) +
-          "Q" +
-          xy(cx, cy + 3) +
-          ' 0 5Z"/>';
-        for (let j = 1; j <= 24; j++) {
-          const t = j / 26,
-            [u, v] = point(t),
-            [uu, vv] = point(t + 0.053);
-          const h =
-            (10 + 19 * Math.sin(t * Math.PI)) *
-            (1.18 - t * 0.46) *
-            (0.61 + r() * 0.62);
-          const deltaX = uu - u,
-            deltaY = vv - v,
-            mag = Math.hypot(deltaX, deltaY);
-          for (const side of [1, -1]) {
-            if (r() < 0.12) continue;
-            const dir = Math.atan2(deltaY, deltaX) + side * (1.25 - t * 0.79);
-            const l = h * (side === sign ? 1 : 0.58);
-            const end = xy(
-              u + Math.cos(dir) * l,
-              v + Math.sin(dir) * l + l * 0.48,
-            );
-            const mid = xy(
-              u + Math.cos(dir) * l * 0.48,
-              v + Math.sin(dir) * l * 0.46,
-            );
-            crown +=
-              '<path d="M' +
-              xy(u, v) +
-              "Q" +
-              mid +
-              " " +
-              end +
-              "Q" +
-              xy(uu + Math.cos(dir) * l * 0.34, vv + Math.sin(dir) * l * 0.33) +
-              " " +
-              xy(uu, vv) +
-              'Z"/>';
-          }
-        }
-      }
-      const lean = 54 + 42 * r();
-      return `<g transform="translate(${x} ${y}) scale(${flip * s} ${s})" fill="${fill}"><path d="M${lean} 240Q-18 59-4 0L4 0Q-7 66 ${lean + 20} 240Z"/><path d="M${lean} 240Q-18 59-4 0" fill="none" stroke="#f26fa2" stroke-width="2" opacity=".45"/><g transform="rotate(${r() * 26 - 13})">${crown}</g><ellipse cy="6" rx="11" ry="12"/></g>`;
-    }
     function vaporSky(node) {
       const night = phase === 3,
         cloud = wet > 1;
@@ -1009,6 +1162,8 @@
     skyTag,
     backdrop,
     landscape,
+    soundscape,
+    soundBars,
     solar,
     moonIcon,
     moonIndex,

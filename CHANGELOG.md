@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0 — Soundscape
+
+- The stopped Media page pairs a time-aware greeting with a landscape for each theme. The animated waveform respects reduced motion and pauses when the kiosk rests.
+- Open Library, Spotify or the speaker picker directly from the landing page. Radio favorites and volume controls stay within reach.
+
 ## 2.2.0 — Settings view and playback
 
 - Settings is a fifth dashboard view. Existing Home Assistant dashboards need the Settings view from the example YAML. The standalone kiosk page also supports the existing gear action.

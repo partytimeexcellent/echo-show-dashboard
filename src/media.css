@@ -201,37 +201,119 @@
   gap: 4vw;
 }
 .media .idle .hero {
-  align-items: flex-start;
-  text-align: left;
-  width: 39vw;
-  gap: 2.7vh;
+  position: relative;
+  flex: 0 0 39vw;
+  height: 75vh;
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
 }
-.media .idle .hn {
-  font-weight: 600;
-  max-width: 100%;
-  letter-spacing: -0.32vh;
-}
-.media .idle .sub {
-  opacity: 0.87;
-  font-size: 3.25vh;
-  max-width: 100%;
-}
-.media .idle .kick {
-  color: var(--accent);
-  font-weight: 600;
-}
+.media .idle .hdr,
+.media .idle .qf,
+.media .idle .vol,
 .media .idle .acts,
+.media .welcome {
+  position: relative;
+  z-index: 1;
+}
+.media .soundscape {
+  position: absolute;
+  inset: -22vh -12vw -11vh -5vw;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to right,
+    #000 20%,
+    rgba(0, 0, 0, 0.94) 40%,
+    rgba(0, 0, 0, 0.72) 56%,
+    rgba(0, 0, 0, 0.36) 72%,
+    rgba(0, 0, 0, 0.09) 88%,
+    transparent 100%
+  );
+}
+.media .soundscape svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.media .welcome {
+  margin: 4vh 0 auto;
+  text-shadow: 0 0.4vh 2vh #16142966;
+}
+.media .welcome span {
+  display: block;
+  font-size: 2.6vh;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  margin-bottom: 1.2vh;
+}
+.media .welcome strong {
+  display: block;
+  font-size: 8.6vh;
+  line-height: 1.02;
+  letter-spacing: -0.36vh;
+  font-weight: 600;
+  white-space: pre-line;
+}
+.media .idle .acts {
+  display: flex;
+  gap: 1.5vh;
+}
+.media .idle .acts button {
+  height: 8.5vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1vh;
+  border-radius: 7vh;
+  font-size: 3.1vh;
+  font-weight: 550;
+  background: #ffffff16;
+  color: white;
+  padding: 0;
+  flex: 1;
+}
+.media .idle .acts button:first-child {
+  background: var(--accent);
+  color: var(--ink);
+}
+.media .idle .acts button:last-child {
+  flex: 0 0 8.5vh;
+}
+.media .idle .acts svg,
+.media .idle .acts ha-icon {
+  width: 4vh;
+  height: 4vh;
+  --mdc-icon-size: 4vh;
+  color: #51df92;
+}
+.media .idle .acts svg {
+  color: inherit;
+}
 .media .idle .vol {
   margin: 0;
   width: 100%;
 }
-.media .idle .go:not(.alt) {
-  flex: 1;
-  padding: 0;
-  font-weight: 600;
-  background: var(--accent);
-  color: var(--ink);
-  box-shadow: none;
+.media.withStrip .idle .hero {
+  height: 64vh;
+}
+.media.withStrip .welcome {
+  margin-top: 1vh;
+}
+.media.withStrip .welcome strong {
+  font-size: 7vh;
+}
+.media.withStrip .soundscape {
+  inset: -19vh -12vw -8vh -5vw;
+}
+.media.withStrip .soundBars {
+  transform: translateY(573px) scaleY(0.8);
+}
+.media .idle:not(.hasq) .soundscape {
+  left: -35vw;
+  right: -35vw;
+  mask-image: none;
 }
 .media .idle .qf {
   width: 49vw;
@@ -256,12 +338,6 @@
   padding: 0;
 }
 
-.media .idle .hn {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-  font-size: min(8.6vh, 5vw);
-}
 .media .chip {
   max-width: 90%;
 }

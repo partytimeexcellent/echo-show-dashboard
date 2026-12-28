@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.2.0";
+  var VERSION = "2.3.0";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -146,27 +146,6 @@
     ".main.isidle .idle{display:flex;}",
     ".ibody{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;}",
     ".idle.hasq .ibody{justify-content:space-between;padding:0 1.5vh 0 3vh;}",
-    /* hero: a record with its tonearm parked, the room, and Browse / Speakers */
-    ".hero{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;}",
-    ".idle.hasq .hero{width:62vh;}",
-    ".disc{position:relative;width:34vh;height:34vh;margin:0 4vh 3.4vh 0;}",
-    ".glow{position:absolute;left:-30%;top:-30%;right:-30%;bottom:-30%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--es-acc-rgb,255,159,10),.5) 55%,rgba(var(--es-acc-rgb,255,159,10),.16) 76%,rgba(var(--es-acc-rgb,255,159,10),0));animation:esglow 7s ease-in-out infinite alternate;}",
-    "@keyframes esglow{from{opacity:.55;transform:scale(.94);}to{opacity:1;transform:scale(1.04);}}",
-    ".rec{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;" +
-      "background:linear-gradient(135deg,rgba(255,255,255,0) 28%,rgba(255,255,255,.13) 44%,rgba(255,255,255,0) 56%)," +
-      "linear-gradient(315deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.07) 45%,rgba(255,255,255,0) 54%)," +
-      "repeating-radial-gradient(circle at 50% 50%,#121419 0,#121419 .55vh,#1c1f27 .75vh,#121419 .95vh);" +
-      "box-shadow:0 3vh 7vh rgba(0,0,0,.6),0 0 0 .35vh rgba(255,255,255,.06);}",
-    ".lbl{position:absolute;left:32%;top:32%;width:36%;height:36%;border-radius:50%;background:linear-gradient(160deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));box-shadow:inset 0 0 0 .5vh rgba(0,0,0,.18),inset 0 0 0 1.6vh rgba(255,255,255,.1);}",
-    ".lbl:after{content:'';position:absolute;left:50%;top:50%;width:2.2vh;height:2.2vh;margin:-1.1vh 0 0 -1.1vh;border-radius:50%;background:#0b0e15;box-shadow:0 0 0 .3vh rgba(0,0,0,.25);}",
-    ".arm{position:absolute;right:-5.6vh;top:-1vh;width:6vh;height:6vh;}",
-    ".arm .pv{position:absolute;left:0;top:0;width:6vh;height:6vh;border-radius:50%;background:radial-gradient(circle at 38% 35%,#eef1f6,#9aa3b2 55%,#5d6574);box-shadow:0 .8vh 1.6vh rgba(0,0,0,.5);}",
-    ".arm .rod{position:absolute;left:2.45vh;top:3vh;width:1.1vh;height:26vh;border-radius:.55vh;background:linear-gradient(90deg,#7c8494,#e9edf3 45%,#8a92a1);transform-origin:50% 0;transform:rotate(-3deg);box-shadow:.6vh .8vh 1.4vh rgba(0,0,0,.4);}",
-    ".arm .hs{position:absolute;left:-.9vh;bottom:-3.6vh;width:2.9vh;height:4.4vh;border-radius:.6vh;background:linear-gradient(90deg,#3a404c,#6b7383);transform:rotate(-14deg);}",
-    ".kick{font-size:2.3vh;letter-spacing:.18em;text-transform:uppercase;color:var(--es-hi2,#ffc266);opacity:.9;}",
-    ".hn{margin:.8vh 0 0;font-size:6.6vh;font-weight:500;line-height:1.1;max-width:62vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
-    ".idle .sub{font-size:2.6vh;opacity:.55;margin-top:1vh;max-width:62vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
-    ".acts{display:flex;align-items:center;justify-content:center;margin-top:3.4vh;}",
     ".go{height:9vh;border-radius:4.5vh;padding:0 4.4vh;background:linear-gradient(180deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));color:var(--es-on-acc,#1a1000);display:flex;align-items:center;justify-content:center;font-size:3.4vh;font-weight:500;cursor:pointer;}",
     ".acts .go{box-shadow:0 1.2vh 3vh rgba(var(--es-acc-rgb,255,159,10),.28);}",
     ".go ha-icon{--mdc-icon-size:4.4vh;width:4.4vh;height:4.4vh;margin-right:1.4vh;}",
@@ -644,6 +623,7 @@
     var self = this;
     if (!this._onPrefs) this._onPrefs = function (ev) {
       var k = ev.detail && ev.detail.key;
+      if (k === "theme_active") { self._paintSoundscape(); return; }
       if (k === "media_device_volume") { if (self._built && self._hass) self._update(true); return; }
       if (k !== "media_room" && k !== "media_follow") return;
       self._applyProfile(self._prof || null);
@@ -657,6 +637,7 @@
   EchoMediaCard.prototype.disconnectedCallback = function () {
     if (this._onPrefs) window.removeEventListener("echo-show-prefs", this._onPrefs);
     this._stopIdle();
+    this._stopSoundscape();
     this._stopTick();
     if (window.EchoShow && window.EchoShow.timerBadgesDetach) window.EchoShow.timerBadgesDetach(this);
     this._closeOverlays();
@@ -893,10 +874,13 @@
       "</div></div>" +
       // nothing playing
       '<div class="idle">' + headerHtml(false, true) + '<div class="ibody">' +
-      '<div class="hero">' +
-      '<div class="kick">Nothing playing</div><div class="hn"></div><div class="sub"></div>' +
-      '<div class="acts"><div class="go" role="button" data-act="browse"><ha-icon icon="mdi:music-box-multiple-outline"></ha-icon>Browse music</div>' +
-      '<div class="go alt" role="button" data-act="speakers"><ha-icon icon="mdi:speaker-multiple"></ha-icon></div></div>' + volRow("main") + "</div>" +
+      '<div class="hero"><div class="soundscape" aria-hidden="true"></div>' +
+      '<div class="welcome"><span>Music</span><strong></strong></div>' +
+      '<div class="acts">' +
+      '<button data-act="browse" data-source="lib">' + EchoFocus.icon("browse") + 'Library</button>' +
+      '<button data-act="browse" data-source="spot"><ha-icon icon="mdi:spotify"></ha-icon>Spotify</button>' +
+      '<button data-act="speakers" aria-label="Speakers">' + EchoFocus.icon("speaker") + '</button></div>' +
+      volRow("main") + "</div>" +
       '<div class="qf"></div></div></div>' +
       // overlays
       // timer countdown: below the panels (z-index 5), so browse / speakers / queue cover it
@@ -1053,6 +1037,7 @@
       this._paintIdle(members);
       this._wantArt([]);
     } else {
+      this._stopSoundscape();
       this._paintNowPlaying(act);
     }
     this._paintVolumes();
@@ -1063,12 +1048,56 @@
     this._layoutArt();
   };
 
+  EchoMediaCard.prototype._stopSoundscape = function () {
+    if (this._soundClock) stopEvery(this._soundClock);
+    if (this._soundMotion) stopEvery(this._soundMotion);
+    this._soundClock = this._soundMotion = null;
+    if (this._motionQuery) this._motionQuery.removeEventListener("change", this._motionChanged);
+    this._motionQuery = null;
+  };
+
+  EchoMediaCard.prototype._paintSoundscape = function () {
+    if (!this.isConnected || !this._mainEl?.classList.contains("isidle")) return;
+    const zone = this._hass.config?.time_zone;
+    let hour = new Date().getHours();
+    if (zone) {
+      try {
+        hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+      } catch (_) { /* Use the device clock if the configured time zone is unavailable. */ }
+    }
+    const phase = hour < 5 || hour >= 21 ? "night" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+    const theme = EchoShow.theme().id;
+    const scene = this.shadowRoot.querySelector(".soundscape");
+    const key = theme + "-" + phase;
+    if (scene.dataset.scene !== key) {
+      scene.dataset.scene = key;
+      scene.innerHTML = EchoFocus.soundscape(theme, phase);
+      this.shadowRoot.querySelector(".welcome strong").textContent = "Good\n" + (phase === "night" ? "evening" : phase);
+      this._bars = scene.querySelector(".soundBars");
+      this._bars.setAttribute("d", EchoFocus.soundBars(0));
+    }
+    if (this._soundClock) return;
+    this._soundClock = every(() => this._paintSoundscape(), 60000);
+    this._motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+    this._motionChanged = () => {
+      if (this._soundMotion) stopEvery(this._soundMotion);
+      this._soundMotion = null;
+      if (this._motionQuery.matches) return;
+      this._soundMotion = every(() => {
+        if (document.hidden || !this._brEl.classList.contains("hidden") ||
+            !this._spEl.classList.contains("hidden") || !this._quEl.classList.contains("hidden")) return;
+        this._bars.setAttribute("d", EchoFocus.soundBars(performance.now() / 1000));
+      }, 60);
+    };
+    this._motionQuery.addEventListener("change", this._motionChanged);
+    this._motionChanged();
+  };
+
   EchoMediaCard.prototype._paintIdle = function (members) {
-    var self = this, root = this.shadowRoot, names = [];
-    for (var i = 0; i < members.length; i++) names.push(this._roomName(members[i]));
-    var set = function (sel, v) { var el = root.querySelector(sel); if (el.textContent !== v) el.textContent = v; };
-    set(".idle .hn", (names[0] || "").replace(/Echo Show (\d+)$/i, "Echo\u00a0Show\u00a0$1"));
-    set(".idle .sub", names.length > 1 ? "Grouped with " + names.slice(1).join(", ") : "Pick a station or browse your music");
+    var self = this, root = this.shadowRoot;
+    this._paintSoundscape();
+    const group = members.slice(1).map(room => this._roomName(room)).join(", ");
+    root.querySelector(".idle .chip").title = group ? "Grouped with " + group : "Speakers";
     this._stopTick();
     // Up to six radio stations from the Music Assistant library, beside the room controls.
     var qn = Math.min(this._config.quick_favorites || 0, 6);
@@ -1395,7 +1424,7 @@
         break;
       case "mute": this._toggleMute(el.getAttribute("data-k")); break;
       case "speakers": this._openSpeakers(); break;
-      case "browse": this._openBrowse(); break;
+      case "browse": this._openBrowse(el.dataset.source); break;
       case "radio-all": this._openBrowse("radio"); break;
       case "queue": this._openQueue(); break;
       case "qitem": this._queuePlayFrom(parseInt(el.getAttribute("data-k"), 10)); break;

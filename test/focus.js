@@ -138,6 +138,26 @@ const { pathToFileURL } = require("node:url");
     });
     await page.waitForSelector(".snooze");
     await shot("snooze");
+    await open("media", "&radio&notimers");
+    await page.evaluate(() => {
+      card._manual = true;
+      card._sel = 1;
+      card._paint();
+    });
+    const bars = page.locator(".idle .soundBars");
+    const firstFrame = await bars.getAttribute("d");
+    await page.waitForFunction(d => card.shadowRoot.querySelector(".soundBars").getAttribute("d") !== d, firstFrame);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => !card._soundMotion);
+    const frozen = await bars.getAttribute("d");
+    await page.waitForTimeout(200);
+    assert.equal(await bars.getAttribute("d"), frozen);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    for (const source of ["lib", "spot"]) {
+      await click('.idle [data-source="' + source + '"]');
+      assert.equal(await page.evaluate(() => card._br.tab), source);
+      await page.evaluate(() => card._closeOverlays());
+    }
     await open("media", "&radio");
     async function checkPlayerAlignment() {
       const play = await page.locator(".np .tb.big").boundingBox();
