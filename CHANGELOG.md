@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 — Weather and timer controls
+
+- Tap the forecast graph to switch between daily and hourly forecasts. The clock and date now occupy the space previously used by the switch.
+- Tap Adjust or the countdown to preview a timer change. The popup shows the revised countdown and finish time, with one- and five-minute buttons and a slider for larger changes. Tap Apply to confirm.
+
 ## 2.3.0 — Soundscape
 
 - The stopped Media page pairs a time-aware greeting with a landscape for each theme. The animated waveform respects reduced motion and pauses when the kiosk rests.

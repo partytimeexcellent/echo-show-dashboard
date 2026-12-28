@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.2.0";
+  var VERSION = "2.3.0";
 
 
   // ---------- small helpers ----------
@@ -238,7 +238,6 @@
     ".scroller,.scroller *{touch-action:pan-x !important;}",
     ".scroller::-webkit-scrollbar{display:none;}",
     ".fc svg text{font-family:inherit;}",
-    ".mode{position:absolute;right:1vh;top:0;font-size:2.4vh;opacity:.6;pointer-events:none;}",
     /* buttons */
     ".btns{display:flex;gap:1.5vh;margin-top:1.5vh;height:9vh;flex:0 0 auto;}",
     ".btn{flex:1 1 0;border-radius:1.6vh;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;cursor:pointer;}",
@@ -415,10 +414,9 @@
       '<div class="content">' +
       '<div class="top">' +
       '<div class="col now"></div>' +
-      '<div class="seg"><div class="sg" role="button" data-mode="daily">' + (Number(this._config.daily_days)||7) + ' days</div><div class="sg" role="button" data-mode="hourly">' + (Number(this._config.hourly_hours)||48) + ' hours</div></div>' +
       '<div class="hero"><button type="button" class="temp"></button><div class="summary"></div></div>' +
       '<div class="facts"></div></div>' +
-      '<div class="fc" role="button"><div class="scroller"></div><div class="mode"></div></div>' +
+      '<div class="fc" role="button" tabindex="0"><div class="scroller"></div></div>' +
       (buttons.length ? '<div class="btns">' + btnHtml + "</div>" : "") +
       "</div>" +
       '<echo-timer-overlay hidden auto-pos="top-right"></echo-timer-overlay>' +
@@ -434,7 +432,6 @@
     this._tempEl = root.querySelector(".temp");
     this._fcEl = root.querySelector(".fc");
     this._scrollEl = root.querySelector(".scroller");
-    this._modeEl = root.querySelector(".mode");
     this._popEl = root.querySelector(".pop");
 
     var self = this;
@@ -443,14 +440,12 @@
       if (self._config.tap_sound && window.EchoAlarmSound && window.EchoAlarmSound.tick &&
           ev.target.closest && ev.target.closest('[role="button"]')) window.EchoAlarmSound.tick();
     }, true);
-    root.querySelector(".seg").onclick = function(ev){
-      if(!ev.target.dataset.mode)return;
-      self._mode=ev.target.dataset.mode;
-      self._chartSig="";
-      self._scrollEl.scrollLeft=0;
-      self._renderChart();
-    };
     this._tempEl.addEventListener("click", function () { self._openPicker(); });
+    this._fcEl.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      if (!ev.repeat) self._fcEl.click();
+    });
     this._fcEl.addEventListener("click", function () {
       self._mode = self._mode === "daily" ? "hourly" : "daily";
       self._chartSig = "";
@@ -980,7 +975,8 @@
     var W = this._scrollEl.clientWidth, H = this._scrollEl.clientHeight;
     if (!W || !H) return;
     var mode=this._mode;
-    this.shadowRoot.querySelectorAll(".sg").forEach(function(el){el.classList.toggle("sel",el.dataset.mode===mode);});
+    this._fcEl.setAttribute("aria-label", mode === "daily"
+      ? "Daily forecast. Show hourly forecast" : "Hourly forecast. Show daily forecast");
     var data = this._mode === "hourly" ? this._hourlyData() : this._dailyData();
     if(mode==="daily" && data.length && data[0].top===this._fmt(new Date(),{weekday:"short"}))data[0].top="Today";
 

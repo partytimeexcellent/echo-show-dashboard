@@ -978,3 +978,105 @@
 .timepage .p-alarms:has(.quiet) .alarmTools {
   margin: 0 1vw 1vh;
 }
+
+/* Timer adjustment */
+.timepage .rowControls .rb.adjust {
+  width: 13vh;
+  font-size: 2.8vh;
+  font-weight: 550;
+  border: 1px solid #ffffff26;
+  background: #09152699;
+  color: var(--tone);
+}
+.timepage dialog.adj {
+  margin: auto;
+  padding: 0;
+  width: 83vh;
+  max-width: 94vw;
+  border-radius: 4vh;
+  border: 1px solid #ffffff40;
+  background: var(--es-bg, #101d2e);
+  color: inherit;
+  box-shadow: 0 3vh 10vh #0009;
+}
+.adj::backdrop {
+  background: #020713b8;
+}
+.adjustBody {
+  padding: 4vh;
+  background: radial-gradient(ellipse at 50% -50%, color-mix(in srgb, var(--tone) 23%, transparent), transparent 69%);
+  text-align: center;
+}
+#adjustTitle {
+  font-size: 4.5vh;
+  font-weight: 550;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--tone);
+}
+.adj .big {
+  font-size: 13vh;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.18;
+  letter-spacing: -0.55vh;
+}
+.adjustInfo {
+  font-size: 3.3vh;
+  margin: 0.7vh 0 3.8vh;
+}
+.adjustInfo .delta {
+  color: var(--tone);
+}
+.adjustInfo .finish {
+  margin-left: 2vh;
+  padding-left: 2vh;
+  border-left: 1px solid #ffffff50;
+}
+.adjustSteps,
+.adjustActions {
+  display: flex;
+  gap: 1.4vh;
+}
+.adj .adjustBody button {
+  flex: 1;
+  background: #ffffff13;
+  border-radius: 6vh;
+  font-size: 3.2vh;
+  font-weight: 550;
+  height: 8.8vh;
+}
+.adj .adjustActions button {
+  height: 9.5vh;
+  font-size: 3.6vh;
+}
+.adj button[data-act="adj-apply"] {
+  background: var(--tone);
+  color: var(--ink);
+}
+.adj .adjustBody button:disabled {
+  opacity: 0.36;
+}
+.adj .atrack {
+  appearance: none;
+  margin: 1.5vh 0 2vh;
+  width: 100%;
+  height: 9vh;
+  background: linear-gradient(#ffffff90, #ffffff90) center / 2px 2.5vh no-repeat;
+  touch-action: none;
+}
+.atrack::-webkit-slider-runnable-track {
+  height: 1vh;
+  border-radius: 1vh;
+  background: linear-gradient(to right, #ffffff30 var(--start), var(--tone) var(--start) var(--end), #ffffff30 var(--end));
+}
+.atrack::-webkit-slider-thumb {
+  appearance: none;
+  width: 5vh;
+  height: 5vh;
+  margin-top: -2vh;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0.4vh 1vh #0005;
+}

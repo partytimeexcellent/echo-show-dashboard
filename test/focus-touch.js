@@ -50,6 +50,30 @@ const assert = require("node:assert/strict");
         await p.locator(".srow").first().tap();
         await p.locator("[data-d=save]").waitFor();
       }
+      if (v === "weather") {
+        for (const mode of ["hourly", "daily"]) {
+          await p.locator(".fc").tap();
+          assert.equal(await p.evaluate(() => card._mode), mode);
+        }
+      }
+      if (v === "clock-timers") {
+        await p.locator(".tcol.paused .adjust").first().tap();
+        assert.equal(await p.locator(".adj .finish").innerText(), "Paused");
+        const apply = p.locator('[data-act="adj-apply"]');
+        assert.equal(await apply.isEnabled(), false);
+        await p.locator('[data-step="-5"]').tap();
+        await p.locator('[data-step="1"]').tap();
+        assert.equal(await p.locator(".adj .delta").innerText(), "−4 min");
+        assert.equal(await apply.isEnabled(), true);
+        await p.locator('[data-act="adj-cancel"]').tap();
+        assert.equal(await p.locator(".adj").count(), 0);
+        await p.locator(".tcol.active .adjust").first().tap();
+        assert.match(await p.locator(".adj .finish").innerText(), /^Ends /);
+        await p.locator('[data-step="-1"]').tap();
+        assert.equal(await p.locator('[data-step="-5"]').isEnabled(), false);
+        await p.touchscreen.tap(50, 300);
+        assert.equal(await p.locator(".adj").count(), 0);
+      }
       if (v === "clock-alarms") {
         await p.locator(".edit-alarms").tap({ trial: true });
         await p.locator(".add-alarm").tap({ trial: true });

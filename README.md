@@ -14,7 +14,7 @@ Full-screen Home Assistant dashboard cards for an **Echo Show 8** (or any 1280×
 
 | | What it does |
 |---|---|
-| **Weather** (`echo-weather-card`) | Big current conditions, sunrise/sunset, AQI and moon, a 7-day chart and a 48-hour chart. Tap the large temperature to switch between several weather sources. |
+| **Weather** (`echo-weather-card`) | Big current conditions, sunrise/sunset, AQI and moon, a 7-day chart and a 48-hour chart. Tap the graph to switch charts. Tap the large temperature to switch between several weather sources. |
 | **Clock** (`echo-clock-card`) | Timers opens first. Set a timer with the touch keypad, reuse one from History, or ask by voice. The clock also manages Kiosk Satellite alarms and includes a stopwatch with lap times. |
 | **Media** (`echo-media-card`) | Sonos "now playing" with album art, transport, shuffle/repeat, grouping with per-speaker volume, and radio (with SomaFM's stations in their own menu), your Music Assistant library and Spotify (artist → albums → songs). Optional live queue straight from Music Assistant. |
 | **Climate** (`echo-climate-card`) | A smart thermostat run by Home Assistant. A horizontal scale with draggable heat and cool setpoints, comfort profiles (Home, Wake, Sleep, Away, Vacation), a weekly schedule you edit on the screen, holds like a real thermostat (until the next change, 2 or 4 hours, permanent, Resume), Away from who's home, room sensors per profile, smart recovery that learns how fast the house warms up, run-time charts, a filter reminder and voice commands. Comes with a reusable **house mode** (home / night / away / vacation) with a manual override. |

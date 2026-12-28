@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "4.2.0";
+  var VERSION = "4.3.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -760,10 +760,6 @@
     ".main.many .rb{width:7vh;height:7vh;}",
     ".main.many .rb ha-icon{--mdc-icon-size:3.6vh;width:3.6vh;height:3.6vh;}",
     ".main.many .wide{height:7vh;font-size:2.8vh;padding:0 2.4vh;}",
-    ".main.many .adj .big{font-size:6vh;}",
-    ".main.many .atrack{height:7vh;}",
-    ".main.many .atrack .knob{width:5vh;height:5vh;margin:-2.5vh 0 0 -2.5vh;}",
-    ".main.many .ahint,.main.many .adj .delta{font-size:2.2vh;}",
     /* the other kiosks' timers: one row under this display's */
     ".others{flex:0 0 auto;display:flex;gap:1.6vh;margin-top:1.6vh;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch;}",
     ".others,.others *{touch-action:pan-x !important;}",
@@ -829,22 +825,6 @@
     ".wide{height:9.6vh;border-radius:4.8vh;padding:0 3.6vh;display:flex;align-items:center;justify-content:center;font-size:3.4vh;cursor:pointer;white-space:nowrap;}",
     ".wide.dismiss{background:linear-gradient(180deg,#ff6259,#e5362c);box-shadow:0 .8vh 2.4vh rgba(255,69,58,.35);}",
     ".wide.more,.wide.cancel{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.1);}",
-    ".wide.apply{background:linear-gradient(180deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));color:var(--es-on-acc,#1a1000);}",
-    ".adj .delta{font-size:3.2vh;margin-top:1.2vh;padding:.6vh 2vh;border-radius:2.4vh;background:rgba(255,255,255,.08);}",
-    ".adj .delta.up{background:rgba(52,199,89,.2);color:#7ff09a;}",
-    ".adj .delta.down{background:rgba(255,69,58,.2);color:#ff8f87;}",
-    ".adj .big{font-size:var(--clock,10vh);font-weight:300;line-height:1;font-variant-numeric:tabular-nums;}",
-    ".adj .mid2{display:flex;flex-direction:column;align-items:center;}",
-    ".atrack{position:relative;width:100%;height:9vh;border-radius:4.5vh;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);touch-action:none;cursor:ew-resize;overflow:hidden;}",
-    ".atrack .afill{position:absolute;top:0;bottom:0;left:50%;width:0;}",
-    ".atrack .afill.up{background:linear-gradient(90deg,rgba(52,199,89,.15),rgba(52,199,89,.55));}",
-    ".atrack .afill.down{background:linear-gradient(270deg,rgba(255,69,58,.15),rgba(255,69,58,.55));}",
-    ".atrack .zero{position:absolute;left:50%;top:1.6vh;bottom:1.6vh;width:2px;margin-left:-1px;background:rgba(255,255,255,.35);}",
-    ".atrack .knob{position:absolute;top:50%;left:50%;width:6.4vh;height:6.4vh;margin:-3.2vh 0 0 -3.2vh;border-radius:50%;background:#fff;box-shadow:0 .4vh 1.4vh rgba(0,0,0,.4);}",
-    ".atrack .lm,.atrack .lp{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:4vh;opacity:.55;}",
-    ".atrack .lm{left:2.4vh;}.atrack .lp{right:2.4vh;}",
-    ".ahint{font-size:2.5vh;opacity:.5;margin-top:1vh;}",
-    ".awrap{width:100%;display:flex;flex-direction:column;align-items:center;}",
     /* new timer: wheels + quick picks + start */
     ".chips{display:flex;flex-wrap:wrap;justify-content:center;gap:1.2vh;max-width:100%;}",
     ".recents{display:flex;flex-direction:column;align-items:center;gap:1vh;max-width:100%;}",
@@ -1257,18 +1237,11 @@
     this._mainEl.addEventListener("focusout", function () {
       setTimeout(function () { if (self._renderLater && !self._typing()) { self._renderLater = false; self._render(); } }, 0);
     });
-    var drag = null;
-    this._mainEl.addEventListener("pointerdown", function (ev) {
-      var tr = ev.target.closest ? ev.target.closest(".atrack") : null;
-      if (!tr || !self._adj) return;
-      drag = tr;
-      self._adjFrom(tr, ev.clientX);
-      try { tr.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      ev.preventDefault();
+    this._mainEl.addEventListener("input", function (ev) {
+      if (!self._adj || !ev.target.matches(".atrack")) return;
+      const index = Number(ev.target.value);
+      self._setAdjustment(Math.sign(index) * ADJ[Math.abs(index)]);
     });
-    this._mainEl.addEventListener("pointermove", function (ev) { if (drag) self._adjFrom(drag, ev.clientX); });
-    this._mainEl.addEventListener("pointerup", function () { drag = null; });
-    this._mainEl.addEventListener("pointercancel", function () { drag = null; });
 
     var btnEls = root.querySelectorAll(".btn");
     for (var b = 0; b < btnEls.length; b++) {
@@ -1667,6 +1640,10 @@
     }
     if (ringing !== !!this._ringing) {
       this._ringing = ringing;
+      if (ringing && this._adj) {
+        this._adj = null;
+        this._render();
+      }
       if (!ringing && this._wasRinging) this._lastLoad = 0;   // a one-time alarm turned itself off
       this._wasRinging = ringing;
       this._badges();
@@ -2059,6 +2036,7 @@
         if (!a || a.state === "done") this._adj = null;
       }
       var nowDone = items.some(function (x) { return x.state === "done"; });
+      if (nowDone && !wasDone) this._adj = null;
       if (nowDone && !wasDone && this._tab !== "timers" && !this._sheet) this._setTab("timers", false);
       else this._render();
       this._badges();
@@ -2121,8 +2099,7 @@
       .forEach((el) => el.classList.toggle("sel", el.dataset.tab === (this._history ? "history" : "timers")));
     this._mainEl.className = "main focusTimers" + (items.length > 3 ? " many" : "");
     this._rootEl.classList.toggle("resting", !items.length && !this._adding && !this._history);
-    if (this._adj) this._mainEl.innerHTML = this._adjustHtml(this._item(this._adj.id));
-    else if (this._adding) this._mainEl.innerHTML = this._adderHtml();
+    if (this._adding) this._mainEl.innerHTML = this._adderHtml();
     else if (this._history) this._mainEl.innerHTML = historyHtml();
     else {
       const presets = this._config.presets.map(presetOf).filter(Boolean);
@@ -2141,6 +2118,16 @@
         ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + '</div></div><div class="fastRow">' + quick + '</div>' + alarm
         : idleTimers(presets, alarm);
       if (items.length) this._mainEl.querySelector(".liveList").scrollTop = offset;
+    }
+    if (this._adj) {
+      const selected = this._item(this._adj.id);
+      this._mainEl.insertAdjacentHTML("beforeend", this._adjustHtml(selected, items.indexOf(selected)));
+      const dialog = this._mainEl.querySelector(".adj");
+      dialog.oncancel = () => { this._adj = null; };
+      dialog.onclick = ev => {
+        if (ev.target === dialog) this._action("adj-cancel");
+      };
+      dialog.showModal();
     }
     var nin = this._mainEl.querySelector(".tname");
     if (nin) {
@@ -2309,7 +2296,7 @@
       ctl = '<div class="ctl">' +
         '<div class="rb" role="button" data-act="cancel" data-id="' + id + '"><ha-icon icon="mdi:close"></ha-icon></div>' +
         '<div class="rb minute" role="button" data-act="minute" data-id="' + id + '">+1 min</div>' +
-        '<div class="rb" role="button" data-act="adjust" data-id="' + id + '"><ha-icon icon="mdi:plus-minus-variant"></ha-icon></div>' +
+        '<button class="rb adjust" data-act="adjust" data-id="' + id + '" aria-label="Adjust ' + esc(it.name) + '">Adjust</button>' +
         '<div class="rb ' + (paused ? "play" : "pause") + '" role="button" data-act="' + (paused ? "resume" : "pause") + '" data-id="' + id + '">' +
         '<ha-icon icon="' + (paused ? "mdi:play" : "mdi:pause") + '"></ha-icon></div></div>';
     }
@@ -2318,17 +2305,24 @@
       '<div class="rowControls"><div class="ring" role="button" data-act="adjust" data-id="'+id+'"><div class="clock"></div></div>'+ctl+'</div><div class="progress"><div></div></div></div>';
   };
 
-  EchoClockCard.prototype._adjustHtml = function (it) {
-    var id = esc(it.id);
-    return '<div class="tile adj ' + it.state + '" data-id="' + id + '">' +
-      '<div class="head"><span class="nm">Adjust ' + esc(it.name) + "</span></div>" +
-      '<div class="mid2"><div class="big"></div><div class="delta"></div></div>' +
-      '<div class="awrap"><div class="atrack"><div class="afill"></div><div class="zero"></div>' +
-      '<div class="lm">−</div><div class="lp">+</div><div class="knob"></div></div>' +
-      '<div class="ahint">Drag to add or remove time</div></div>' +
-      '<div class="ctl"><div class="wide cancel" role="button" data-act="adj-cancel" data-id="' + id + '">Cancel</div>' +
-      '<div class="wide apply" role="button" data-act="adj-apply" data-id="' + id + '">Apply</div></div>' +
-      "</div>";
+  EchoClockCard.prototype._adjustHtml = function (it, index) {
+    const steps = [-5, -1, 1, 5].map(n =>
+      `<button data-act="adj-step" data-step="${n}">${n < 0 ? "−" : "+"}${Math.abs(n)} min</button>`
+    ).join("");
+    const limit = ADJ.length - 1;
+    return `<dialog class="adj" data-id="${esc(it.id)}" aria-labelledby="adjustTitle" style="--tone:${colors[index % colors.length]}">
+      <div class="adjustBody">
+        <div id="adjustTitle">${esc(it.name)}</div>
+        <div class="big"></div>
+        <div class="adjustInfo"><strong class="delta"></strong><span class="finish"></span></div>
+        <div class="adjustSteps">${steps}</div>
+        <input class="atrack" type="range" aria-label="Adjust time" min="-${limit}" max="${limit}" value="0">
+        <div class="adjustActions">
+          <button data-act="adj-cancel">Cancel</button>
+          <button data-act="adj-apply" data-id="${esc(it.id)}">Apply</button>
+        </div>
+      </div>
+    </dialog>`;
   };
 
   // Presets: minutes (5), or named ones ({name: Pasta, minutes: 10} / {name: Eggs, seconds: 390}).
@@ -2430,17 +2424,10 @@
     return Math.max(0, Math.floor((this._left(it) - 10) / 60));
   };
 
-  EchoClockCard.prototype._adjFrom = function (track, clientX) {
-    var r = track.getBoundingClientRect();
-    var f = ((clientX - r.left) / r.width) * 2 - 1;
-    f = Math.max(-1, Math.min(1, f));
-    var idx = Math.round(Math.abs(f) * (ADJ.length - 1));
-    var d = (f < 0 ? -1 : 1) * ADJ[idx];
-    if (d < 0) d = -Math.min(-d, this._maxRemove());
-    if (d !== this._adj.delta) {
-      this._adj.delta = d;
-      this._paintAdjust();
-    }
+  EchoClockCard.prototype._setAdjustment = function (minutes) {
+    this._adj.delta = Math.max(-this._maxRemove(), Math.min(60, minutes), -60);
+    this._paintAdjust();
+    this._paintTimes();
   };
 
   EchoClockCard.prototype._tileOf = function (cls, id) {
@@ -2453,20 +2440,22 @@
     if (!this._adj) return;
     var tile = this._tileOf(".adj", this._adj.id);
     if (!tile) return;
-    var d = this._adj.delta;
-    var idx = 0;
-    for (var i = 0; i < ADJ.length; i++) if (ADJ[i] <= Math.abs(d)) idx = i;
-    var pos = (d < 0 ? -1 : 1) * idx / (ADJ.length - 1);
-    var pct = 50 + pos * 50;
-    var knob = tile.querySelector(".knob"), fill = tile.querySelector(".afill");
-    knob.style.left = "calc(" + pct.toFixed(2) + "% + " + (-pos * 3.8).toFixed(2) + "vh)";
-    fill.className = "afill" + (d > 0 ? " up" : d < 0 ? " down" : "");
-    fill.style.left = (d < 0 ? pct : 50) + "%";
-    fill.style.width = Math.abs(pct - 50) + "%";
-    var delta = tile.querySelector(".delta");
-    delta.className = "delta" + (d > 0 ? " up" : d < 0 ? " down" : "");
-    delta.textContent = d === 0 ? "No change" : (d > 0 ? "+" : "−") + fmtMinutes(Math.abs(d));
-    this._paintTimes();
+    const min = -Math.min(60, this._maxRemove());
+    const d = this._adj.delta = Math.max(min, this._adj.delta);
+    const slider = tile.querySelector(".atrack");
+    const idx = ADJ.findIndex(m => m >= Math.abs(d)) * Math.sign(d);
+    slider.value = idx;
+    const pct = 50 + idx * 50 / (ADJ.length - 1);
+    slider.style.setProperty("--start", Math.min(50, pct) + "%");
+    slider.style.setProperty("--end", Math.max(50, pct) + "%");
+    const delta = d === 0 ? "No change" : (d > 0 ? "+" : "−") + fmtMinutes(Math.abs(d));
+    tile.querySelector(".delta").textContent = delta;
+    slider.setAttribute("aria-valuetext", delta);
+    tile.querySelector('[data-act="adj-apply"]').disabled = !d;
+    tile.querySelectorAll("[data-step]").forEach(button => {
+      const value = d + Number(button.dataset.step);
+      button.disabled = value < min || value > 60;
+    });
   };
 
   EchoClockCard.prototype._paintTimes = function () {
@@ -2496,10 +2485,14 @@
       if (this._adj && this._adj.id === it.id) {
         var at = this._tileOf(".adj", it.id), big = at && at.querySelector(".big");
         if (big) {
-          var nt = fmtClock(Math.max(10, left + this._adj.delta * 60));
+          if (this._adj.delta < -this._maxRemove()) this._paintAdjust();
+          var remaining = Math.max(0, left + this._adj.delta * 60);
+          var nt = fmtClock(remaining);
+          var finish = it.state === "paused" ? "Paused" : "Ends " + fmtEnds(Date.now() + remaining * 1000);
+          var endLabel = at.querySelector(".finish");
+          if (endLabel.textContent !== finish) endLabel.textContent = finish;
           if (big.textContent !== nt) big.textContent = nt;
         }
-        continue;
       }
       var col = this._tileOf(".tcol", it.id);
       if (!col) continue;
@@ -2620,13 +2613,16 @@
       this._adding = false;
       this._render();
     } else if (act === "adjust") {
+      if (!it || it.state === "done") return;
       this._adj = { id: id, delta: 0 };
       this._render();
+    } else if (act === "adj-step" && this._adj) {
+      this._setAdjustment(this._adj.delta + Number(el.dataset.step));
     } else if (act === "adj-cancel") {
       this._adj = null;
       this._render();
     } else if (act === "adj-apply") {
-      var d = this._adj ? this._adj.delta : 0;
+      var d = this._adj ? Math.max(-this._maxRemove(), this._adj.delta) : 0;
       this._adj = null;
       if (it && d) this._ctl(id, d > 0 ? "add" : "remove", Math.abs(d) * 60);
       this._render();

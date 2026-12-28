@@ -13,17 +13,11 @@
   gap: 2vh;
   align-items: center;
   grid-column: 1/4;
-  justify-content: center;
-  padding-right: 11vw;
+  justify-content: flex-start;
   font-size: 3.35vh;
 }
 .now time {
   font-variant-numeric: tabular-nums;
-}
-.weather .seg {
-  position: absolute;
-  top: 3vh;
-  left: 2.8vw;
 }
 .root.weather button.temp {
   background: none;
@@ -88,10 +82,6 @@
 }
 .weather echo-timer-overlay {
   --focus-offset: 12vh;
-}
-.weather .seg .sg {
-  font-size: 3.2vh;
-  padding: 0 2.1vh;
 }
 
 .weather .now,

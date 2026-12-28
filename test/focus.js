@@ -53,10 +53,12 @@ const { pathToFileURL } = require("node:url");
       });
       assert.equal(combinations, 28);
     }
-    await click('[data-mode="hourly"]');
+    assert.equal(await page.locator(".weather .seg").count(), 0);
+    await click(".fc");
+    assert.equal(await page.evaluate(() => card._mode), "hourly");
     assert.ok(await page.locator(".scroller svg").count());
-    assert.equal(await page.locator('[data-mode]').count(),2);
-    await click('[data-mode="daily"]');
+    await click(".fc");
+    assert.equal(await page.evaluate(() => card._mode), "daily");
     assert.match(await page.locator(".facts").innerText(), /32/);
     await open("settings-look");
     assert.equal(await page.locator(".th .pv svg.focusSky").count(), 4);
