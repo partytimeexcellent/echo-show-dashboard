@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.2 — Echo Show 8 rendering performance
+
+- At 1280 × 800, reuse up to two landscape backgrounds while keeping moving clouds and precipitation separate.
+- Animate seamless rain and snow above the landscape and redraw rainy forecast icons with three blue strokes.
+- Reuse unchanged daily and hourly charts, share date formatters, and update the weather clock independently.
+- Draw the Media waveform on a small canvas to avoid laying out the page on every frame.
+
 ## 2.5.1 — Forecast gradients and rendering performance
 
 - Daily highs and lows use separate warm and cool gradients. The hourly forecast uses a continuous temperature scale.

@@ -50,14 +50,47 @@ const { pathToFileURL } = require("node:url");
           for (const condition of ["sunny", "partlycloudy", "cloudy", "rainy", "lightning", "fog", "snowy"]) {
             EchoFocus.landscape(sky, { states: { "sun.sun": sun } }, condition, moon, true);
             if (!sky.querySelector("path") || /NaN|undefined/.test(sky.innerHTML)) throw Error(sky.dataset.scene);
+            const layer = sky.parentElement.querySelector(".precipLayer");
+            const wet = ["rainy", "lightning", "snowy"].includes(condition);
+            if (!!layer !== wet) throw Error("Stale precipitation " + sky.dataset.scene);
+            if (wet) {
+              const tiles = layer.querySelectorAll("svg");
+              if (tiles.length !== 2 || !tiles[0].isEqualNode(tiles[1]))
+                throw Error("Mismatched precipitation tiles");
+              if (layer.firstElementChild.getAnimations().length !== 1)
+                throw Error("Precipitation animation missing");
+            }
             phases.add(sky.dataset.scene);
           }
         }
+        EchoFocus.landscape(sky, hass, "rainy", moon, false);
+        if (sky.parentElement.querySelector(".showers").getAnimations().length)
+          throw Error("Weather animation disabled but rain is moving");
         card._renderFx();
         return phases.size;
       });
       assert.equal(combinations, 28);
     }
+    // A second visit can reuse the 1280 × 800 terrain without freezing clouds.
+    await page.waitForFunction(() => {
+      const sky = card._fxEl.firstChild;
+      delete sky.dataset.scene;
+      card._renderFx();
+      return !!sky.querySelector("image");
+    });
+    await page.waitForFunction(() => card._fxEl.querySelector("image")?.getBBox().width === 1280);
+    const rainIcon = await page.evaluate(() => {
+      const key = card._forecastEntity() + "|daily";
+      const original = card._forecasts[key];
+      card._forecasts[key] = original.map(r => ({ ...r, condition: "rainy" }));
+      card._renderChart();
+      const icon = card._scrollEl.querySelector("svg svg");
+      const result = [icon.querySelectorAll("line").length, !!icon.querySelector('[style*="filter"]')];
+      card._forecasts[key] = original;
+      card._renderChart();
+      return result;
+    });
+    assert.deepEqual(rainIcon, [3, false]);
     // Daily highs and lows must still vary in a mild week. Check the rendered
     // SVG after theme styling, including sparse data and equivalent Celsius input.
     const gradients = await page.evaluate(() => {
@@ -101,6 +134,7 @@ const { pathToFileURL } = require("node:url");
     assert.equal(gradients[0].points.length, 14);
     assert.equal(gradients[4].points.length, 12);
     assert.equal(await page.locator(".weather .seg").count(), 0);
+    const dailyChart = await page.evaluateHandle(() => card._scrollEl.firstChild);
     await click(".fc");
     assert.equal(await page.evaluate(() => card._mode), "hourly");
     const hourlyColors = await page.locator("#ewcHi stop").evaluateAll(stops => stops.map(s => s.getAttribute("stop-color")));
@@ -108,6 +142,8 @@ const { pathToFileURL } = require("node:url");
     assert.ok(await page.locator(".scroller svg").count());
     await click(".fc");
     assert.equal(await page.evaluate(() => card._mode), "daily");
+    assert.ok(await page.evaluate(chart => chart === card._scrollEl.firstChild, dailyChart));
+    await dailyChart.dispose();
     assert.match(await page.locator(".facts").innerText(), /32/);
     await open("settings-look");
     assert.equal(await page.locator(".th .pv svg.focusSky").count(), 4);
@@ -196,13 +232,14 @@ const { pathToFileURL } = require("node:url");
       card._paint();
     });
     const bars = page.locator(".idle .soundBars");
-    const firstFrame = await bars.getAttribute("d");
-    await page.waitForFunction(d => card.shadowRoot.querySelector(".soundBars").getAttribute("d") !== d, firstFrame);
+    const frame = () => bars.evaluate(canvas => canvas.toDataURL());
+    const firstFrame = await frame();
+    await page.waitForFunction(d => card.shadowRoot.querySelector(".soundBars").toDataURL() !== d, firstFrame);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => !card._soundMotion);
-    const frozen = await bars.getAttribute("d");
+    const frozen = await frame();
     await page.waitForTimeout(200);
-    assert.equal(await bars.getAttribute("d"), frozen);
+    assert.ok(await frame() === frozen, "reduced motion stops the waveform");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     for (const source of ["lib", "spot"]) {
       await click('.idle [data-source="' + source + '"]');

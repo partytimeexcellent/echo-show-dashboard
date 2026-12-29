@@ -88,10 +88,10 @@
     /* One design pixel per step, instead of repainting subpixel drift at 60 Hz. */
     animation: drifting 38s steps(58) infinite alternate;
   }
-  .moving .showers {
+  .moving + .precipLayer .showers {
     animation: falling 1.65s linear infinite;
   }
-  .moving .flakes {
+  .moving + .precipLayer .flakes {
     animation: falling 14s linear infinite;
   }
   @keyframes drifting {
@@ -100,8 +100,11 @@
     }
   }
   @keyframes falling {
+    from {
+      transform: translate3d(0, -50%, 0);
+    }
     to {
-      transform: translateY(420px);
+      transform: translate3d(0, 0, 0);
     }
   }
 }

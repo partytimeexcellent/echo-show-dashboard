@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.5.1";
+  var VERSION = "2.5.2";
 
 
   // ---------- small helpers ----------
@@ -278,6 +278,8 @@
     self._config = null;
     self._mode = "daily";
     self._forecasts = {};
+    self._charts = {};
+    self._formatters = new Map();
     self._subs = [];
     self._subEntity = null;
     self._subGen = 0;
@@ -377,19 +379,20 @@
     }
     var self = this;
     this._minute=setInterval(function(){
-      if(self._built && self._hass){self._renderTop(); self._renderFx();}
+      if(self._built && self._hass){self._renderClock(); self._renderFx();}
     },30000);
     // Settings panel changes (source, animations, hourly wind).
     if (!this._onPrefs) this._onPrefs = function (ev) {
       if (!self._config || !self._built) return;
       if (ev.detail && ev.detail.key === "weather_source") { self._sourceIndex = self._loadSource(); self._ensureSubscriptions(); }
+      const key = ev.detail?.key;
+      if (key && !key.startsWith("weather_") && key !== "theme_active") return;
       self._sig = ""; self._chartSig = "";
       self._update();
-      self._renderChart();
     };
     window.addEventListener("echo-show-prefs", this._onPrefs);
     if (window.ResizeObserver && this._built && !this._ro) {
-      this._ro = new ResizeObserver(function () { self._chartSig = ""; self._renderChart(); });
+      this._ro = new ResizeObserver(function () { self._renderChart(); });
       this._ro.observe(this._fcEl);
     }
   };
@@ -476,7 +479,7 @@
       });
     }
     if (window.ResizeObserver) {
-      this._ro = new ResizeObserver(function () { self._chartSig = ""; self._renderChart(); });
+      this._ro = new ResizeObserver(function () { self._renderChart(); });
       this._ro.observe(this._fcEl);
     }
     this._built = true;
@@ -606,8 +609,7 @@
         // A provider hiccup sends an empty forecast; keep showing the last good one.
         if (!list.length && self._forecasts[key] && self._forecasts[key].length) return;
         self._forecasts[key] = list;
-        self._chartSig = "";
-        self._renderChart();
+        if ((type === "hourly") === (self._mode === "hourly")) self._renderChart();
       }, { type: "weather/subscribe_forecast", forecast_type: type, entity_id: ent }, { resubscribe: false });
       p.catch(function () {
         if (gen !== self._subGen) return;
@@ -685,6 +687,32 @@
     return cur;
   };
 
+  // Reuse the handful of timezone-aware formatters across all forecast columns.
+  EchoWeatherCard.prototype._format = function (date, options) {
+    const key = JSON.stringify(options);
+    let fmt = this._formatters.get(key);
+    if (!fmt) {
+      fmt = new Intl.DateTimeFormat("en-US", options);
+      if (this._formatters.size >= 12) this._formatters.clear();
+      this._formatters.set(key, fmt);
+    }
+    return fmt.format(date);
+  };
+
+  EchoWeatherCard.prototype._renderClock = function () {
+    const now = new Date();
+    const dateOpts = { weekday: "short", month: "short", day: "numeric", timeZone: this._hass.config?.time_zone };
+    let date;
+    try { date = this._format(now, dateOpts); }
+    catch (_) { date = now.toLocaleDateString(); }
+    const clock = esc(this._fmtTime(now)).replace(/\s*(AM|PM)$/, "<em>$1</em>");
+    const html = "<span>" + esc(date) + "</span><time>" + clock + "</time>";
+    if (html !== this._clockHtml) {
+      this._clockHtml = html;
+      this._nowEl.innerHTML = html;
+    }
+  };
+
   EchoWeatherCard.prototype._fmtTime = function (iso) {
     if (!iso) return "--";
     var d = new Date(iso);
@@ -692,7 +720,7 @@
     var opts = { hour: "numeric", minute: "2-digit" };
     var tz = this._hass.config && this._hass.config.time_zone;
     if (tz) opts.timeZone = tz;
-    try { return new Intl.DateTimeFormat("en-US", opts).format(d); } catch (e) { return d.toLocaleTimeString(); }
+    try { return this._format(d, opts); } catch (e) { return d.toLocaleTimeString(); }
   };
 
   // ---------- update (cheap; runs on every hass change but bails if nothing relevant moved) ----------
@@ -721,13 +749,7 @@
 
     var F = EchoFocus,
       root = this.shadowRoot;
-    const now = new Date();
-    const dateOpts = { weekday: "short", month: "short", day: "numeric", timeZone: this._hass.config?.time_zone };
-    let date;
-    try { date = now.toLocaleDateString("en-US", dateOpts); }
-    catch (_) { date = now.toLocaleDateString(); }
-    const clock = esc(this._fmtTime(now)).replace(/\s*(AM|PM)$/, "<em>$1</em>");
-    this._nowEl.innerHTML = "<span>" + esc(date) + "</span><time>" + clock + "</time>";
+    this._renderClock();
     this._tempEl.disabled = srcCount < 2;
     this._tempEl.setAttribute("aria-label", (srcCount > 1 ? "Change weather source, currently " : "") +
       (cur.name || "Weather") + (cur.temp === null ? "" : ", " + Math.round(cur.temp) + " degrees"));
@@ -837,13 +859,13 @@
     var tz = this._hass.config && this._hass.config.time_zone;
     var opts = { year: "numeric", month: "2-digit", day: "2-digit" };
     if (tz) opts.timeZone = tz;
-    try { return new Intl.DateTimeFormat("en-US", opts).format(d); } catch (e) { return d.toDateString(); }
+    try { return this._format(d, opts); } catch (e) { return d.toDateString(); }
   };
 
   EchoWeatherCard.prototype._fmt = function (d, opts) {
     var tz = this._hass.config && this._hass.config.time_zone;
     if (tz) opts.timeZone = tz;
-    try { return new Intl.DateTimeFormat("en-US", opts).format(d); } catch (e) { return ""; }
+    try { return this._format(d, opts); } catch (e) { return ""; }
   };
 
   EchoWeatherCard.prototype._dailyData = function () {
@@ -994,14 +1016,22 @@
     var shadowOn = this._rootEl.classList.contains("shadow");
     var st = this._state(ent);
     var tUnit = st ? st.attributes.temperature_unit || "°F" : "°F";
-    var sig = [this._mode, W, H, ent, tUnit, shadowOn, data.length,
-      JSON.stringify(data.map(function (d) { return [d.hi, d.lo, d.precip, d.prob, d.condition, d.top, d.wind, d.bearing]; }))].join("|");
+    var pUnit = st ? st.attributes.precipitation_unit || "in" : "in";
+    var pWind = window.EchoShow ? window.EchoShow.prefs.get("weather_wind") : true;
+    var sig = [mode, W, H, innerHeight, ent, tUnit, pUnit, pWind, shadowOn, data.length,
+      JSON.stringify(data.map(function (d) { return [d.hi, d.lo, d.precip, d.prob, d.condition, d.top, d.sub, d.night, d.wind, d.bearing]; }))].join("|");
     if (sig === this._chartSig) return;
     this._chartSig = sig;
 
     if (!data.length) { this._scrollEl.innerHTML = '<div class="empty">Forecast unavailable</div>'; return; }
 
-    var pUnit = st ? st.attributes.precipitation_unit || "in" : "in";
+    // One detached chart per inactive mode. Always compare the actual plotted
+    // values first, including local day boundaries, night icons and units.
+    const cached = this._charts[mode];
+    if (cached && cached.sig === sig) {
+      this._scrollEl.replaceChildren(cached.svg);
+      return;
+    }
 
     var vh = window.innerHeight / 100;
     var colW = W / 7;
@@ -1022,7 +1052,6 @@
     var barBand = (H<48*vh?2.5:4.5) * vh;
     var barTop = barBottom - barBand;
     // Hourly view: a wind row (direction arrow + speed) between the lines and the rain bars.
-    var pWind = window.EchoShow ? window.EchoShow.prefs.get("weather_wind") : true;
     var showWind = this._mode === "hourly" && pWind !== false && data.some(function (d) { return d.wind !== null && d.wind !== undefined; });
     var wFs = 3.4 * vh, yWind = barTop - 1.4 * vh;
     var lineTop = chartTop + fs * 1.3;
@@ -1134,6 +1163,7 @@
     s += '<g class="txt"' + (shadowOn ? ' filter="url(#ewcTs)"' : "") + ">" + t + "</g></svg>";
     this._scrollEl.innerHTML = s;
     EchoFocus.polish(this._scrollEl.firstChild, data, mode === "hourly");
+    this._charts[mode] = { sig, svg: this._scrollEl.firstChild };
   };
 
   // ---------- source picker ----------

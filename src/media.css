@@ -239,6 +239,7 @@
 .media .soundscape .soundWave {
   position: absolute;
   left: 0;
+  width: 100%;
   top: calc(100% * 520 / 890);
   height: calc(100% * 140 / 890);
   will-change: transform;
@@ -315,8 +316,9 @@
 .media.withStrip .soundscape {
   inset: -19vh -12vw -8vh -5vw;
 }
-.media.withStrip .soundBars {
-  transform: translateY(573px) scaleY(0.8);
+.media.withStrip .soundscape .soundBars {
+  top: calc(100% * 517 / 890);
+  height: calc(100% * 112 / 890);
 }
 .media .idle:not(.hasq) .soundscape {
   left: -35vw;

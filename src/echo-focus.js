@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.3.3";
+  var VERSION = "1.3.4";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -274,28 +274,111 @@
         <circle cx="406" cy="${y}" r="${night ? 59 : 83}" fill="${light}"/>
         ${waves}${landmark}
       </svg>
-      <svg class="soundWave" viewBox="0 520 700 140" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="soundSignal"><stop offset=".48" stop-color="${accent}"/><stop offset=".81" stop-color="${accent}" stop-opacity="0"/></linearGradient></defs>
-        <path class="soundBars" transform="translate(0 590)" stroke="url(#soundSignal)" stroke-width="3.1" stroke-linecap="round" opacity=".9"/>
-      </svg>`;
+      <canvas class="soundWave soundBars" width="700" height="140" data-accent="${accent}" aria-hidden="true"></canvas>`;
   }
 
-  // One path for all bars. The shape is decorative and uses no audio input.
-  function soundBars(t) {
-    let path = "";
-    for (let i = 0; i < 109; i++) {
-      const swell = Math.sin(i * 0.096 - t * 0.82);
-      const detail = Math.sin(i * 0.38 + t * 0.7);
-      const h = Math.round(
-        2 +
-          detail *
+  // One small backing store, independent of the landscape and device pixel
+  // ratio. Reuse the gradient instead of parsing SVG path data every frame.
+  function soundBars(canvas) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return () => {};
+    const color = canvas.dataset.accent;
+    const fade = ctx.createLinearGradient(0, 0, 648, 0);
+    fade.addColorStop(.48, color);
+    fade.addColorStop(.81, color + "00");
+    ctx.strokeStyle = fade;
+    ctx.lineWidth = 3.1;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = .9;
+    return function draw(t) {
+      ctx.clearRect(0, 0, 700, 140);
+      ctx.beginPath();
+      for (let i = 0; i < 109; i++) {
+        const swell = Math.sin(i * 0.096 - t * 0.82);
+        const detail = Math.sin(i * 0.38 + t * 0.7);
+        const h = Math.round(
+          2 +
             detail *
-            (10 + 53 * swell ** 4) *
-            (0.71 + 0.29 * Math.cos(i * 2.7 + t * 1.5)),
-      );
-      path += "M" + i * 6 + " -" + h + "V" + h;
+              detail *
+              (10 + 53 * swell ** 4) *
+              (0.71 + 0.29 * Math.cos(i * 2.7 + t * 1.5)),
+        );
+        ctx.moveTo(i * 6, 70 - h);
+        ctx.lineTo(i * 6, 70 + h);
+      }
+      ctx.stroke();
+    };
+  }
+
+  // Two identical tiles slide together. Keep precipitation out of the
+  // landscape SVG so the WebView can composite it without painting the scenery.
+  function precipitation(sky, wet, vapor) {
+    const old = sky.nextElementSibling;
+    if (old?.classList.contains("precipLayer")) old.remove();
+    if (![3, 4, 6].includes(wet)) return;
+    const snow = wet === 6;
+    let seed = 8137;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const d = Array.from({ length: snow ? 170 : 230 }, () => {
+      const x = Math.round(1280 * random()), y = Math.floor(420 * random());
+      const r = 1 + Math.floor(3 * random());
+      const mark = snow
+        ? `m-${r} 0a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0`
+        : "l-6 17";
+      // Wrap marks crossing either edge of the tile.
+      return `M${x} ${y}${mark}` +
+        (y > 401 ? `M${x} ${y-420}${mark}` : "") +
+        (snow && y < r ? `M${x} ${y+420}${mark}` : "");
+    }).join("");
+    const paint = snow ? 'fill="white" opacity=".85"'
+      : `fill="none" stroke="${vapor ? "#87eaff" : "#cbebff"}" stroke-width="1.7" opacity="${vapor ? .54 : .38}"`;
+    const tile = `<svg viewBox="0 0 1280 420" preserveAspectRatio="none"><path ${paint} d="${d}"/></svg>`;
+    sky.insertAdjacentHTML("afterend", `<div class="precipLayer" aria-hidden="true"><div class="${snow ? "flakes" : "showers"}">${tile}${tile}</div></div>`);
+  }
+
+  // Keep only the current forecast and the neutral Clock/Climate scene.
+  // Draw vectors immediately on a cold visit. Flatten detailed terrain once,
+  // off the navigation path, for the next visit. The sky and moving clouds
+  // remain separate, and settings thumbnails never populate the cache.
+  const scenes = new Map();
+  function rememberScene(node, sig, sky, terrain, preview) {
+    node.innerHTML = sky + terrain;
+    if (preview || innerWidth !== 1280 || innerHeight !== 800) return;
+    const entry = { sky, terrain };
+    scenes.set(sig, entry);
+    if (scenes.size > 2) {
+      const oldest = scenes.keys().next().value;
+      const evicted = scenes.get(oldest);
+      scenes.delete(oldest);
+      if (evicted.url) URL.revokeObjectURL(evicted.url);
     }
-    return path;
+    const prepare = async () => {
+      if (scenes.get(sig) !== entry) return;
+      const image = new Image();
+      const defs = sky.slice(0, sky.indexOf("</defs>") + 7);
+      const source = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800">${defs}${terrain}</svg>`;
+      const url = URL.createObjectURL(new Blob([source], {type: "image/svg+xml"}));
+      try {
+        image.src = url;
+        await image.decode();
+        if (scenes.get(sig) !== entry) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = 1280;
+        canvas.height = 800;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+        canvas.toBlob(blob => {
+          if (!blob || scenes.get(sig) !== entry) return;
+          entry.url = URL.createObjectURL(blob);
+          entry.terrain = `<image width="1280" height="800" href="${entry.url}"/>`;
+        });
+      } catch {
+        // The vector entry remains usable if the WebView blocks local images.
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    if (window.requestIdleCallback) requestIdleCallback(prepare);
+    else setTimeout(prepare, 350);
   }
 
   function landscape(node, hass, condition, moon, animated, preview) {
@@ -337,7 +420,28 @@
     const sig = [phase, wet, palette, lunarIndex, animated].join("/");
     if (node.dataset.scene === sig) return;
     node.dataset.scene = sig;
-    const pref = { animated: !!animated };
+    precipitation(node, wet, palette === "Vapor");
+    node.classList.toggle("moving", !!animated);
+    const cached = !preview && innerWidth === 1280 && innerHeight === 800 && scenes.get(sig);
+    if (cached) {
+      scenes.delete(sig);
+      scenes.set(sig, cached);
+      node.innerHTML = cached.sky + cached.terrain;
+      if (cached.url) {
+        const bitmap = node.querySelector("image");
+        bitmap.addEventListener("error", () => {
+          // A WebView can discard a resource when an off-screen card returns.
+          if (bitmap.parentNode !== node) return;
+          if (scenes.get(sig) === cached) {
+            URL.revokeObjectURL(cached.url);
+            scenes.delete(sig);
+          }
+          delete node.dataset.scene;
+          landscape(node, {states: {"sun.sun": sun}}, condition, moon, animated, preview);
+        }, { once: true });
+      }
+      return;
+    }
     function vaporSky(node) {
       const night = phase === 3,
         cloud = wet > 1;
@@ -413,7 +517,8 @@
       if (wet === 4)
         s +=
           '<path d="M963 101l-53 65 31-6-54 67 90-89-36 9z" fill="#fff6ae"/>';
-      s +=
+      const sky = s;
+      s =
         '<rect y="226" width="1280" height="574" fill="#0f0a2a"/><rect y="226" width="1280" height="151" fill="url(#vsea)"/><path d="M0 226H1280" stroke="#6efffc" stroke-width="2"/>';
       s += many(144, (i) => {
         const h = r() ** 2 * 112;
@@ -436,23 +541,8 @@
         '<path d="M0 176Q588 206 751 272L630 402H0ZM1280 238Q1213 216 1091 259L1020 406H1280Z" fill="#0c0925"/>';
       if (wet === 5)
         s += '<rect width="1280" height="300" fill="#e0bde8" opacity=".31"/>';
-      if ([3, 4, 6].includes(wet))
-        s +=
-          '<g class="' +
-          (wet === 6 ? "flakes" : "showers") +
-          '">' +
-          many(360, () => {
-            const cx = r() * 1280,
-              cy = r() * 810 - 430;
-            return wet === 6
-              ? `<circle cx="${cx}" cy="${cy}" r="2.5" fill="white"/>`
-              : `<path d="M${cx} ${cy}l-6 15" stroke="#87eaff" stroke-width="1.7" opacity=".54"/>`;
-          }) +
-          "</g>";
-      node.innerHTML =
-        s +
-        '<rect width="1280" height="800" fill="url(#vtext)"/><rect y="245" width="1280" height="200" fill="url(#vfloor)"/>';
-      node.classList.toggle("moving", pref.animated);
+      rememberScene(node, sig, sky, s +
+        '<rect width="1280" height="800" fill="url(#vtext)"/><rect y="245" width="1280" height="200" fill="url(#vfloor)"/>', preview);
     }
     const skyColors = [
       ["363968", "ef98a2", "ffdf9b", "bd818b", "65567e", "253953"],
@@ -828,6 +918,8 @@
     if (wet === 4)
       svg +=
         '<path d="M1050 102L987 161L1016 155L945 239L1044 144L1012 150Z" fill="#fff7fa" style="filter:drop-shadow(0 0 9px #bcb6ff)"/>';
+    const sky = svg;
+    svg = "";
     state = 87;
     if (biome === "Ocean" || biome === "Ember")
       svg += shoreArt(biome === "Ember", night, wet > 1, sunX);
@@ -877,29 +969,8 @@
             lowC +
             '" opacity=".73" style="filter:blur(12px)"/>';
       }
-    if (snow || wet === 3 || wet === 4) {
-      const particles = many(snow ? 230 : 330, () => {
-        const x = Math.round(random() * 970 + 390),
-          y = Math.round(random() * 420 - 80);
-        return snow
-          ? `<circle cx="${x}" cy="${y}" r="${1 + random() * 3}" fill="#fff"/>`
-          : `<path d="M${x} ${y}l-6 17" stroke="#cbebff" stroke-width="1.6"/>`;
-      });
-      svg +=
-        '<g class="' +
-        (snow ? "flakes" : "showers") +
-        '" opacity="' +
-        (snow ? 0.85 : 0.38) +
-        '">' +
-        particles +
-        '<g transform="translate(0 -420)">' +
-        particles +
-        "</g></g>";
-    }
-    node.innerHTML =
-      svg +
-      '<rect width="1280" height="800" fill="url(#read)"/><rect width="1280" height="800" fill="url(#foot)"/>';
-    node.classList.toggle("moving", pref.animated);
+    rememberScene(node, sig, sky, svg +
+      '<rect width="1280" height="800" fill="url(#read)"/><rect width="1280" height="800" fill="url(#foot)"/>', preview);
   }
 
   function backdrop(card) {
@@ -988,10 +1059,13 @@
           cloud +
           "</g>";
       if (type === "rainy")
-        el.innerHTML =
-          '<g transform="translate(6 -3) scale(.9)">' +
-          cloud +
-          '</g><path stroke="#89d4ff" stroke-width="6" stroke-linecap="round" d="M31 72l-5 11m24-11-6 16m25-16-5 11"/>';
+        el.innerHTML = `
+          <path fill="url(#clouds)" d="M28 62a14 14 0 1 1 1-28 21 21 0 0 1 40-3 16 16 0 1 1 3 31Z"/>
+          <g fill="none" stroke="#89d4ff" stroke-width="6" stroke-linecap="round">
+            <line x1="31" y1="72" x2="26" y2="83"/>
+            <line x1="50" y1="72" x2="44" y2="88"/>
+            <line x1="69" y1="72" x2="64" y2="83"/>
+          </g>`;
     });
     all(".txt text").forEach((el, i) => {
       const txt = el.textContent;

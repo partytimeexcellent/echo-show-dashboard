@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.3.0";
+  var VERSION = "2.3.1";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -1073,8 +1073,8 @@
       scene.dataset.scene = key;
       scene.innerHTML = EchoFocus.soundscape(theme, phase);
       this.shadowRoot.querySelector(".welcome strong").textContent = "Good\n" + (phase === "night" ? "evening" : phase);
-      this._bars = scene.querySelector(".soundBars");
-      this._bars.setAttribute("d", EchoFocus.soundBars(0));
+      this._drawBars = EchoFocus.soundBars(scene.querySelector(".soundBars"));
+      this._drawBars(0);
     }
     if (this._soundClock) return;
     this._soundClock = every(() => this._paintSoundscape(), 60000);
@@ -1086,8 +1086,8 @@
       this._soundMotion = every(() => {
         if (document.hidden || !this._brEl.classList.contains("hidden") ||
             !this._spEl.classList.contains("hidden") || !this._quEl.classList.contains("hidden")) return;
-        this._bars.setAttribute("d", EchoFocus.soundBars(performance.now() / 1000));
-      }, 60);
+        this._drawBars(performance.now() / 1000);
+      }, 50);
     };
     this._motionQuery.addEventListener("change", this._motionChanged);
     this._motionChanged();
