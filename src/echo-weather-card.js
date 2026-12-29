@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.4.0";
+  var VERSION = "2.5.1";
 
 
   // ---------- small helpers ----------
@@ -61,29 +61,37 @@
   };
 
 
-  // Temperature (°F) -> colour, used for the high-temperature line.
-  var TEMP_STOPS = [
-    [20, "#7e57c2"],
-    [32, "#2196f3"],
-    [45, "#4fc3f7"],
-    [58, "#8bc34a"],
-    [70, "#ffc107"],
-    [82, "#ff9800"],
-    [95, "#f44336"],
+  // Fixed Fahrenheit anchors keep a given temperature consistent across forecasts.
+  // Daily ranges stay warm/cool even on freezing days or hot nights.
+  const HIGH_STOPS = [
+    [-10, "#fffdf2"], [20, "#fff6c4"], [32, "#fff08c"],
+    [42, "#ffdd63"], [52, "#ffae43"], [65, "#ff973e"],
+    [80, "#ff804c"], [95, "#ff575c"], [110, "#ff4787"],
+  ];
+  const LOW_STOPS = [
+    [-20, "#f6adff"], [15, "#c399ff"], [28, "#938cff"],
+    [32, "#698fff"], [42, "#46ceff"], [55, "#46e6e5"],
+    [70, "#71f5bd"], [90, "#baffb0"],
+  ];
+  // The hourly chart has one series, so it can use the entire spectrum.
+  const HOURLY_STOPS = [
+    ...LOW_STOPS.filter(([t]) => t <= 55),
+    [63, "#a3efab"], [70, "#ffdc68"],
+    ...HIGH_STOPS.filter(([t]) => t >= 80),
   ];
 
-  function tempColor(tF) {
+  function tempColor(tF, stops) {
     if (tF === null) return "#ffffff";
-    if (tF <= TEMP_STOPS[0][0]) return TEMP_STOPS[0][1];
-    for (var i = 1; i < TEMP_STOPS.length; i++) {
-      if (tF <= TEMP_STOPS[i][0]) {
-        var a = TEMP_STOPS[i - 1], b = TEMP_STOPS[i];
+    if (tF <= stops[0][0]) return stops[0][1];
+    for (var i = 1; i < stops.length; i++) {
+      if (tF <= stops[i][0]) {
+        var a = stops[i - 1], b = stops[i];
         var t = (tF - a[0]) / (b[0] - a[0]);
         var ca = hexToRgb(a[1]), cb = hexToRgb(b[1]);
         return rgbToHex([lerp(ca[0], cb[0], t), lerp(ca[1], cb[1], t), lerp(ca[2], cb[2], t)]);
       }
     }
-    return TEMP_STOPS[TEMP_STOPS.length - 1][1];
+    return stops[stops.length - 1][1];
   }
 
   function aqiColor(a) {
@@ -984,15 +992,15 @@
 
     var ent = this._forecastEntity();
     var shadowOn = this._rootEl.classList.contains("shadow");
-    var sig = [this._mode, W, H, ent, shadowOn, data.length,
+    var st = this._state(ent);
+    var tUnit = st ? st.attributes.temperature_unit || "°F" : "°F";
+    var sig = [this._mode, W, H, ent, tUnit, shadowOn, data.length,
       JSON.stringify(data.map(function (d) { return [d.hi, d.lo, d.precip, d.prob, d.condition, d.top, d.wind, d.bearing]; }))].join("|");
     if (sig === this._chartSig) return;
     this._chartSig = sig;
 
     if (!data.length) { this._scrollEl.innerHTML = '<div class="empty">Forecast unavailable</div>'; return; }
 
-    var st = this._state(ent);
-    var tUnit = st ? st.attributes.temperature_unit || "°F" : "°F";
     var pUnit = st ? st.attributes.precipitation_unit || "in" : "in";
 
     var vh = window.innerHeight / 100;
@@ -1034,15 +1042,17 @@
     var t = "";
     var s = '<svg width="' + totalW + '" height="' + H + '" viewBox="0 0 ' + totalW + " " + H + '" xmlns="http://www.w3.org/2000/svg">';
 
-    // gradient for the high line, coloured by temperature at each point
-    var toFf = function (v) { return toF(v, tUnit); };
+    // Share colors between line stops and their corresponding point markers.
+    const upperStops = mode === "hourly" ? HOURLY_STOPS : HIGH_STOPS;
+    const highColors = his.map(value => tempColor(toF(value, tUnit), upperStops));
+    const lowColors = los.map(value => tempColor(toF(value, tUnit), LOW_STOPS));
     s += '<defs><linearGradient id="ewcHi" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + totalW + '" y2="0">';
     for (var i = 0; i < n; i++) {
-      if (his[i] !== null) s += '<stop offset="' + (xs[i] / totalW).toFixed(4) + '" stop-color="' + tempColor(toFf(his[i])) + '"/>';
+      if (his[i] !== null) s += '<stop offset="' + (xs[i] / totalW).toFixed(4) + '" stop-color="' + highColors[i] + '"/>';
     }
     s += '</linearGradient><linearGradient id="ewcLo" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + totalW + '" y2="0">';
     for (i = 0; i < n; i++) {
-      if (los[i] !== null) s += '<stop offset="' + (xs[i] / totalW).toFixed(4) + '" stop-color="' + tempColor(toFf(los[i])) + '"/>';
+      if (los[i] !== null) s += '<stop offset="' + (xs[i] / totalW).toFixed(4) + '" stop-color="' + lowColors[i] + '"/>';
     }
     s += '</linearGradient><filter id="ewcTs" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.85"/></filter></defs>';
 
@@ -1093,12 +1103,12 @@
     for (i = 0; i < n; i++) {
       if (his[i] !== null) {
         var y = yOf(his[i]);
-        s += '<circle cx="' + xs[i] + '" cy="' + y + '" r="' + (0.65 * vh) + '" fill="' + tempColor(toFf(his[i])) + '"/>';
+        s += '<circle cx="' + xs[i] + '" cy="' + y + '" r="' + (0.65 * vh) + '" fill="' + highColors[i] + '"/>';
         t += '<text x="' + xs[i] + '" y="' + (y - 1.3 * vh) + '" text-anchor="middle" font-size="' + fs + '" fill="#fff">' + Math.round(his[i]) + "°</text>";
       }
       if (los[i] !== null) {
         var yl = yOf(los[i]);
-        s += '<circle cx="' + xs[i] + '" cy="' + yl + '" r="' + (0.55 * vh) + '" fill="' + tempColor(toFf(los[i])) + '"/>';
+        s += '<circle cx="' + xs[i] + '" cy="' + yl + '" r="' + (0.55 * vh) + '" fill="' + lowColors[i] + '"/>';
         t += '<text x="' + xs[i] + '" y="' + (yl + fs * 1.05) + '" text-anchor="middle" font-size="' + fs + '" fill="rgba(255,255,255,0.85)">' + Math.round(los[i]) + "°</text>";
       }
     }
@@ -1123,9 +1133,7 @@
 
     s += '<g class="txt"' + (shadowOn ? ' filter="url(#ewcTs)"' : "") + ">" + t + "</g></svg>";
     this._scrollEl.innerHTML = s;
-    EchoFocus.polish(this._scrollEl.firstChild,data.map(function(row){
-      return Object.assign({},row,{hi:toFf(row.hi),lo:toFf(row.lo)});
-    }),this._mode==="hourly");
+    EchoFocus.polish(this._scrollEl.firstChild, data, mode === "hourly");
   };
 
   // ---------- source picker ----------

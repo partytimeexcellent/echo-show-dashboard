@@ -85,7 +85,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .moving .breeze {
-    animation: drifting 38s ease-in-out infinite alternate;
+    /* One design pixel per step, instead of repainting subpixel drift at 60 Hz. */
+    animation: drifting 38s steps(58) infinite alternate;
   }
   .moving .showers {
     animation: falling 1.65s linear infinite;

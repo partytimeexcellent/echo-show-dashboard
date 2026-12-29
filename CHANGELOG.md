@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1 — Forecast gradients and rendering performance
+
+- Daily highs and lows use separate warm and cool gradients. The hourly forecast uses a continuous temperature scale.
+- Vapor reuses palm artwork and groups leaf shapes to reduce the number of SVG elements.
+- Clouds drift in one-pixel steps. The Media waveform animates in its own layer above the landscape.
+
 ## 2.5.0 — Weather header and Settings
 
 - The weather header shows the date before a smaller clock next to navigation. Tap the temperature to change sources or the forecast graph to switch time ranges.

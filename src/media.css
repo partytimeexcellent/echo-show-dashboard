@@ -235,6 +235,14 @@
   height: 100%;
   display: block;
 }
+/* Keep waveform updates in a narrow layer above the static 700 × 890 scene. */
+.media .soundscape .soundWave {
+  position: absolute;
+  left: 0;
+  top: calc(100% * 520 / 890);
+  height: calc(100% * 140 / 890);
+  will-change: transform;
+}
 .media .welcome {
   margin: 4vh 0 auto;
   text-shadow: 0 0.4vh 2vh #16142966;

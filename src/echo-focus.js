@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.3.1";
+  var VERSION = "1.3.3";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -57,7 +57,11 @@
     const name = state.state.replace(/_/g, " ").toLowerCase();
     return lunarNames.findIndex((n) => n.toLowerCase() === name);
   }
+  // Seven fixed placements across Weather and Media. Reuse their seeded geometry.
+  const palmCache = new Map();
   function palms(x, y, s, flip = 1, fill = "#100c2c") {
+    const key = [x, y, s, flip, fill].join("/");
+    if (palmCache.has(key)) return palmCache.get(key);
     let seed = Math.floor(x * 39 + y * 91),
       crown = "";
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -93,6 +97,8 @@
         "Q" +
         xy(cx, cy + 3) +
         ' 0 5Z"/>';
+      // Group leaflets by side to keep the winding direction consistent.
+      const blades = { 1: "", "-1": "" };
       for (let j = 1; j <= 24; j++) {
         const t = j / 26,
           [u, v] = point(t),
@@ -116,8 +122,8 @@
             u + Math.cos(dir) * l * 0.48,
             v + Math.sin(dir) * l * 0.46,
           );
-          crown +=
-            '<path d="M' +
+          blades[side] +=
+            "M" +
             xy(u, v) +
             "Q" +
             mid +
@@ -127,12 +133,15 @@
             xy(uu + Math.cos(dir) * l * 0.34, vv + Math.sin(dir) * l * 0.33) +
             " " +
             xy(uu, vv) +
-            'Z"/>';
+            "Z";
         }
       }
+      crown += `<path d="${blades[1]}"/><path d="${blades[-1]}"/>`;
     }
     const lean = 54 + 42 * r();
-    return `<g transform="translate(${x} ${y}) scale(${flip * s} ${s})" fill="${fill}"><path d="M${lean} 240Q-18 59-4 0L4 0Q-7 66 ${lean + 20} 240Z"/><path d="M${lean} 240Q-18 59-4 0" fill="none" stroke="#f26fa2" stroke-width="2" opacity=".45"/><g transform="rotate(${r() * 26 - 13})">${crown}</g><ellipse cy="6" rx="11" ry="12"/></g>`;
+    const tree = `<g transform="translate(${x} ${y}) scale(${flip * s} ${s})" fill="${fill}"><path d="M${lean} 240Q-18 59-4 0L4 0Q-7 66 ${lean + 20} 240Z"/><path d="M${lean} 240Q-18 59-4 0" fill="none" stroke="#f26fa2" stroke-width="2" opacity=".45"/><g transform="rotate(${r() * 26 - 13})">${crown}</g><ellipse cy="6" rx="11" ry="12"/></g>`;
+    palmCache.set(key, tree);
+    return tree;
   }
 
   // A fixed seed keeps the sky still when the card reconnects.
@@ -257,7 +266,6 @@
            <stop offset="1" stop-color="${layers[3]}"/>
          </linearGradient>
          <linearGradient id="soundEdge"><stop stop-color="${sky}"/><stop offset=".55" stop-color="${night ? light : horizon}"/><stop offset="1" stop-color="${accent}"/></linearGradient>
-         <linearGradient id="soundSignal"><stop offset=".48" stop-color="${accent}"/><stop offset=".81" stop-color="${accent}" stop-opacity="0"/></linearGradient>
        <radialGradient id="soundGlow"><stop stop-color="${light}"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient>
         </defs>
         <path fill="url(#soundSky)" d="M0 0H700V890H0Z"/>
@@ -265,6 +273,9 @@
         <circle cx="406" cy="${y}" r="220" fill="url(#soundGlow)" opacity="${night ? 0.35 : 0.85}"/>
         <circle cx="406" cy="${y}" r="${night ? 59 : 83}" fill="${light}"/>
         ${waves}${landmark}
+      </svg>
+      <svg class="soundWave" viewBox="0 520 700 140" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="soundSignal"><stop offset=".48" stop-color="${accent}"/><stop offset=".81" stop-color="${accent}" stop-opacity="0"/></linearGradient></defs>
         <path class="soundBars" transform="translate(0 590)" stroke="url(#soundSignal)" stroke-width="3.1" stroke-linecap="round" opacity=".9"/>
       </svg>`;
   }
@@ -919,20 +930,6 @@
  <radialGradient id="rays"><stop stop-color="#ffe7a6"/><stop offset="1" stop-color="#ffa441"/></radialGradient>
  <linearGradient id="clouds" x2=".25" y2="1"><stop stop-color="#fffdf4"/><stop offset=".55" stop-color="#e9f0ff"/><stop offset="1" stop-color="#a6bad7"/></linearGradient>`,
     );
-    const fade = (a, b, t) =>
-      "rgb(" +
-      a
-        .map((n, j) => Math.round(n + (b[j] - n) * Math.max(0, Math.min(1, t))))
-        .join(",") +
-      ")";
-    const high = rows
-      .filter((r) => r.hi != null)
-      .map((r) => fade([255, 221, 138], [255, 133, 100], (r.hi - 58) / 20));
-    const low = rows
-      .filter((r) => r.lo != null)
-      .map((r) => fade([128, 209, 255], [192, 163, 255], (r.lo - 43) / 12));
-    all("#ewcHi stop").forEach((s, i) => set(s, { "stop-color": high[i] }));
-    all("#ewcLo stop").forEach((s, i) => set(s, { "stop-color": low[i] }));
     const paths = all(":scope > path[stroke]");
     if (
       !hours &&
@@ -950,16 +947,8 @@
         '<path fill="url(#band)" d="' + band + ' Z"/>',
       );
     }
-    const points = [];
-    let ih = 0,
-      il = 0;
-    rows.forEach((row) => {
-      if (row.hi != null) points.push(high[ih++]);
-      if (row.lo != null) points.push(low[il++]);
-    });
-    all(":scope > circle").forEach((c, i) =>
+    all(":scope > circle").forEach((c) =>
       set(c, {
-        fill: points[i],
         stroke: "#152333",
         "stroke-width": 2 * unit,
         r: 6.8 * unit,

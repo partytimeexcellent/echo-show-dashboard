@@ -58,9 +58,53 @@ const { pathToFileURL } = require("node:url");
       });
       assert.equal(combinations, 28);
     }
+    // Daily highs and lows must still vary in a mild week. Check the rendered
+    // SVG after theme styling, including sparse data and equivalent Celsius input.
+    const gradients = await page.evaluate(() => {
+      const entity = card._forecastEntity();
+      const key = entity + "|daily";
+      const original = card._forecasts[key];
+      const attrs = card._state(entity).attributes;
+      const unit = attrs.temperature_unit;
+      function colors(high, low, celsius = false) {
+        attrs.temperature_unit = celsius ? "°C" : "°F";
+        const convert = t => t == null || !celsius ? t : (t - 32) * 5 / 9;
+        card._forecasts[key] = original.map((row, i) => ({
+          ...row, temperature: convert(high[i]), templow: convert(low[i]),
+        }));
+        card._renderChart();
+        const svg = card._scrollEl.firstChild;
+        const stops = id => Array.from(svg.querySelectorAll(id + " stop"), stop => stop.getAttribute("stop-color"));
+        return {
+          high: stops("#ewcHi"), low: stops("#ewcLo"),
+          points: Array.from(svg.querySelectorAll(":scope > circle"), c => c.getAttribute("fill")),
+        };
+      }
+      const highs = [50, 51, 52, 46, 49, 54, 53], lows = [44, 40, 39, 34, 42, 41, 37];
+      const result = [
+        colors(highs, lows), colors(highs, lows, true),
+        colors([15, 25, 31, 32, 33, 36, 40], [-5, 3, 8, 15, 20, 25, 28]),
+        colors([81, 87, 94, 96, 98, 102, 108], [55, 61, 65, 70, 73, 77, 80]),
+        colors([50, null, 54, 52, 53, 51, 55], [40, 41, null, 45, 42, 44, 43]),
+      ];
+      attrs.temperature_unit = unit;
+      card._forecasts[key] = original;
+      card._renderChart();
+      return result;
+    });
+    assert.deepEqual(gradients[0], gradients[1]);
+    for (const { high, low, points } of gradients) {
+      assert.equal(new Set(high).size, high.length);
+      assert.equal(new Set(low).size, low.length);
+      assert.deepEqual([...high, ...low].sort(), points.sort());
+    }
+    assert.equal(gradients[0].points.length, 14);
+    assert.equal(gradients[4].points.length, 12);
     assert.equal(await page.locator(".weather .seg").count(), 0);
     await click(".fc");
     assert.equal(await page.evaluate(() => card._mode), "hourly");
+    const hourlyColors = await page.locator("#ewcHi stop").evaluateAll(stops => stops.map(s => s.getAttribute("stop-color")));
+    assert.ok(new Set(hourlyColors).size > 4);
     assert.ok(await page.locator(".scroller svg").count());
     await click(".fc");
     assert.equal(await page.evaluate(() => card._mode), "daily");
