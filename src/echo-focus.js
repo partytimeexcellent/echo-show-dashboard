@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.3.6";
+  var VERSION = "1.3.7";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -310,32 +310,35 @@
     };
   }
 
-  // Two identical tiles slide together. Keep precipitation out of the
+  // Identical tiles slide together. Keep precipitation out of the
   // landscape SVG so the WebView can composite it without painting the scenery.
-  function precipitation(sky, wet, vapor) {
+  function precipitation(sky, wet, vapor, hail) {
     const old = sky.nextElementSibling;
     if (old?.classList.contains("precipLayer")) old.remove();
     if (![3, 4, 6].includes(wet)) return;
-    const snow = wet === 6;
+    const frozen = wet === 6;
     let seed = 8137;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const d = Array.from({ length: snow ? 170 : 230 }, () => {
-      const x = Math.round(1280 * random()), y = Math.floor(420 * random());
-      const r = 1 + Math.floor(3 * random());
-      const mark = snow
+    // Rotating snow covers the masked sky with narrower tiles than skewed rain.
+    const snow = frozen && !hail;
+    const width = snow ? 1152 : 1536;
+    const d = Array.from({ length: hail ? 130 : snow ? 153 : 276 }, () => {
+      const x = Math.round(width * random()), y = Math.floor(420 * random());
+      const r = snow ? 1 + Math.floor(5 * random() ** 1.7) : 2 + Math.floor(2 * random());
+      const mark = frozen
         ? `m-${r} 0a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0`
         : "v17";
       // Wrap marks crossing either edge of the tile.
       return `M${x} ${y}${mark}` +
         (y > 401 ? `M${x} ${y-420}${mark}` : "") +
-        (snow && y < r ? `M${x} ${y+420}${mark}` : "");
+        (frozen && y < r ? `M${x} ${y+420}${mark}` : "");
     }).join("");
-    const paint = snow ? 'fill="white" opacity=".85"'
+    const paint = hail ? 'fill="#cceaff" opacity=".96"'
+      : frozen ? 'fill="white" opacity=".85"'
       : `fill="none" stroke="${vapor ? "#87eaff" : "#cbebff"}" stroke-width="1.7" opacity="${vapor ? .54 : .38}"`;
-    const tile = `<svg viewBox="0 0 1280 420" preserveAspectRatio="none"><path ${paint} d="${d}"/></svg>`;
-    const track = `<div class="${snow ? "flakes" : "showers"}">${tile}${tile}</div>`;
-    const layer = snow ? track : `<div class="rainSlant">${track}</div>`;
-    sky.insertAdjacentHTML("afterend", `<div class="precipLayer" aria-hidden="true">${layer}</div>`);
+    const tile = `<svg viewBox="0 0 ${width} 420" preserveAspectRatio="none"><path ${paint} d="${d}"/></svg>`;
+    const kind = hail ? "hail" : frozen ? "flakes" : "showers";
+    sky.insertAdjacentHTML("afterend", `<div class="precipLayer" aria-hidden="true"><div class="precipSlant${snow ? ' snowDrift' : ''}"><div class="${kind}">${tile.repeat(snow ? 4 : 2)}</div></div></div>`);
   }
 
   // Keep only the current forecast and the neutral Clock/Climate scene.
@@ -419,10 +422,11 @@
       }[condition] || 0;
     const palette = preview || window.EchoShow.theme().name;
     const lunarIndex = Math.max(0, moonIndex(moon));
-    const sig = [phase, wet, palette, lunarIndex, animated].join("/");
+    const hail = condition === "hail";
+    const sig = [phase, hail ? "hail" : wet, palette, lunarIndex, animated].join("/");
     if (node.dataset.scene === sig) return;
     node.dataset.scene = sig;
-    precipitation(node, wet, palette === "Vapor");
+    precipitation(node, wet, palette === "Vapor", hail);
     node.classList.toggle("moving", !!animated);
     const cached = !preview && innerWidth === 1280 && innerHeight === 800 && scenes.get(sig);
     if (cached) {

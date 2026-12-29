@@ -151,15 +151,21 @@
     linear-gradient(to right, transparent 20%, #000 65%);
   mask-composite: intersect;
 }
-/* Tilt the whole rain track so the stroke and its motion share one axis.
-   The top anchor keeps the right edge covered. The left edge is masked. */
-.weather .rainSlant {
+/* Tilt the entire precipitation track so particles follow the wind.
+   Extra width on the left keeps the masked sky full at the maximum tilt. */
+.weather .precipSlant {
   height: 100%;
+  width: 120%;
+  margin-left: -20%;
   transform-origin: left top;
-  transform: skewX(19.44deg);
+  transform: skewX(var(--precip-angle, 19.44deg));
 }
-.weather .precipLayer .showers,
-.weather .precipLayer .flakes {
+@media (prefers-reduced-motion: no-preference) {
+  .weather .moving + .precipLayer .precipSlant {
+    transition: transform 1.2s ease-in-out;
+  }
+}
+.weather .precipSlant > div {
   height: 200%;
 }
 .weather .precipLayer svg {
@@ -167,4 +173,24 @@
   width: 100%;
   height: 50%;
   overflow: hidden;
+}
+
+/* Rotate instead of shearing round flakes. Center three tiles over the
+   visible sky (20–100%); a fourth slides in over one animation cycle. */
+.weather .precipSlant.snowDrift {
+  position: absolute;
+  left: 15%;
+  top: -100%;
+  margin-left: 0;
+  width: 90%;
+  height: 300%;
+  transform-origin: center;
+  transform: rotate(calc(0deg - var(--precip-angle, 19.44deg)));
+}
+.weather .snowDrift > .flakes {
+  height: calc(400% / 3);
+  --tile-shift: -25%;
+}
+.weather .snowDrift svg {
+  height: 25%;
 }

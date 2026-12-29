@@ -92,7 +92,10 @@
     animation: falling 1.65s linear infinite;
   }
   .moving + .precipLayer .flakes {
-    animation: falling 14s linear infinite;
+    animation: falling 11s linear infinite;
+  }
+  .moving + .precipLayer .hail {
+    animation: falling 1.2s linear infinite;
   }
   @keyframes drifting {
     to {
@@ -101,7 +104,7 @@
   }
   @keyframes falling {
     from {
-      transform: translate3d(0, -50%, 0);
+      transform: translate3d(0, var(--tile-shift, -50%), 0);
     }
     to {
       transform: translate3d(0, 0, 0);

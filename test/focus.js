@@ -55,28 +55,40 @@ const { pathToFileURL } = require("node:url");
             if (!!layer !== wet) throw Error("Stale precipitation " + sky.dataset.scene);
             if (wet) {
               const tiles = layer.querySelectorAll("svg");
-              if (tiles.length !== 2 || !tiles[0].isEqualNode(tiles[1]))
+              if (tiles.length !== (condition === "snowy" ? 4 : 2) || !Array.from(tiles).every(t => t.isEqualNode(tiles[0])))
                 throw Error("Mismatched precipitation tiles");
-              if (layer.querySelector(".showers, .flakes").getAnimations().length !== 1)
+              if (layer.querySelector(".showers, .flakes, .hail").getAnimations().length !== 1)
                 throw Error("Precipitation animation missing");
             }
             phases.add(sky.dataset.scene);
           }
         }
-        for (const condition of ["rainy", "pouring", "lightning-rainy", "snowy"]) {
+        for (const condition of ["rainy", "pouring", "lightning-rainy", "snowy", "snowy-rainy", "hail"]) {
           EchoFocus.landscape(sky, hass, condition, moon, true);
-          const track = sky.parentElement.querySelector(".showers, .flakes");
+          const track = sky.parentElement.querySelector(".showers, .flakes, .hail");
+          const expected = condition === "hail" ? "hail" : condition.startsWith("snowy") ? "flakes" : "showers";
+          if (!track.classList.contains(expected)) throw Error("Wrong precipitation type");
           const motion = track.getAnimations()[0];
           motion.pause();
           const duration = motion.effect.getTiming().duration;
           const tile = track.firstElementChild;
+          const snow = expected === "flakes";
+          if (snow) {
+            track.parentElement.style.transition = "none";
+            track.parentElement.style.setProperty("--precip-angle", "48deg");
+            const radii = tile.querySelector("path").getAttribute("d").match(/a[0-9]+/g);
+            if (new Set(radii).size < 3) throw Error("Missing snow size variation");
+          }
           motion.currentTime = 0;
           const start = tile.getScreenCTM();
-          const seam = track.lastElementChild.getScreenCTM();
+          const seam = tile.nextElementSibling.getScreenCTM();
+          if (snow && (Math.abs(start.a * start.c + start.b * start.d) > .001 ||
+              Math.abs(Math.hypot(start.a, start.b) - Math.hypot(start.c, start.d)) > .001))
+            throw Error("Wind distorted snowflakes");
           motion.currentTime = duration / 2;
           const mid = tile.getScreenCTM();
           const dx = mid.e - start.e, dy = mid.f - start.f;
-          if (!(dy > 0) || Math.abs(dx / dy - (condition === "snowy" ? 0 : 6 / 17)) > .001)
+          if (!(dy > 0) || Math.abs(dx / dy - (snow ? Math.tan(48 * Math.PI / 180) : 6 / 17)) > .001)
             throw Error("Wrong precipitation direction");
           if (Math.hypot(start.e + 2 * dx - seam.e, start.f + 2 * dy - seam.f) > .1)
             throw Error("Precipitation loop jumps");
@@ -97,6 +109,47 @@ const { pathToFileURL } = require("node:url");
       return !!sky.querySelector("image");
     });
     await page.waitForFunction(() => card._fxEl.querySelector("image")?.getBBox().width === 1280);
+    const angles = await page.evaluate(() => {
+      EchoShow.prefs.set("weather_animations", true);
+      const w = states["weather.home"];
+      const original = { state: w.state, attributes: w.attributes };
+      for (const condition of ["snowy", "snowy-rainy"]) {
+        w.state = condition;
+        let previous, speed = 0;
+        for (const wind_speed of [0, 10, 24, 35, 60]) {
+          w.attributes = { ...original.attributes, wind_speed, wind_speed_unit: "mph" };
+          card._renderFx();
+          const slant = card._fxEl.querySelector(".snowDrift");
+          const motion = slant.firstElementChild.getAnimations()[0];
+          const tilt = parseFloat(slant.style.getPropertyValue("--precip-angle"));
+          const vertical = motion.playbackRate * Math.cos(tilt * Math.PI / 180) / motion.effect.getTiming().duration;
+          if (previous && (motion !== previous || Math.abs(motion.currentTime - 3000) > 1))
+            throw Error("Snow jumped when wind changed");
+          if (wind_speed === 60 ? Math.abs(vertical - speed) > 1e-9 : vertical <= Math.max(speed, 1 / 14000))
+            throw Error("Unexpected snow speed");
+          motion.currentTime = 3000;
+          previous = motion;
+          speed = vertical;
+        }
+      }
+      const result = ["rainy", "snowy", "snowy-rainy", "hail"].map(condition => {
+        w.state = condition;
+        let track;
+        return [[0,"mph"], [3,"mph"], [10,"mph"], [16.09,"km/h"], [4.47,"m/s"],
+          [8.69,"kn"], [25,"mph"], [60,"mph"], [null,"mph"]].map(([wind_speed, wind_speed_unit]) => {
+          w.attributes = { ...original.attributes, wind_speed, wind_speed_unit };
+          card._renderFx();
+          const slant = card._fxEl.querySelector(".precipSlant");
+          if (track && track !== slant.firstElementChild) throw Error("Wind restarted precipitation");
+          track = slant.firstElementChild;
+          return parseFloat(slant.style.getPropertyValue("--precip-angle"));
+        });
+      });
+      Object.assign(w, original);
+      card._renderFx();
+      return result;
+    });
+    for (const series of angles) assert.deepEqual(series, [0, 6, 20, 20, 20, 20, 48, 48, 19.44]);
     const rainIcons = await page.evaluate(() => {
       const conditions = ["rainy", "pouring", "lightning-rainy", "snowy-rainy"];
       const results = [];

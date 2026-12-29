@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.5 — Wind-responsive precipitation
+
+- Rain, snow and hail lean farther right as wind picks up. Round snowflakes vary in size, fall faster even in calm weather and accelerate with the wind without restarting the animation.
+
 ## 2.5.4 — Rightward weather motion
 
 - Rain travels down and right. Rain, downpour, sleet and thunderstorm icons follow the same direction, as do lightning bolts in the landscape. Snow and hail still fall vertically.

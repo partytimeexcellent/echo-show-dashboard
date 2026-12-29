@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.5.3";
+  var VERSION = "2.5.4";
 
 
   // ---------- small helpers ----------
@@ -837,6 +837,17 @@
     root.querySelector(".facts").innerHTML = facts.join("");
   };
 
+  function precipitationWindMph(speed, unit) {
+    const mphPerUnit = {
+      mph: 1, "mi/h": 1, "km/h": 1 / 1.609344, kph: 1 / 1.609344,
+      "m/s": 2.236936, "ft/s": 0.681818, kn: 1.150779, kt: 1.150779,
+      kts: 1.150779, knots: 1.150779,
+    };
+    const factor = mphPerUnit[String(unit).trim().toLowerCase()];
+    if (!Number.isFinite(speed) || speed < 0 || !Number.isFinite(factor)) return null;
+    return speed * factor;
+  }
+
   EchoWeatherCard.prototype._renderFx = function () {
     if (EchoShow.prefs.get("weather_sky") === false) {
       this._fxEl.innerHTML = "";
@@ -844,13 +855,26 @@
     }
     if (!this._fxEl.firstChild) this._fxEl.innerHTML = EchoFocus.skyTag;
     var animated = EchoShow.prefs.get("weather_animations");
+    const cur = this._current();
     EchoFocus.landscape(
       this._fxEl.firstChild,
       this._hass,
-      this._current().condition,
+      cur.condition,
       this._state(this._config.moon),
       animated == null ? this._config.animations !== false : animated
     );
+    // A wind update must not restart the loop or invalidate the landscape.
+    const slant = this._fxEl.querySelector(".precipSlant");
+    if (!slant) return;
+    const mph = precipitationWindMph(cur.wind, cur.windUnit);
+    const angle = mph === null ? 19.44 : Math.min(48, Math.round(mph * 2));
+    slant.style.setProperty("--precip-angle", angle + "deg");
+    if (slant.classList.contains("snowDrift")) {
+      // Compensate for tilt so vertical speed also increases, doubling at 35 mph.
+      const rate = (1 + Math.min(mph ?? 0, 35) / 35) / Math.cos(angle * Math.PI / 180);
+      const motion = slant.firstElementChild.getAnimations?.()[0];
+      if (motion && motion.playbackRate !== rate) motion.playbackRate = rate;
+    }
   };
 
   // ---------- forecast processing ----------
