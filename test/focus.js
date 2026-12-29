@@ -57,11 +57,29 @@ const { pathToFileURL } = require("node:url");
               const tiles = layer.querySelectorAll("svg");
               if (tiles.length !== 2 || !tiles[0].isEqualNode(tiles[1]))
                 throw Error("Mismatched precipitation tiles");
-              if (layer.firstElementChild.getAnimations().length !== 1)
+              if (layer.querySelector(".showers, .flakes").getAnimations().length !== 1)
                 throw Error("Precipitation animation missing");
             }
             phases.add(sky.dataset.scene);
           }
+        }
+        for (const condition of ["rainy", "snowy"]) {
+          EchoFocus.landscape(sky, hass, condition, moon, true);
+          const track = sky.parentElement.querySelector(".showers, .flakes");
+          const motion = track.getAnimations()[0];
+          motion.pause();
+          const duration = motion.effect.getTiming().duration;
+          const tile = track.firstElementChild;
+          motion.currentTime = 0;
+          const start = tile.getScreenCTM();
+          const seam = track.lastElementChild.getScreenCTM();
+          motion.currentTime = duration / 2;
+          const mid = tile.getScreenCTM();
+          const dx = mid.e - start.e, dy = mid.f - start.f;
+          if (!(dy > 0) || Math.abs(dx / dy - (condition === "rainy" ? -6 / 17 : 0)) > .001)
+            throw Error("Wrong precipitation direction");
+          if (Math.hypot(start.e + 2 * dx - seam.e, start.f + 2 * dy - seam.f) > .1)
+            throw Error("Precipitation loop jumps");
         }
         EchoFocus.landscape(sky, hass, "rainy", moon, false);
         if (sky.parentElement.querySelector(".showers").getAnimations().length)

@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.3.4";
+  var VERSION = "1.3.5";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -324,7 +324,7 @@
       const r = 1 + Math.floor(3 * random());
       const mark = snow
         ? `m-${r} 0a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0`
-        : "l-6 17";
+        : "v17";
       // Wrap marks crossing either edge of the tile.
       return `M${x} ${y}${mark}` +
         (y > 401 ? `M${x} ${y-420}${mark}` : "") +
@@ -333,7 +333,9 @@
     const paint = snow ? 'fill="white" opacity=".85"'
       : `fill="none" stroke="${vapor ? "#87eaff" : "#cbebff"}" stroke-width="1.7" opacity="${vapor ? .54 : .38}"`;
     const tile = `<svg viewBox="0 0 1280 420" preserveAspectRatio="none"><path ${paint} d="${d}"/></svg>`;
-    sky.insertAdjacentHTML("afterend", `<div class="precipLayer" aria-hidden="true"><div class="${snow ? "flakes" : "showers"}">${tile}${tile}</div></div>`);
+    const track = `<div class="${snow ? "flakes" : "showers"}">${tile}${tile}</div>`;
+    const layer = snow ? track : `<div class="rainSlant">${track}</div>`;
+    sky.insertAdjacentHTML("afterend", `<div class="precipLayer" aria-hidden="true">${layer}</div>`);
   }
 
   // Keep only the current forecast and the neutral Clock/Climate scene.

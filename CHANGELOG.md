@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.3 — Rain direction
+
+- Rain now travels down and left along the angle of each streak. The animation loops seamlessly and snow continues to fall vertically.
+
 ## 2.5.2 — Echo Show 8 rendering performance
 
 - At 1280 × 800, reuse up to two landscape backgrounds while keeping moving clouds and precipitation separate.
