@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.4 — Rightward weather motion
+
+- Rain travels down and right. Rain, downpour, sleet and thunderstorm icons follow the same direction, as do lightning bolts in the landscape. Snow and hail still fall vertically.
+
 ## 2.5.3 — Rain direction
 
 - Rain now travels down and left along the angle of each streak. The animation loops seamlessly and snow continues to fall vertically.

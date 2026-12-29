@@ -152,11 +152,11 @@
   mask-composite: intersect;
 }
 /* Tilt the whole rain track so the stroke and its motion share one axis.
-   The bottom anchor keeps the right edge covered. The left edge is masked. */
+   The top anchor keeps the right edge covered. The left edge is masked. */
 .weather .rainSlant {
   height: 100%;
-  transform-origin: left bottom;
-  transform: skewX(-19.44deg);
+  transform-origin: left top;
+  transform: skewX(19.44deg);
 }
 .weather .precipLayer .showers,
 .weather .precipLayer .flakes {

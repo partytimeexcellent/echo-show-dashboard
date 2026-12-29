@@ -63,7 +63,7 @@ const { pathToFileURL } = require("node:url");
             phases.add(sky.dataset.scene);
           }
         }
-        for (const condition of ["rainy", "snowy"]) {
+        for (const condition of ["rainy", "pouring", "lightning-rainy", "snowy"]) {
           EchoFocus.landscape(sky, hass, condition, moon, true);
           const track = sky.parentElement.querySelector(".showers, .flakes");
           const motion = track.getAnimations()[0];
@@ -76,7 +76,7 @@ const { pathToFileURL } = require("node:url");
           motion.currentTime = duration / 2;
           const mid = tile.getScreenCTM();
           const dx = mid.e - start.e, dy = mid.f - start.f;
-          if (!(dy > 0) || Math.abs(dx / dy - (condition === "rainy" ? -6 / 17 : 0)) > .001)
+          if (!(dy > 0) || Math.abs(dx / dy - (condition === "snowy" ? 0 : 6 / 17)) > .001)
             throw Error("Wrong precipitation direction");
           if (Math.hypot(start.e + 2 * dx - seam.e, start.f + 2 * dy - seam.f) > .1)
             throw Error("Precipitation loop jumps");
@@ -97,18 +97,33 @@ const { pathToFileURL } = require("node:url");
       return !!sky.querySelector("image");
     });
     await page.waitForFunction(() => card._fxEl.querySelector("image")?.getBBox().width === 1280);
-    const rainIcon = await page.evaluate(() => {
-      const key = card._forecastEntity() + "|daily";
-      const original = card._forecasts[key];
-      card._forecasts[key] = original.map(r => ({ ...r, condition: "rainy" }));
+    const rainIcons = await page.evaluate(() => {
+      const conditions = ["rainy", "pouring", "lightning-rainy", "snowy-rainy"];
+      const results = [];
+      for (const mode of ["daily", "hourly"]) {
+        const key = card._forecastEntity() + "|" + mode;
+        const original = card._forecasts[key];
+        card._mode = mode;
+        const group = mode === "daily" ? 1 : card._config.hourly_group || 2;
+        card._forecasts[key] = original.map((r, i) => ({
+          ...r, datetime: new Date(Date.now() + i * 3600000 * (mode === "daily" ? 24 : 1)).toISOString(),
+          condition: conditions[Math.floor(i / group) % conditions.length],
+        }));
+        card._renderChart();
+        const icons = card._scrollEl.firstChild.querySelectorAll(":scope > svg");
+        results.push(conditions.map((_, i) => {
+          const lines = [...icons[i].querySelectorAll("line")];
+          return lines.every(l => +l.getAttribute("x2") > +l.getAttribute("x1") &&
+            +l.getAttribute("y2") > +l.getAttribute("y1")) ? lines.length : -1;
+        }));
+        if (icons[0].querySelector('[style*="filter"]')) throw Error("Filtered rain icon");
+        card._forecasts[key] = original;
+      }
+      card._mode = "daily";
       card._renderChart();
-      const icon = card._scrollEl.querySelector("svg svg");
-      const result = [icon.querySelectorAll("line").length, !!icon.querySelector('[style*="filter"]')];
-      card._forecasts[key] = original;
-      card._renderChart();
-      return result;
+      return results;
     });
-    assert.deepEqual(rainIcon, [3, false]);
+    assert.deepEqual(rainIcons, [[3, 5, 1, 2], [3, 5, 1, 2]]);
     // Daily highs and lows must still vary in a mild week. Check the rendered
     // SVG after theme styling, including sparse data and equivalent Celsius input.
     const gradients = await page.evaluate(() => {

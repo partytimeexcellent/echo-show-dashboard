@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.3.5";
+  var VERSION = "1.3.6";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -518,7 +518,7 @@
           "</g>";
       if (wet === 4)
         s +=
-          '<path d="M963 101l-53 65 31-6-54 67 90-89-36 9z" fill="#fff6ae"/>';
+          '<path d="M901 101l53 65-31-6 54 67-90-89 36 9z" fill="#fff6ae"/>';
       const sky = s;
       s =
         '<rect y="226" width="1280" height="574" fill="#0f0a2a"/><rect y="226" width="1280" height="151" fill="url(#vsea)"/><path d="M0 226H1280" stroke="#6efffc" stroke-width="2"/>';
@@ -919,7 +919,7 @@
     }
     if (wet === 4)
       svg +=
-        '<path d="M1050 102L987 161L1016 155L945 239L1044 144L1012 150Z" fill="#fff7fa" style="filter:drop-shadow(0 0 9px #bcb6ff)"/>';
+        '<path d="M945 102L1008 161L979 155L1050 239L951 144L983 150Z" fill="#fff7fa" style="filter:drop-shadow(0 0 9px #bcb6ff)"/>';
     const sky = svg;
     svg = "";
     state = 87;
@@ -1064,9 +1064,9 @@
         el.innerHTML = `
           <path fill="url(#clouds)" d="M28 62a14 14 0 1 1 1-28 21 21 0 0 1 40-3 16 16 0 1 1 3 31Z"/>
           <g fill="none" stroke="#89d4ff" stroke-width="6" stroke-linecap="round">
-            <line x1="31" y1="72" x2="26" y2="83"/>
-            <line x1="50" y1="72" x2="44" y2="88"/>
-            <line x1="69" y1="72" x2="64" y2="83"/>
+            <line x1="26" y1="72" x2="31" y2="83"/>
+            <line x1="47" y1="72" x2="53" y2="88"/>
+            <line x1="64" y1="72" x2="69" y2="83"/>
           </g>`;
     });
     all(".txt text").forEach((el, i) => {

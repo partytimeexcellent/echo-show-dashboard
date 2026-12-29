@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.5.2";
+  var VERSION = "2.5.3";
 
 
   // ---------- small helpers ----------
@@ -147,10 +147,10 @@
 
   function drops(n, color, heavy) {
     var out = "";
-    var xs = n === 3 ? [38, 52, 66] : [32, 43, 54, 65, 76];
+    var xs = n === 3 ? [36, 50, 64] : [28, 39, 50, 61, 72];
     for (var i = 0; i < xs.length; i++) {
       var y = 82 + (i % 2) * 5;
-      out += '<line x1="' + xs[i] + '" y1="' + y + '" x2="' + (xs[i] - 4) + '" y2="' + (y + (heavy ? 13 : 9)) +
+      out += '<line x1="' + xs[i] + '" y1="' + y + '" x2="' + (xs[i] + 4) + '" y2="' + (y + (heavy ? 13 : 9)) +
         '" stroke="' + color + '" stroke-width="' + (heavy ? 4 : 3.5) + '" stroke-linecap="round"/>';
     }
     return out;
@@ -166,7 +166,7 @@
   }
 
   function bolt() {
-    return '<polygon points="54,70 42,88 51,88 46,102 62,82 53,82 58,70" fill="#ffd740"/>';
+    return '<polygon points="50,70 62,88 53,88 58,102 42,82 51,82 46,70" fill="#ffd740"/>';
   }
 
   function fogLines() {
@@ -200,7 +200,7 @@
       case "snowy":
         return cloud(light, 0, -6, 1) + flakes();
       case "snowy-rainy":
-        return cloud(light, 0, -6, 1) + '<line x1="40" y1="84" x2="36" y2="94" stroke="#64b5f6" stroke-width="3.5" stroke-linecap="round"/><line x1="64" y1="84" x2="60" y2="94" stroke="#64b5f6" stroke-width="3.5" stroke-linecap="round"/><circle cx="52" cy="92" r="3.2" fill="#fff"/>';
+        return cloud(light, 0, -6, 1) + '<line x1="38" y1="84" x2="42" y2="94" stroke="#64b5f6" stroke-width="3.5" stroke-linecap="round"/><line x1="62" y1="84" x2="66" y2="94" stroke="#64b5f6" stroke-width="3.5" stroke-linecap="round"/><circle cx="52" cy="92" r="3.2" fill="#fff"/>';
       case "hail":
         return cloud(light, 0, -6, 1) + '<g fill="#dbeafe"><circle cx="40" cy="88" r="4"/><circle cx="54" cy="95" r="4"/><circle cx="66" cy="87" r="4"/></g>';
       case "fog":
