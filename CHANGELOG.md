@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1 — HACS catalog validation
+
+- Run every HACS check for the shared dashboard package. No display configuration changes are required.
+
 ## 2.8.0 — Two displays, one HACS installation
 
 - Add Echo Bedside 1.10.0 for 960 × 480 displays with device alarms, a configurable lamp shortcut, night sounds, weather and separate weekday and weekend schedules.

@@ -1,5 +1,5 @@
 /*!
- * Echo Show Dashboard 2.8.0
+ * Echo Show Dashboard 2.8.1
  * https://github.com/partytimeexcellent/echo-show-dashboard
  * echo-focus 1.3.8, echo-show-common 3.4.0, echo-weather-card 2.5.5, echo-clock-card 4.4.0, ../legacy/echo-bedside-card 1.1.0, echo-media-card 2.3.2, echo-climate-card 2.3.0, echo-notify 2.1.0
  * License: MIT
@@ -13539,8 +13539,8 @@ input{width:45vw;accent-color:var(--accent);height:9vh;vertical-align:middle}
 })();
 
 ;(function () {
-  window.EchoShowDashboard = { version: "2.8.0", cards: ["echo-focus 1.3.8","echo-show-common 3.4.0","echo-weather-card 2.5.5","echo-clock-card 4.4.0","../legacy/echo-bedside-card 1.1.0","echo-media-card 2.3.2","echo-climate-card 2.3.0","echo-notify 2.1.0"] };
-  console.info("%c Echo Show Dashboard 2.8.0 ", "background:#ff8a00;color:#000;border-radius:3px");
+  window.EchoShowDashboard = { version: "2.8.1", cards: ["echo-focus 1.3.8","echo-show-common 3.4.0","echo-weather-card 2.5.5","echo-clock-card 4.4.0","../legacy/echo-bedside-card 1.1.0","echo-media-card 2.3.2","echo-climate-card 2.3.0","echo-notify 2.1.0"] };
+  console.info("%c Echo Show Dashboard 2.8.1 ", "background:#ff8a00;color:#000;border-radius:3px");
 })();
 
 ;
