@@ -1774,6 +1774,12 @@
     const minutes = prefs.timer_buttons || configured.filter(p=>!p.name).map(p=>p.secs/60);
     return labels.concat((minutes.length ? minutes : [1,3,5,10,15,20,30,60]).map(m=>({name:"",secs:Math.round(m*60)})));
   }
+  // Keep the original keystrokes for backspace. Carry overflow only for display and submission.
+  function timerEntry(digits = "") {
+    const [h,m,s] = digits.padStart(6,"0").match(/../g);
+    const secs = +h*3600 + +m*60 + +s;
+    return { secs, text: presetTime(secs).replace(/:/g," : "), valid: secs > 0 && secs < 86400 };
+  }
   function presetTime(secs) {
     return [Math.floor(secs/3600), Math.floor(secs/60)%60, secs%60].map(n=>String(n).padStart(2,"0")).join(":");
   }
@@ -1793,11 +1799,10 @@
       const field = sheet.querySelector("input"), save = sheet.querySelector(".save");
       field.value = item.name;
       const update = () => {
-        const [h,m,s] = digits.padStart(6,"0").match(/../g);
-        const secs = +h*3600 + +m*60 + +s;
-        sheet.querySelector("strong").textContent = [h,m,s].join(" : ");
+        const {secs,text,valid} = timerEntry(digits);
+        sheet.querySelector("strong").textContent = text;
         field.setCustomValidity(named.some(p=>p!==item && p.name===field.value.trim()) ? "Choose a different name." : "");
-        save.disabled = !field.value.trim() || !secs || h>=24 || m>=60 || s>=60;
+        save.disabled = !field.value.trim() || !valid;
         save.onclick = () => {
           if (!field.reportValidity()) return;
           item.name = field.value.trim();
@@ -1810,14 +1815,14 @@
       field.oninput = update;
       sheet.querySelectorAll(".keys button").forEach(b=>b.onclick=()=>{
         const key = b.textContent;
-        digits = key==="Clear" ? "" : key==="⌫" ? digits.slice(0,-1) : ((fresh?"":digits)+key).slice(0,6);
+        digits = key==="Clear" ? "" : key==="⌫" ? digits.slice(0,-1) : ((fresh?"":digits)+key).replace(/^0+/,"").slice(0,6);
         fresh=false;
         update();
       });
       update();
     } else {
       sheet.innerHTML = '<h2>Edit time buttons</h2>Duration in minutes<div class="nums">' +
-        list.filter(p=>!p.name).map((p,i)=>'<input type="number" aria-label="Minutes '+(i+1)+'" min="1" max="99" required value="'+p.secs/60+'">').join("") +
+        list.filter(p=>!p.name).map((p,i)=>'<input type="number" aria-label="Minutes '+(i+1)+'" min="1" max="1439" required value="'+p.secs/60+'">').join("") +
         '</div>' + close;
       sheet.querySelector(".save").onclick = () => {
         const inputs = [...sheet.querySelectorAll("input")];
@@ -2762,7 +2767,7 @@
   window.EchoShow = {
     version: VERSION,
     prefs: Prefs,
-    timerPresets, timerLevel, timerGain, previewVolume,
+    timerEntry, timerPresets, timerLevel, timerGain, previewVolume,
     openSettings: openSettings,
     settingsOpen: function () { return !!current; },
     displayName: echoDisplayName,
@@ -2786,6 +2791,27 @@
       return Promise.all([echoDisplayName(), dashboardConfig(hass)]).then(function (r) {
         return resolveDevice(hass, r[0], (r[1] || {}).echo_show);
       }, function () { return null; });
+    },
+    // Only automatic idle returns use this route. The Weather button stays literal.
+    idleReturn: async function (card, navigate) {
+      const path = card._config.idle_path, last = card._lastAct;
+      let target = path;
+      try {
+        const Media = customElements.get("echo-media-card");
+        if (Media?.defaultPlaying && /\/weather$/.test(path)) {
+          const [dash, name] = await Promise.all([dashboardConfig(card._hass), echoDisplayName()]);
+          for (const view of dash.views || []) {
+            const media = cardsOfType({views:[view]}, "custom:echo-media-card")[0];
+            if (!media || !view.path) continue;
+            const slug = resolveDevice(card._hass, name, dash.echo_show);
+            if (Media.defaultPlaying(media, card._hass, name, slug)) {
+              target = path.slice(0, path.lastIndexOf("/") + 1) + view.path;
+            }
+            break;
+          }
+        }
+      } catch (e) { console.warn("Media idle return", e); }
+      if (card.isConnected && last === card._lastAct) navigate(target);
     },
     mediaStatus: null,            // set by echo-media-card
     theme: function () { return themeById(activeTheme); },

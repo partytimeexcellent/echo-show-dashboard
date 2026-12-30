@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.2 — Bedroom audio protection
+
+- Protect sleeping rooms from playback, grouping, bridge and volume commands in the media card and Kiosk Satellite page. Leave bedside alarms and sleep sounds available.
+- Keep per-display speaker routing in the Home Assistant dashboard configuration so Marketplace upgrades preserve it.
+- Include the updated speaker mixer, media idle return and timer entry behavior from the kiosk builds.
+
 ## 2.8.1 — HACS catalog validation
 
 - Run every HACS check for the shared dashboard package. No display configuration changes are required.

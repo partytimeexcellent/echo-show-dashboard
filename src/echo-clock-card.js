@@ -15,11 +15,9 @@
 
   var VERSION = "4.4.0";
 
-  // Slider stops, in minutes.
-  var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
   var DEFAULT_PRESETS = [1, 3, 5, 10, 15, 20, 30, 60];
   // Adjust slider stops (minutes either side of zero).
-  var ADJ = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60];
+  var ADJ = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 120, 150, 180, 240, 360, 480, 720, 1080, 1439];
 
   function timers() { return window.EchoShow && window.EchoShow.timers; }
 
@@ -1007,7 +1005,8 @@
       if (busy) { self._touch(); return; }
       if (Date.now() - self._lastAct >= self._config.idle_timeout * 1000) {
         self._touch();
-        navigate(self._config.idle_path);
+        if (window.EchoShow?.idleReturn) window.EchoShow.idleReturn(self, navigate);
+        else navigate(self._config.idle_path);
       }
     }, 5000);
   };
@@ -2261,31 +2260,20 @@
     ["1","2","3","4","5","6","7","8","9","Clear","0","⌫"].map(k=>'<button data-act="digit">'+k+'</button>').join("")+
     '<button data-act="start" class="go focusPrimary">Start timer</button></div></div></div>';
   };
-  EchoClockCard.prototype._twSecs = function () {
-    const d = (this._digits || "").padStart(6, "0");
-    return Number(d.slice(0, 2)) * 3600 + Number(d.slice(2, 4)) * 60 + Number(d.slice(-2));
-  };
-  EchoClockCard.prototype._setDuration = function (n) {
-    n = Math.max(0, Math.min(n, 86399));
-    this._digits = [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
-      .map((x) => String(x).padStart(2, "0"))
-      .join("")
-      .replace(/^0+/, "");
-  };
   EchoClockCard.prototype._paintAdder = function () {
     const el = this._mainEl,
-      secs = this._twSecs();
-    el.querySelector(".digits").textContent = (this._digits || "").padStart(6, "0").match(/../g).join(" : ");
+      {secs, text, valid} = EchoShow.timerEntry(this._digits || "");
+    el.querySelector(".digits").textContent = text;
     el.querySelector(".ends").textContent =
       secs >= 86400
-        ? "Maximum 23 hours 59 minutes"
+        ? "Maximum 23 hr 59 min 59 sec"
         : secs
           ? "Ends at " + fmtEnds(Date.now() + secs * 1000)
           : "Enter a duration";
     el.querySelectorAll(".chip").forEach((c) =>
       c.classList.toggle("sel", c.dataset.name ? c.dataset.name === this._pname : +c.dataset.sec === secs)
     );
-    el.querySelector(".go").disabled = !secs || secs >= 86400;
+    el.querySelector(".go").disabled = !valid;
   };
 
   // ---- adjust mode ----
@@ -2296,7 +2284,7 @@
   };
 
   EchoClockCard.prototype._setAdjustment = function (minutes) {
-    this._adj.delta = Math.max(-this._maxRemove(), Math.min(60, minutes), -60);
+    this._adj.delta = minutes;
     this._paintAdjust();
     this._paintTimes();
   };
@@ -2311,8 +2299,9 @@
     if (!this._adj) return;
     var tile = this._tileOf(".adj", this._adj.id);
     if (!tile) return;
-    const min = -Math.min(60, this._maxRemove());
-    const d = this._adj.delta = Math.max(min, this._adj.delta);
+    const min = -Math.min(ADJ[ADJ.length - 1], this._maxRemove());
+    const max = Math.max(0, Math.floor((86399 - this._left(this._item(this._adj.id))) / 60));
+    const d = this._adj.delta = Math.max(min, Math.min(max, this._adj.delta));
     const slider = tile.querySelector(".atrack");
     const idx = ADJ.findIndex(m => m >= Math.abs(d)) * Math.sign(d);
     slider.value = idx;
@@ -2325,7 +2314,7 @@
     tile.querySelector('[data-act="adj-apply"]').disabled = !d;
     tile.querySelectorAll("[data-step]").forEach(button => {
       const value = d + Number(button.dataset.step);
-      button.disabled = value < min || value > 60;
+      button.disabled = value < min || value > max;
     });
   };
 
@@ -2440,7 +2429,7 @@
       this._paintAdder();
     } else if (act === "start" || act === "quick") {
       var now = Date.now(),
-        secs = act === "quick" ? Number(el.dataset.sec) : this._twSecs();
+        secs = act === "quick" ? Number(el.dataset.sec) : EchoShow.timerEntry(this._digits || "").secs;
       if (!secs || secs >= 86400) return;
       if (this._pending.start && now - this._pending.start < 1500) return; // debounce double taps
       this._pending.start = now;

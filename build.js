@@ -38,6 +38,7 @@ function versionOf(src) {
 var parts = [], versions = [];
 FILES.forEach(function (f) {
   var src = fs.readFileSync(path.join(ROOT, "src", f), "utf8");
+  if (f === "echo-media-card.js") src = injectGuard(src);
   if (f === "echo-focus.js") {
     var css = {};
     ["base", "weather", "clock", "climate", "media", "settings", "alerts"].forEach(function (name) {
@@ -69,10 +70,15 @@ var out = banner + parts.join("") + footer;
 new vm.Script(out, { filename: "echo-show-dashboard.js" });
 
 // The Kiosk Satellite custom page: page/echo-show.html with the icons from page/icons.json.
+function injectGuard(source) {
+  const guard = fs.readFileSync(path.join(ROOT, "page", "bedroom-lock.js"), "utf8");
+  if (!source.includes("/*BEDROOM_GUARD*/")) throw Error("Missing bedroom guard marker");
+  return source.replace("/*BEDROOM_GUARD*/", () => guard);
+}
 var tpl = fs.readFileSync(path.join(ROOT, "page", "echo-show.html"), "utf8");
 var icons = JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, "page", "icons.json"), "utf8")));
 if (tpl.indexOf("/*ICONS*/{}") === -1) throw new Error("page/echo-show.html: /*ICONS*/{} placeholder missing");
-var page = tpl.replace("/*ICONS*/{}", function () { return icons; });
+var page = injectGuard(tpl).replace("/*ICONS*/{}", function () { return icons; });
 
 // Independent build for the 8-inch kiosk. Only the HACS packaging step needs both.
 if (process.argv.includes("--display-only")) {

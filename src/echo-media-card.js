@@ -258,26 +258,6 @@
     /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
     ".grid,.grid *,.slist,.slist *{touch-action:pan-y !important;}",
     ".slist .vtrack,.slist .vtrack *{touch-action:none !important;}",
-    ".srow{display:flex;align-items:center;padding:1.4vh 1.8vh;border-radius:2.2vh;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);box-sizing:border-box;}",
-    ".srow + .srow{margin-top:1.4vh;}",
-    ".srow.in{background:rgba(var(--es-acc-rgb,255,159,10),.09);border-color:rgba(var(--es-acc-rgb,255,159,10),.35);}",
-    ".srow.na{opacity:.4;pointer-events:none;}",
-    ".sname{flex:0 0 36vh;min-width:0;cursor:pointer;padding-right:1vh;}",
-    ".sname .n{font-size:3.2vh;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
-    ".sname .n ha-icon{--mdc-icon-size:3vh;width:3vh;height:3vh;margin-left:1vh;color:var(--es-hi,#ffb340);}",
-    ".sname .s{font-size:2.2vh;opacity:.55;margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
-    ".srow .ib{width:6.6vh;height:6.6vh;margin-left:0;}",
-    ".srow .vtrack{height:6.6vh;border-radius:3.3vh;}",
-    ".gbtn{flex:0 0 auto;height:6.6vh;width:19vh;margin-left:1.8vh;border-radius:3.3vh;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:2.6vh;cursor:pointer;padding:0 2vh;box-sizing:border-box;white-space:nowrap;}",
-    ".gbtn ha-icon{--mdc-icon-size:3.2vh;width:3.2vh;height:3.2vh;margin-right:.8vh;}",
-    ".gbtn.on{background:linear-gradient(180deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));border-color:transparent;color:var(--es-on-acc,#1a1000);}",
-    ".gbtn.busy{opacity:.45;pointer-events:none;}",
-    ".solo .gbtn,.solo .wide[data-act=group-all],.solo .wide[data-act=ungroup-all]{display:none;}",
-    ".gbtn.fixed{background:none;border-color:transparent;opacity:.55;pointer-events:none;}",
-    ".sfoot{display:flex;align-items:center;margin-top:2vh;flex:0 0 auto;}",
-    ".wide{height:8vh;border-radius:4vh;padding:0 3.6vh;display:flex;align-items:center;justify-content:center;font-size:3vh;cursor:pointer;white-space:nowrap;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.1);box-sizing:border-box;margin-right:1.6vh;}",
-    ".wide ha-icon{--mdc-icon-size:3.8vh;width:3.8vh;height:3.8vh;margin-right:1.2vh;}",
-    ".wide.done{margin:0 0 0 auto;background:linear-gradient(180deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));color:var(--es-on-acc,#1a1000);border-color:transparent;}",
     /* toast */
     ".toast{position:absolute;left:50%;bottom:15vh;z-index:30;transform:translateX(-50%);background:rgba(28,37,64,.97);border:1px solid rgba(255,255,255,.12);padding:1.8vh 3.4vh;border-radius:3.4vh;font-size:2.8vh;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 1vh 3vh rgba(0,0,0,.4);}",
     ".toast.show{opacity:1;}",
@@ -493,6 +473,8 @@
 
   // ---------- the card ----------
 
+  /*BEDROOM_GUARD*/
+
   function EchoMediaCard() {
     var self = Reflect.construct(HTMLElement, [], EchoMediaCard);
     self._hass = null;
@@ -500,7 +482,7 @@
     self._sel = -1;          // index of the room being shown
     self._manual = false;    // true once the user picked a room (until the view is left)
     self._volLocal = {};     // entity -> { v, until } while dragging / waiting for HA
-    self._pendGroup = {};    // room index -> timestamp of a join/unjoin in flight
+    self._pendGroup = {};    // room index -> expected membership during a join/unjoin
     self._localSlug = null;  // this display's Kiosk Satellite name; its own player becomes a room of its own
     self._br = { tab: "radio", ltype: "playlist", stype: "playlist", sort: "name", q: "", items: [], offset: 0, more: false, loading: false, req: 0, stack: [] };
     self._stCache = null;
@@ -513,6 +495,11 @@
   EchoMediaCard.prototype = Object.create(HTMLElement.prototype);
   EchoMediaCard.prototype.constructor = EchoMediaCard;
   Object.setPrototypeOf(EchoMediaCard, HTMLElement);
+
+  EchoMediaCard.prototype._sendService = function (domain, service, service_data, target) {
+    if (this._guard.deny({ type: "call_service", domain, service, service_data, target })) return Promise.resolve();
+    return this._hass.callService(domain, service, service_data, target);
+  };
 
   EchoMediaCard.prototype.setConfig = function (config) {
     if (!config || !config.players || !config.players.length) {
@@ -558,10 +545,20 @@
       if (!have) rooms.push({ i: rooms.length, entity: lp, ma: lp, name: c.local_name || null, icon: "mdi:tablet-dashboard",
         src: "input_text.echo_media_src_" + this._localSlug, maId: null, local: true });
     }
+    this._bridgeConfig = c.office_bridge || window.EchoShowPage?.officeBridge;
+    this._guard = bedroomLock(() => this._hass?.states || {}, !!c.bedroom_lock?.required,
+      { controller: this._bridgeConfig?.controller, ...c.bedroom_lock });
+    for (const output of this._bridgeConfig?.outputs || []) {
+      if (!rooms.some(r => r.entity === output.entity || r.ma === output.entity)) {
+        rooms.push({...output, i: rooms.length, ma:output.entity, bridgeOutput:true});
+      }
+    }
     this._rooms = rooms;
+    this._bridge = this._readBridge();
     this._config = {
       ma_config_entry: c.ma_config_entry || null,
       default_player: c.default_player || null,
+      group_sets: window.EchoShowPage?.speakerGroups ?? c.group_sets,
       follow_playing: c.follow_playing !== false,
       follow_all: !!c.follow_all,                   // also rooms that have their own display
       idle_timeout: c.idle_timeout !== undefined ? c.idle_timeout : 180,
@@ -664,12 +661,88 @@
   };
 
   EchoMediaCard.prototype._available = function (r) {
+    if (this._guard.blocked(r)) return false;
     var s = this._st(r.entity);
     return !!s && s.state !== "unavailable" && s.state !== "unknown";
   };
 
+  // The server owns the lifetime of a session. Only the opted-in display
+  // offers mixed groups. Native joins never bypass group_sets.
+  EchoMediaCard.prototype._readBridge = function () {
+    const cfg = this._bridgeConfig;
+    if (!cfg) return null;
+    const leader = this._roomOf(cfg.leader);
+    if (!leader) return null;
+    const text = this._st(cfg.helper)?.state;
+    let snapshot;
+    try { snapshot = text && JSON.parse(text); } catch (_) { return null; }
+    if (!snapshot?.phase) return null;
+    const source = this._roomOf(snapshot.src);
+    const ids = this._st(leader.ma)?.attributes.group_members || [];
+    const members = this._rooms.filter(r => r === leader || r === source || (r.ma && ids.includes(r.ma)));
+    return {...snapshot, leader, source, members, silent:snapshot.phase !== "audible",
+      busy: !["silent","audible"].includes(snapshot.phase)};
+  };
+
+  EchoMediaCard.prototype._bridgeAction = function (coord, r) {
+    if (this._guard.locked()) return "";
+    const cfg = this._bridgeConfig;
+    if (!cfg || !r || !coord) return "";
+    const session = this._bridge;
+    if (session) {
+      if (r === session.leader) return session.silent ? "audible" : "silent";
+      if (session.members.includes(r)) {
+        const side = cfg.legacy.includes(r.entity) ? cfg.legacy : cfg.external;
+        return r === session.source || !session.members.some(x => x !== r && side.includes(x.entity)) ? "end" : "remove";
+      }
+      return cfg.legacy.includes(r.entity) || cfg.external.includes(r.entity) ? "add" : "";
+    }
+    if ((cfg.legacy.includes(coord.entity) && cfg.external.includes(r.entity)) ||
+        (cfg.external.includes(coord.entity) && cfg.legacy.includes(r.entity))) return "start";
+    return "";
+  };
+
+  EchoMediaCard.prototype._requestBridge = async function (command, coord, room) {
+    const cfg = this._bridgeConfig, session = this._bridge;
+    if (!cfg || this._bridgePending || session?.busy || (command === "end" && room && room === session?.source)) return;
+    const leader = this._roomOf(cfg.leader);
+    if (command === "start") {
+      if (!leader || !this._available(leader) || this._st(cfg.guard)?.state !== "on")
+        return this._toast("Bedroom protection is unavailable");
+      if ([leader.entity,leader.ma].some(id => PLAYING[this._st(id)?.state]) ||
+          this._membersOf(this._coordOf(leader)).length > 1)
+        return this._toast("Bedroom is in use · playback protected");
+    }
+    if (["start","add"].includes(command) && (this._isPlaying(room) || !this._available(room)))
+      return this._toast("Choose an available, idle speaker");
+    if (command === "start" && this._isPlaying(coord) && this._st(coord.ma)?.attributes.source !== "Music Assistant Queue")
+      return this._toast("Start playback in Music Assistant to bridge rooms");
+    this._volEnd();
+    this._bridgePending = true;
+    this._renderSpeakers(false);
+    try {
+      const data = {command};
+      if (session) data.expected = session.start;
+      if (command === "start") data.source = coord.ma;
+      if (room) data.room = room.ma;
+      await this._sendService("script",cfg.controller,data);
+      // Script stop conditions can complete successfully without changing membership.
+      await new Promise(resolve => setTimeout(resolve, 450));
+      const now = this._readBridge();
+      if (command === "start" && !now) this._toast("Couldn’t bridge · check Bedroom and the source queue");
+      if (command === "add" && !now?.members.includes(room)) this._toast("Speaker didn’t join");
+      if (command === "end" && session?.source) this._sel = session.source.i;
+    } catch (err) {
+      this._toast(command === "end" ? "Checking speaker restoration…" : "Couldn’t change group · check speakers");
+    } finally {
+      this._bridgePending = false;
+      if (this.isConnected) this._paint();
+    }
+  };
+
   // Group leader (Sonos coordinator) of a room.
   EchoMediaCard.prototype._coordOf = function (r) {
+    if (this._bridge?.members.includes(r)) return this._bridge.leader;
     if (r.local) return r;
     var s = this._st(r.entity);
     var gm = s && s.attributes.group_members;
@@ -679,6 +752,7 @@
 
   // Rooms in the same group as the leader (leader first).
   EchoMediaCard.prototype._membersOf = function (coord) {
+    if (this._bridge?.leader === coord) return this._bridge.members;
     if (coord.local) return [coord];
     var s = this._st(coord.entity);
     var gm = (s && s.attributes.group_members) || [];
@@ -693,7 +767,9 @@
   // The entity that is really driving playback in a room: Music Assistant when it is
   // playing through it, otherwise the Sonos entity (radio, Sonos app, AirPlay, ...).
   EchoMediaCard.prototype._activeOf = function (r) {
+    if (this._guard.blocked(r)) return null;
     var m = this._st(r.ma), n = this._st(r.entity);
+    if (r === this._bridge?.leader) return m && ACTIVE[m.state] ? m : null;
     if (m && PLAYING[m.state]) return m;
     if (n && ACTIVE[n.state] && m && this._maOwns(n, m)) {
       // Music Assistant's stream is on the Sonos, but MA reports its player idle and stops
@@ -740,13 +816,32 @@
   // Pick the room to show: this display's room, unless it is quiet and another room is
   // playing (then show that one). A room with its own display is passed over: its music shows
   // there (`follow_all: true` includes it). Stays put once the user has chosen a room.
-  EchoMediaCard.prototype._autoSelect = function () {
+  EchoMediaCard.prototype._defaultRoom = function () {
     var def = 0, dp = this._config.default_player;
     if (!this._defFixed) { var ar = this._areaRoom(); if (ar) dp = ar.entity; }
     if (dp) {
       var d = this._roomOf(dp);
       if (d) def = d.i;
     }
+    if (this._guard.blocked(this._rooms[def])) {
+      return this._rooms.find(r => this._available(r)) || this._rooms[def];
+    }
+    return this._rooms[def];
+  };
+
+  // Resolve an idle destination without mounting Media or connecting to its queue.
+  EchoMediaCard.defaultPlaying = function (config, hass, name, slug) {
+    if (!config.players?.length) return false;
+    const player = Object.create(EchoMediaCard.prototype);
+    player._raw = config;
+    player._hass = hass;
+    player._localSlug = slug;
+    player._applyProfile(matchDisplay(config.devices, name));
+    return player._isPlaying(player._coordOf(player._defaultRoom()));
+  };
+
+  EchoMediaCard.prototype._autoSelect = function () {
+    var def = this._defaultRoom().i;
     var pick = def;
     if (this._config.follow_playing && this._hass && !this._isPlaying(this._coordOf(this._rooms[def]))) {
       var ES = window.EchoShow, taken = !this._config.follow_all && ES && ES.displayAreas ? ES.displayAreas(this._hass) : {};
@@ -838,7 +933,7 @@
   }
 
   function headerHtml(withQueue, noBrowse) {
-    return '<div class="hdr"><div class="chip" role="button" data-act="speakers"><ha-icon icon="mdi:speaker"></ha-icon><span class="rn"></span><span class="rc"></span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></div>' +
+    return '<div class="hdr"><div class="chip" role="button" data-act="quick-speakers"><ha-icon icon="mdi:speaker"></ha-icon><span class="rn"></span><span class="rc"></span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></div>' +
       '<div class="grow"></div>' +
       (withQueue ? '<div class="ib" role="button" data-act="queue"><ha-icon icon="mdi:playlist-music"></ha-icon></div>' : "") +
       (noBrowse ? "" : '<div class="ib" role="button" data-act="browse"><ha-icon icon="mdi:music-box-multiple-outline"></ha-icon></div>') + "</div>";
@@ -878,7 +973,7 @@
       volRow("main") + "</div>" +
       '<div class="qf"></div></div></div>' +
       // overlays
-      // timer countdown: below the panels (z-index 5), so browse / speakers / queue cover it
+      // The countdown is moved to the root so it stays visible over the panels.
       '<echo-timer-overlay hidden auto-pos="media" ></echo-timer-overlay>' +
       '<div class="ov browse hidden"></div>' +
       '<div class="ov spk hidden"></div>' +
@@ -997,8 +1092,24 @@
   EchoMediaCard.prototype._update = function (force) {
     if (!this._hass || !this._built) return;
     // Only repaint when one of our speakers changed (hass updates arrive for every entity).
+    const locked = this._guard.locked();
+    if (locked !== this._bedLocked) force = true;
+    this._bedLocked = locked;
+    if (this._guard.blocked(this._rooms[this._sel])) {
+      this._manual = false;
+      this._sel = -1;
+      this._vdrag = null;
+    }
     var changed = !!force, st = this._hass.states;
     this._refs = this._refs || {};
+    if (this._bridgeConfig) {
+      const id = this._bridgeConfig.helper;
+      if (this._refs[id] !== st[id]) {
+        this._refs[id] = st[id];
+        this._volEnd();
+        changed = true;
+      }
+    }
     for (var i = 0; i < this._rooms.length; i++) {
       var r = this._rooms[i];
       if (st[r.entity] !== this._refs[r.entity]) { this._refs[r.entity] = st[r.entity]; changed = true; }
@@ -1008,8 +1119,18 @@
       // Another display saved a new "playing from": only the open queue needs it.
       if (r.src && st[r.src] !== this._refs[r.src]) { this._refs[r.src] = st[r.src]; if (this._quEl && !this._quEl.classList.contains("hidden")) changed = true; }
     }
+    if (changed && this._bridgeConfig) {
+      const previous = this._bridge;
+      this._bridge = this._readBridge();
+      if (previous && !this._bridge && previous.source && previous.members.includes(this._rooms[this._sel]))
+        this._sel = previous.source.i;
+    }
     if (force && !this._manual) this._sel = -1;
-    if (changed) this._paint();
+    if (changed) {
+      const preferred = this._defaultRoom();
+      if (this._trackPlayback(preferred) && !this._manual && !this._vdrag) this._sel = preferred.i;
+      this._paint();
+    }
     this._updateBadges();
     this._updateOverlay();
   };
@@ -1022,7 +1143,9 @@
     var root = this.shadowRoot;
 
     // header chip(s)
-    var nm = this._roomName(coord);
+    const linked = this._bridge?.leader === coord;
+    if (linked && this._bridge.silent) members = members.filter(r => r !== coord);
+    var nm = this._roomName(linked ? this._bridge.source || coord : coord);
     var extra = members.length > 1 ? "+" + (members.length - 1) : "";
     var rns = root.querySelectorAll(".rn"), rcs = root.querySelectorAll(".rc");
     for (var i = 0; i < rns.length; i++) { if (rns[i].textContent !== nm) rns[i].textContent = nm; if (rcs[i].textContent !== extra) rcs[i].textContent = extra; }
@@ -1036,8 +1159,8 @@
       this._stopSoundscape();
       this._paintNowPlaying(act);
     }
-    this._paintVolumes();
     if (!this._spEl.classList.contains("hidden")) this._renderSpeakers(false);
+    else this._paintVolumes();
     if (!this._brEl.classList.contains("hidden")) this._paintTarget();
     // Queue open and the song changed: refresh it.
     if (!this._quEl.classList.contains("hidden") && this._qKey(coord, act) !== this._qTitle) this._renderQueue();
@@ -1280,6 +1403,7 @@
     } else {
       this._bgArt.classList.remove("on");
     }
+    if (!this._spEl.classList.contains("hidden")) this._renderSpeakers(false);
   };
 
   // ---------- volume ----------
@@ -1287,9 +1411,8 @@
   // Volume sliders: "main" (whole group; scales every speaker proportionally) or
   // "r<i>" (one room). Values are shown immediately and sent at most every 100 ms during a drag, plus the final level.
   EchoMediaCard.prototype._volTargets = function (key) {
-    if (key === "main") return this._members();
-    var r = this._rooms[parseInt(key.slice(1), 10)];
-    return r ? [r] : [];
+    const targets = key === "main" ? this._members() : [this._rooms[parseInt(key.slice(1), 10)]];
+    return targets.filter(r => r && !(this._bridge?.silent && r === this._bridge.leader));
   };
 
   EchoMediaCard.prototype._paintVolumes = function () {
@@ -1310,6 +1433,18 @@
       var lab = tracks[i].querySelector(".vlab");
       var lt = key === "main" && rooms.length > 1 ? "Group" : "";
       if (lab && lab.textContent !== lt) lab.textContent = lt;
+      if (this._spEl.contains(tracks[i])) {
+        tracks[i].style.setProperty("--level", (v*100).toFixed(2)+"%");
+        const mute = tracks[i].parentNode.querySelector('[data-act="mute"]');
+        const label = rooms.length > 1 ? "group" : this._roomName(rooms[0]);
+        input.setAttribute("aria-label", label+" volume");
+        if (mute.dataset.muted !== String(muted)) {
+          mute.dataset.muted = String(muted);
+          mute.innerHTML = EchoFocus.icon(muted ? "mute" : "volume");
+        }
+        mute.setAttribute("aria-label", (muted ? "Unmute " : "Mute ")+label);
+        continue;
+      }
       var mb = tracks[i].parentNode.querySelector('[data-act="mute"] ha-icon');
       var ic = muted ? "mdi:volume-off" : v < 0.34 ? "mdi:volume-low" : v < 0.67 ? "mdi:volume-medium" : "mdi:volume-high";
       if (mb && mb.getAttribute("icon") !== ic) mb.setAttribute("icon", ic);
@@ -1319,7 +1454,7 @@
   EchoMediaCard.prototype._volStart = function (track) {
     var key = track.getAttribute("data-vol");
     var rooms = this._volTargets(key);
-    if (!rooms.length) return;
+    if (!rooms.length || this._bridge?.busy || this._bridgePending) return;
     var base = {}, sum = 0;
     for (var i = 0; i < rooms.length; i++) { base[rooms[i].entity] = this._volOf(rooms[i].entity); sum += base[rooms[i].entity]; }
     this._vdrag = { key: key, track: track, rooms: rooms, base: base, avg: sum / rooms.length, sent: 0, pend: null, timer: null };
@@ -1359,10 +1494,10 @@
     for (var e in vols) {
       if (previous && previous[e] === vols[e]) continue;
       var dv = this._devVolEnt(e);
-      if (dv) { this._hass.callService("number", "set_value", { entity_id: dv, value: Math.round(vols[e] * 100) }); continue; }
+      if (dv) { this._sendService("number", "set_value", { entity_id: dv, value: Math.round(vols[e] * 100) }); continue; }
       var s = this._st(e);
       if (!previous && s && Math.abs((s.attributes.volume_level || 0) - vols[e]) < 0.005) continue;
-      this._hass.callService("media_player", "volume_set", { entity_id: e, volume_level: vols[e] });
+      this._sendService("media_player", "volume_set", { entity_id: e, volume_level: vols[e] });
     }
   };
 
@@ -1380,11 +1515,12 @@
   };
 
   EchoMediaCard.prototype._toggleMute = function (key) {
+    if (this._bridgePending || this._bridge?.busy) return;
     var rooms = this._volTargets(key);
     var anyOn = false;
     for (var i = 0; i < rooms.length; i++) if (!this._mutedOf(rooms[i].entity)) anyOn = true;
     for (var j = 0; j < rooms.length; j++) {
-      this._hass.callService("media_player", "volume_mute", { entity_id: rooms[j].entity, is_volume_muted: anyOn });
+      this._sendService("media_player", "volume_mute", { entity_id: rooms[j].entity, is_volume_muted: anyOn });
     }
   };
 
@@ -1393,7 +1529,7 @@
     if (!p || !p.seek || !(p.dur > 0)) return;
     var r = bar.getBoundingClientRect();
     var pos = clamp((x - r.left) / r.width, 0, 1) * p.dur;
-    this._hass.callService("media_player", "media_seek", { entity_id: p.st.entity_id, seek_position: Math.round(pos) });
+    this._sendService("media_player", "media_seek", { entity_id: p.st.entity_id, seek_position: Math.round(pos) });
     p.pos = pos; p.at = Date.now();
     this._paintProgress();
   };
@@ -1409,23 +1545,24 @@
     var i;
     switch (act) {
       case "playpause":
-        if (st && PLAYING[st.state]) hass.callService("media_player", (st.attributes.supported_features & F_PAUSE) ? "media_pause" : "media_stop", { entity_id: target });
-        else hass.callService("media_player", "media_play", { entity_id: target });
+        if (st && PLAYING[st.state]) this._sendService("media_player", (st.attributes.supported_features & F_PAUSE) ? "media_pause" : "media_stop", { entity_id: target });
+        else this._sendService("media_player", "media_play", { entity_id: target });
         break;
-      case "next": hass.callService("media_player", "media_next_track", { entity_id: target }); break;
-      case "prev": hass.callService("media_player", "media_previous_track", { entity_id: target }); break;
+      case "next": this._sendService("media_player", "media_next_track", { entity_id: target }); break;
+      case "prev": this._sendService("media_player", "media_previous_track", { entity_id: target }); break;
       case "shuffle":
         var sh = !this._optimistic("shuffle", !!(st && st.attributes.shuffle));
-        hass.callService("media_player", "shuffle_set", { entity_id: target, shuffle: sh });
+        this._sendService("media_player", "shuffle_set", { entity_id: target, shuffle: sh });
         this._setOptimistic("shuffle", sh);
         break;
       case "repeat":
         var rp = this._optimistic("repeat", (st && st.attributes.repeat) || "off");
         var nr = rp === "off" ? "all" : rp === "all" ? "one" : "off";
-        hass.callService("media_player", "repeat_set", { entity_id: target, repeat: nr });
+        this._sendService("media_player", "repeat_set", { entity_id: target, repeat: nr });
         this._setOptimistic("repeat", nr);
         break;
       case "mute": this._toggleMute(el.getAttribute("data-k")); break;
+      case "quick-speakers": this._openSpeakers(true); break;
       case "speakers": this._openSpeakers(); break;
       case "browse": this._openBrowse(el.dataset.source); break;
       case "radio-all": this._openBrowse("radio"); break;
@@ -1489,7 +1626,10 @@
 
   EchoMediaCard.prototype._closeOverlays = function () {
     if (this._brEl) this._brEl.classList.add("hidden");
-    if (this._spEl) this._spEl.classList.add("hidden");
+    if (this._spEl && !this._spEl.classList.contains("hidden")) {
+      this._spEl.classList.add("hidden");
+      this._spEl.replaceChildren();
+    }
     if (this._quEl) this._quEl.classList.add("hidden");
     this._closeSheet();
   };
@@ -1549,7 +1689,7 @@
   EchoMediaCard.prototype._setSrc = function (ma, src) {
     var h = this._srcHelper(ma);
     if (h) {
-      this._hass.callService("input_text", "set_value", { entity_id: h, value: src ? packSrc(src) : "" });
+      this._sendService("input_text", "set_value", { entity_id: h, value: src ? packSrc(src) : "" });
       return;
     }
     var m = this._srcMap();
@@ -1683,8 +1823,8 @@
     var uris = [];
     for (var i = idx; i < list.length; i++) uris.push(list[i].id);
     var src = this._getSrc(coord.ma) || {};
-    this._hass.callService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: false });
-    this._hass.callService("music_assistant", "play_media", { entity_id: coord.ma, media_id: uris, media_type: "track", enqueue: "replace" });
+    this._sendService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: false });
+    this._sendService("music_assistant", "play_media", { entity_id: coord.ma, media_id: uris, media_type: "track", enqueue: "replace" });
     // The saved source (album / playlist) still describes this list, so it stays as it is.
     if (!src.id) this._setSrc(coord.ma, { title: src.title || list[idx].t, sub: src.sub || "", mtype: "tracks", items: list.slice(idx) });
     this._toast("Playing " + list[idx].t);
@@ -1813,118 +1953,230 @@
 
   // ---------- speakers (grouping + per-room volume) ----------
 
-  EchoMediaCard.prototype._openSpeakers = function () {
+  // A group set is a closed list of native player IDs. Also check membership
+  // reported by Sonos and MA: a join can otherwise pull in an outside room.
+  EchoMediaCard.prototype._canJoin = function (coord, room) {
+    if (this._bridge || !coord || !room || coord === room || coord.local || room.local ||
+        !this._available(coord) || !this._available(room)) return false;
+    const sets = this._config.group_sets;
+    if (sets == null) return true;
+    if (!Array.isArray(sets)) return false;
+    const set = sets.find(ids => Array.isArray(ids) && ids.includes(coord.entity));
+    if (!set || !set.includes(room.entity)) return false;
+    const allowed = id => {
+      const r = this._roomOf(id);
+      return !!r && !r.local && set.includes(r.entity);
+    };
+    return [this._room(), coord, room, this._coordOf(room)].every(r =>
+      allowed(r.entity) && [r.entity, r.ma].every(id => {
+        const members = this._st(id)?.attributes.group_members;
+        return !members || (Array.isArray(members) && members.every(allowed));
+      }));
+  };
+
+  EchoMediaCard.prototype._openSpeakers = function (quick = false) {
     this._brEl.classList.add("hidden");
     this._quEl.classList.add("hidden");
+    this._spEl.classList.toggle("quick", quick);
     this._spEl.classList.remove("hidden");
     this._renderSpeakers(true);
   };
 
+  function speakerIcon(room) {
+    if (room.bridgeOutput) return room.icon;
+    if (room.local) return "display";
+    const id = room.entity.toLowerCase();
+    return ["kitchen", "living", "bedroom", "garage"].find(k => id.includes(k)) || "speaker";
+  }
+
   EchoMediaCard.prototype._renderSpeakers = function (full) {
-    var coord = this._coord(), members = this._membersOf(coord);
-    var order = members.slice();
-    for (var i = 0; i < this._rooms.length; i++) if (order.indexOf(this._rooms[i]) === -1) order.push(this._rooms[i]);
-    var now = Date.now();
-    for (var p in this._pendGroup) if (now - this._pendGroup[p] > 6000) delete this._pendGroup[p];
-    var sig = order.map(function (r) { return r.i; }).join(",") + "/" + coord.i + "/" + members.length;
-    if (!full && sig === this._spSig && !this._vdrag) { this._paintSpeakerRows(order, members, coord); this._paintVolumes(); return; }
-    if (this._vdrag && !full) { this._paintVolumes(); return; }
-    this._spSig = sig;
-    // This display's own player is on its own: no grouping while it is the one shown.
-    this._spEl.classList.toggle("solo", !!coord.local);
-    var h = '<div class="ovh"><h2>Speakers</h2><div class="grow"></div><div class="ib" role="button" data-act="close"><ha-icon icon="mdi:close"></ha-icon></div></div><div class="slist">';
-    for (var j = 0; j < order.length; j++) {
-      var r = order[j];
-      h += '<div class="srow' + (r.local ? " loc" : "") + '" data-i="' + r.i + '">' +
-        '<div class="sname" role="button" data-act="pick" data-i="' + r.i + '"><div class="n"></div><div class="s"></div></div>' +
-        volRow("r" + r.i, r.local ? "" : '<div class="gbtn" role="button" data-act="group" data-i="' + r.i + '"></div>') + "</div>";
+    const coord = this._coord(), members = this._membersOf(coord);
+    const quick = this._spEl.classList.contains("quick");
+
+    // Keep room targets in place as the group changes, including during a drag.
+    const sig = this._rooms.map(r => r.entity).join(",");
+    if (full || (this._spSig !== sig && !this._vdrag)) {
+      this._spSig = sig;
+      const icon = EchoFocus.icon;
+      const rows = this._rooms.map(r => {
+        const name = '<button class="sname" data-act="pick" data-i="'+r.i+'"><span class="roomGlyph">'+
+          icon(speakerIcon(r))+icon("music")+'</span><span class="roomText"><span class="n"></span><span class="s"></span></span>'+
+          '<span class="chosen">'+icon("check")+'</span></button>';
+        const action = r.local && !this._bridgeConfig ? "" : '<button class="gbtn" data-act="group" data-i="'+r.i+'"></button>';
+        return '<div class="srow'+(r.local?' loc':'')+'" data-i="'+r.i+'">'+name+
+          (quick ? "" : volRow("r"+r.i)+'<div class="gslot">'+action+'</div>')+'</div>';
+      }).join("");
+      const header = quick ?
+        '<h2>Choose speaker</h2><button class="ib" data-act="close" aria-label="Close">'+icon("close")+'</button>' :
+        '<button class="ib" data-act="close" aria-label="Back to player">'+icon("arrow-left")+'</button><h2>Speakers</h2>'+
+        '<button class="wide" data-act="group-all">'+icon("multiSpeaker")+'Group all</button>'+
+        '<button class="wide" data-act="ungroup-all">'+icon("unlink")+'Ungroup all</button>';
+      const master = '<div class="speakerNow"><div class="speakerCover">'+icon("speaker")+'</div>'+
+        '<div class="speakerMeta"><div class="groupCaption"></div><div class="songTitle"></div><div class="s"></div></div>'+
+        volRow("main")+'</div>';
+      this._spEl.innerHTML = (quick ? '<div class="dismissQuick" data-act="close"></div>' : '')+
+        '<div class="speakerPanel"><div class="speakerHead">'+header+'</div>'+(quick ? "" : master)+
+        '<div class="slist">'+rows+'</div>'+(quick ? '<button class="manage" data-act="speakers">'+
+        icon("tune")+'Manage speakers</button>' : '')+'</div>';
     }
-    h += '</div><div class="sfoot">' +
-      '<div class="wide" role="button" data-act="group-all"><ha-icon icon="mdi:speaker-multiple"></ha-icon>Group all</div>' +
-      '<div class="wide" role="button" data-act="ungroup-all"><ha-icon icon="mdi:link-variant-off"></ha-icon>Ungroup all</div>' +
-      '<div class="wide done" role="button" data-act="close">Done</div></div>';
-    this._spEl.innerHTML = h;
-    // .vol rows inside speaker rows are flattened: the mute/slider/group sit in the row itself
-    var vols = this._spEl.querySelectorAll(".srow .vol");
-    for (var k = 0; k < vols.length; k++) { vols[k].style.flex = "1 1 auto"; vols[k].style.minWidth = "0"; }
-    this._paintSpeakerRows(order, members, coord);
+    this._paintSpeakerRows(this._rooms, members, coord);
     this._paintVolumes();
   };
 
   EchoMediaCard.prototype._paintSpeakerRows = function (order, members, coord) {
-    for (var j = 0; j < order.length; j++) {
-      var r = order[j];
-      var row = this._spEl.querySelector('.srow[data-i="' + r.i + '"]');
+    const panel = this._spEl, selected = this._room(), quick = panel.classList.contains("quick");
+    const session = this._bridge, linked = session?.leader === coord;
+    const volumeCount = linked && session.silent ? members.length - 1 : members.length;
+    const working = this._bridgePending || session?.busy;
+    panel.classList.toggle("expanded", order.length > 5);
+    const text = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+    if (!quick) {
+      const act = this._activeOf(coord), attrs = act?.attributes || {};
+      const grouped = members.length > 1;
+      const add = panel.querySelector('[data-act="group-all"]');
+      const remove = panel.querySelector('[data-act="ungroup-all"]');
+      const canAdd = order.some(r => !members.includes(r) && this._canJoin(coord,r));
+      const mixed = order.some(r => this._bridgeAction(coord,r));
+      add.hidden = !!session || (!grouped && !canAdd);
+      remove.hidden = !session && !grouped && !canAdd;
+      panel.classList.toggle("noGroups", !mixed && add.hidden && remove.hidden);
+      add.disabled = !canAdd || !!working;
+      remove.disabled = !!working || (!session && !grouped);
+      const endLabel = session ? "End bridge" : "Ungroup all";
+      if (remove.lastChild.textContent !== endLabel) remove.lastChild.textContent = endLabel;
+      const locked = this._bridgeConfig && this._bedLocked;
+      const caption = working ? "Updating speakers…" : locked && !grouped ? "Bedroom locked · Bridge off" : linked ? "Bridge · "+volumeCount+" audible rooms" :
+        grouped ? "Group volume · "+volumeCount+" rooms" : "Speaker volume";
+      text(panel.querySelector(".groupCaption"), caption);
+      text(panel.querySelector(".songTitle"), attrs.media_title || attrs.media_channel || this._roomName(coord));
+      text(panel.querySelector(".speakerMeta .s"), linked ?
+        (session.silent ? "Bedroom muted" : "Bedroom audio on") : act ? attrs.media_artist || this._roomName(coord) : "Idle");
+      const art = panel.querySelector(".speakerCover");
+      const image = act && !this._npEl.classList.contains("noart") ? this._bgArt.style.backgroundImage : "";
+      if (art.style.backgroundImage !== image) art.style.backgroundImage = image;
+      art.classList.toggle("hasArt", !!image);
+    }
+    for (const r of order) {
+      const row = panel.querySelector('.srow[data-i="'+r.i+'"]');
       if (!row) continue;
-      var inG = members.indexOf(r) !== -1;
-      var avail = this._available(r);
-      if (inG !== row.classList.contains("in")) row.classList.toggle("in");
-      if (!avail !== row.classList.contains("na")) row.classList.toggle("na");
-      var nHtml = esc(this._roomName(r)) + (r === this._room() ? '<ha-icon icon="mdi:check-circle"></ha-icon>' : "");
-      var nEl = row.querySelector(".n");
-      if (nEl.getAttribute("data-h") !== nHtml) { nEl.innerHTML = nHtml; nEl.setAttribute("data-h", nHtml); }
-      var s;
-      if (!avail) s = "Unavailable";
-      else {
-        var rc = this._coordOf(r);
-        var a = this._activeOf(rc);
-        if (rc !== r) s = "Grouped with " + this._roomName(rc);
-        else if (a && PLAYING[a.state]) s = "Playing · " + (a.attributes.media_title || a.attributes.media_channel || "");
-        else if (a) s = "Paused · " + (a.attributes.media_title || a.attributes.media_channel || "");
-        else s = "Idle";
+      const avail = this._available(r), rc = this._coordOf(r), a = this._activeOf(rc);
+      const playing = !!a && !!PLAYING[a.state];
+      const bridgeRoom = session?.leader === r;
+      const sleeping = this._guard.blocked(r);
+      row.toggleAttribute("inert", sleeping);
+      const status = sleeping ? "Bedroom sleeping" : !avail ? "Unavailable" : bridgeRoom ? (session.silent ? "Silent bridge" : "Bridge · Audio on") :
+        session?.members.includes(r) ? "Bridged" : rc !== r ? "With "+this._roomName(rc) :
+        playing ? "Playing" : a ? "Paused" : "Idle";
+      row.classList.toggle("na", !avail);
+      row.classList.toggle("selected", r === selected);
+      row.classList.toggle("sounding", playing && r === selected);
+      row.querySelector(".sname").disabled = !avail;
+      text(row.querySelector(".n"), this._roomName(r));
+      text(row.querySelector(".s"), r.local ? "This display · "+status : status);
+      if (quick) continue;
+      row.classList.toggle("protected", !!(bridgeRoom && session.silent));
+      row.querySelector("input").disabled = !avail || !!working || !!(bridgeRoom && session.silent);
+      const button = row.querySelector(".gbtn");
+      if (!button) continue;
+      if (sleeping) {
+        button.hidden = false;
+        button.disabled = true;
+        button.dataset.label = "locked";
+        button.setAttribute("aria-label", status);
+        text(button, "Locked");
+        continue;
       }
-      if (r.local) s = "This display · " + s;
-      var sEl = row.querySelector(".s");
-      if (sEl.textContent !== s) sEl.textContent = s;
-      var g = row.querySelector(".gbtn"), gh, gc;
-      if (!g) continue;
-      if (inG && members.length === 1) { gh = "This room"; gc = "gbtn fixed"; }
-      else if (inG) { gh = '<ha-icon icon="mdi:check"></ha-icon>In group'; gc = "gbtn on"; }
-      else { gh = '<ha-icon icon="mdi:plus"></ha-icon>Add'; gc = "gbtn"; }
-      if (this._pendGroup[r.i]) gc += " busy";
-      if (g.getAttribute("data-h") !== gh) { g.innerHTML = gh; g.setAttribute("data-h", gh); }
-      if (g.className !== gc) g.className = gc;
+      const op = this._bridgeAction(coord,r);
+      if (op) {
+        const origin = session?.source === r;
+        const label = origin ? "Source" : {start:"Bridge", add:"Add", remove:"Joined", end:"Leave", audible:"Enable audio", silent:"Silence"}[op];
+        button.hidden = false;
+        button.disabled = !!working || !avail || origin;
+        button.className = "gbtn"+(["remove","silent","audible"].includes(op) ? " on" : "");
+        button.dataset.label = "bridge-"+op;
+        button.setAttribute("aria-label",label+" · "+this._roomName(r));
+        text(button,label);
+        continue;
+      }
+      const joined = members.includes(r);
+      const fixed = joined && members.length === 1;
+      const allowed = !joined && this._canJoin(coord,r);
+      const busy = !!this._pendGroup[r.i];
+      button.hidden = panel.classList.contains("noGroups") || (!joined && !allowed);
+      button.disabled = fixed || busy || !avail;
+      button.className = "gbtn"+(fixed ? " fixed" : joined ? " on" : "")+(busy ? " busy" : "");
+      const label = fixed ? "This room" : joined ? "Joined" : "Add";
+      if (button.dataset.label !== label || button.textContent === "Locked") {
+        button.dataset.label = label;
+        button.innerHTML = (fixed ? "" : EchoFocus.icon(joined ? "check" : "plus")) + label;
+        button.setAttribute("aria-label", fixed ? label : (joined ? "Remove " : "Add ")+this._roomName(r));
+      }
+      if (busy && this._pendGroup[r.i].joined === joined) {
+        delete this._pendGroup[r.i];
+        button.disabled = fixed || !avail;
+        button.classList.remove("busy");
+      }
     }
   };
 
+  EchoMediaCard.prototype._pendingMembership = function (i, joined) {
+    const pending = this._pendGroup[i] = {joined};
+    setTimeout(() => {
+      if (this._pendGroup[i] !== pending) return;
+      delete this._pendGroup[i];
+      if (this.isConnected && !this._spEl.classList.contains("hidden")) this._renderSpeakers(false);
+    }, 6000);
+  };
+
   EchoMediaCard.prototype._toggleGroup = function (i) {
+    if (this._guard.blocked(this._rooms[i]) || this._guard.blocked(this._coord())) return;
     var r = this._rooms[i];
-    if (!r || r.local) return;
+    if (!r) return;
     var coord = this._coord(), members = this._membersOf(coord);
+    const op = this._bridgeAction(coord,r);
+    if (op) return this._requestBridge(op,coord,r);
+    if (r.local || this._bridge || this._bridgePending) return;
     if (coord.local) return;
     var inG = members.indexOf(r) !== -1;
     if (inG && members.length === 1) return;
-    this._pendGroup[i] = Date.now();
+    if (!inG && !this._canJoin(coord, r)) return;
+    this._pendingMembership(i, !inG);
     if (inG) {
       // Keep controlling the rest of the group if the shown room is the one leaving.
       if (r === this._room()) {
         for (var k = 0; k < members.length; k++) if (members[k] !== r) { this._sel = members[k].i; this._manual = true; break; }
       }
-      this._hass.callService("media_player", "unjoin", { entity_id: r.entity });
+      this._sendService("media_player", "unjoin", { entity_id: r.entity });
     } else {
-      this._hass.callService("media_player", "join", { entity_id: coord.entity, group_members: [r.entity] });
+      this._sendService("media_player", "join", { entity_id: coord.entity, group_members: [r.entity] });
     }
     this._renderSpeakers(false);
   };
 
   EchoMediaCard.prototype._groupAll = function () {
+    if (this._bridge || this._bridgePending) return;
     var coord = this._coord(), members = this._membersOf(coord), add = [];
     if (coord.local) return;
     for (var i = 0; i < this._rooms.length; i++) {
       var r = this._rooms[i];
-      if (!r.local && members.indexOf(r) === -1 && this._available(r)) { add.push(r.entity); this._pendGroup[r.i] = Date.now(); }
+      if (!members.includes(r) && this._canJoin(coord, r)) {
+        add.push(r.entity);
+        this._pendingMembership(r.i, true);
+      }
     }
-    if (add.length) this._hass.callService("media_player", "join", { entity_id: coord.entity, group_members: add });
+    if (add.length) this._sendService("media_player", "join", { entity_id: coord.entity, group_members: add });
     this._renderSpeakers(false);
   };
 
   EchoMediaCard.prototype._ungroupAll = function () {
+    if (this._bridge) return this._requestBridge("end",this._coord());
+    if (this._bridgePending) return;
     var coord = this._coord(), members = this._membersOf(coord);
     if (coord.local) return;
     for (var i = 0; i < members.length; i++) {
       if (members[i] === coord) continue;
-      this._pendGroup[members[i].i] = Date.now();
-      this._hass.callService("media_player", "unjoin", { entity_id: members[i].entity });
+      this._pendingMembership(members[i].i, false);
+      this._sendService("media_player", "unjoin", { entity_id: members[i].entity });
     }
     this._sel = coord.i; this._manual = true;
     this._renderSpeakers(false);
@@ -2151,8 +2403,8 @@
   // Play the open artist (mix) or album (optionally shuffled).
   EchoMediaCard.prototype._playView = function (v, shuffle) {
     var coord = this._coord();
-    if (shuffle && coord.ma) this._hass.callService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: true });
-    else if (!shuffle && coord.ma && v.item.mtype === "album") this._hass.callService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: false });
+    if (shuffle && coord.ma) this._sendService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: true });
+    else if (!shuffle && coord.ma && v.item.mtype === "album") this._sendService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: false });
     this._play(v.item, null, false);
   };
 
@@ -2163,8 +2415,8 @@
     for (var i = idx; i < items.length; i++) if (items[i].row) uris.push(items[i].id);
     var coord = this._coord();
     if (!coord.ma) { this._toast("No Music Assistant player set for " + this._roomName(coord)); return; }
-    this._hass.callService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: false });
-    var p = this._hass.callService("music_assistant", "play_media", { entity_id: coord.ma, media_id: uris, media_type: "track", enqueue: "replace" });
+    this._sendService("media_player", "shuffle_set", { entity_id: coord.ma, shuffle: false });
+    var p = this._sendService("music_assistant", "play_media", { entity_id: coord.ma, media_id: uris, media_type: "track", enqueue: "replace" });
     var vw0 = this._view(), rows = [];
     if (vw0 && vw0.item.id && (vw0.item.mtype === "album" || vw0.item.mtype === "playlist")) {
       // Save the album itself; the queue shows the whole album with the current song marked.
@@ -2454,7 +2706,7 @@
       // "replace" clears the old queue, so shuffle/next stay within what was just picked.
       var data = { entity_id: coord.ma, media_id: it.id, media_type: it.mtype, enqueue: enqueue || "replace" };
       if (radio) data.radio_mode = true;
-      p = this._hass.callService("music_assistant", "play_media", data);
+      p = this._sendService("music_assistant", "play_media", data);
       if (!enqueue || enqueue === "replace") {
         this._setSrc(coord.ma, !radio && (it.mtype === "album" || it.mtype === "playlist") ?
           { title: it.title, sub: it.artist || "", id: it.id, mtype: it.mtype } : { title: it.title, mtype: radio ? "radio" : it.mtype });
@@ -2521,29 +2773,54 @@
 
   EchoMediaCard.prototype._touch = function () { this._lastAct = Date.now(); };
 
-  EchoMediaCard.prototype._musicOn = function () {
-    if (!this._hass) return false;
+  EchoMediaCard.prototype._otherMusicOn = function () {
     if (this._config.stay_while === "any") {
-      for (var i = 0; i < this._rooms.length; i++) if (this._isPlaying(this._rooms[i])) return true;
-      return false;
+      return this._rooms.some(r => this._isPlaying(this._coordOf(r)));
     }
     return this._isPlaying(this._coord());
   };
 
+  // Start a full idle period on either Stop or Pause, even after hours of playback.
+  EchoMediaCard.prototype._trackPlayback = function (preferred) {
+    const playing = this._isPlaying(this._coordOf(preferred));
+    if (this._wasPlaying && !playing) this._touch();
+    this._wasPlaying = playing;
+    return playing;
+  };
+
+  EchoMediaCard.prototype._idleCheck = function () {
+    if (!this.isConnected || !this._hass || this._hass.connected === false) return;
+    const preferred = this._defaultRoom();
+    const playing = this._trackPlayback(preferred);
+    const elapsed = Date.now() - this._lastAct;
+    if (this._vdrag || this._settingsEl) { this._touch(); return; }
+    if (playing) {
+      // Respect a manual speaker choice while the user is interacting.
+      if (elapsed >= this._config.idle_timeout * 1000) {
+        this._closeOverlays();
+        this._manual = false;
+        if (this._sel !== preferred.i) {
+          this._sel = preferred.i;
+          this._paint();
+        }
+        this._touch();
+      }
+      return;
+    }
+    if (this._otherMusicOn()) { this._touch(); return; }
+    if (elapsed < this._config.idle_timeout * 1000) return;
+    this._touch();
+    if (window.location.pathname !== this._config.idle_path) navigate(this._config.idle_path);
+  };
+
   EchoMediaCard.prototype._startIdle = function () {
-    var self = this;
     this._touch();
     if (this._idleT || !this._config.idle_timeout || !this._config.idle_path) return;
-    this._idleT = setInterval(function () {
-      if (self._musicOn() || self._vdrag || self._settingsEl) { self._touch(); return; }
-      if (Date.now() - self._lastAct >= self._config.idle_timeout * 1000) {
-        self._touch();
-        if (window.location.pathname !== self._config.idle_path) navigate(self._config.idle_path);
-      }
-    }, 5000);
+    this._idleT = setInterval(() => this._idleCheck(), 5000);
   };
 
   EchoMediaCard.prototype._stopIdle = function () {
+    this._wasPlaying = false;
     if (this._idleT) { clearInterval(this._idleT); this._idleT = null; }
   };
 

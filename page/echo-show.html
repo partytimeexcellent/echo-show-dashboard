@@ -113,7 +113,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
 /* ===== Home Assistant connection and the `hass` object the cards expect ===== */
 (function () {
   "use strict";
-  var PAGE_VERSION = "2.8.1";
+  var PAGE_VERSION = "2.8.2";
   var t0 = window.performance ? 0 : Date.now();
   function now() { return window.performance ? performance.now() : Date.now() - t0; }
   var timings = {};
@@ -265,6 +265,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
   };
   Conn.prototype._dropSub = function (sub) { for (var k in this.subs) if (this.subs[k] === sub) delete this.subs[k]; };
   Conn.prototype._send = function (msg, resolve, reject) {
+    if (bedroomGuard.deny(msg)) { resolve({}); return; }
     var id = this.id++, out = {}, k;
     for (k in msg) out[k] = msg[k];
     out.id = id;
@@ -272,6 +273,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
     this.ws.send(JSON.stringify(out));
   };
   Conn.prototype.sendMessagePromise = function (msg) {
+    if (bedroomGuard.deny(msg)) return Promise.resolve({});
     var self = this;
     return new Promise(function (resolve, reject) {
       if (self.ready && self.ws) self._send(msg, resolve, reject);
@@ -313,6 +315,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
 
   // ---------- states (subscribe_entities, compressed) ----------
   var states = {}, dirty = false, flushT = null;
+    /*BEDROOM_GUARD*/
+  const bedroomGuard = bedroomLock(() => states, params.lock === "required");
+
   function iso(sec) { return new Date(sec * 1000).toISOString(); }
   function ctx(c, old) {
     if (typeof c === "string") { var o = {}, k; if (old) for (k in old) o[k] = old[k]; o.id = c; return o; }
@@ -326,6 +331,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
     const next = hass && hass.states === states ? Object.assign({}, states) : states;
     let id, urgent = false;
     function touch(key) {
+      if (key === bedroomGuard.key) urgent = true;
       pending.add(key);
       if (/_(alarm_ringing|alarm_snoozed_until|vs_timers|vs_next_timer|volume)(?:_\d+)?$/.test(key)) urgent = true;
     }

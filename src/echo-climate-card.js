@@ -1703,7 +1703,11 @@
     if (this._idleT || !this._config || !this._config.idle_timeout || !this._config.idle_path) return;
     this._idleT = setInterval(function () {
       if (self._daySheet || self._houseSheet || self._settingsEl || self._comfDraft || (self._draft && self._draft.dragging)) { self._touch(); return; }
-      if (Date.now() - self._lastAct >= self._config.idle_timeout * 1000) { self._touch(); navigate(self._config.idle_path); }
+      if (Date.now() - self._lastAct >= self._config.idle_timeout * 1000) {
+        self._touch();
+        if (window.EchoShow?.idleReturn) window.EchoShow.idleReturn(self, navigate);
+        else navigate(self._config.idle_path);
+      }
     }, 5000);
   };
   EchoClimateCard.prototype._stopIdle = function () {

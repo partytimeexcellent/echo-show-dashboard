@@ -9,6 +9,24 @@ One HACS download provides two Home Assistant dashboards. Choose a layout for ea
 
 [Install with HACS](#install) · [Standalone builds](#development) · [Release notes](CHANGELOG.md)
 
+## Protect bedroom audio at night
+
+The bedside display sets `input_boolean.bedroom_audio_lock` during night mode. Create this toggle in Home Assistant and keep it visible to the display users. The 8-inch media card skips sleeping speakers and their groups, including when using Group all. Its Office bridge controls stay disabled while locked. Scheduled bedside alarms and night sounds continue to work.
+
+The defaults cover Bedroom Sonos, its Music Assistant player and the bedside Echo Show. To use other entities, put this option on the media card and match `entity` to the bedside card’s `audio_lock`. Include all player aliases and multi-room players that route to the bedroom.
+
+```yaml
+bedroom_lock:
+  entity: input_boolean.bedroom_audio_lock
+  required: true
+  players:
+    - media_player.bedroom_sonos
+    - media_player.bedroom_sonos_ma
+    - media_player.bedroom_echo_show_5
+```
+
+With `required: true`, protected targets stay locked if the helper is missing. The Kiosk Satellite page also guards outgoing commands for the default bedroom entities. Append `?lock=required` to the page URL to enforce that protection during startup. External players and automations need their own check of the helper.
+
 ## Echo Show 8
 
 ![Weather page](docs/weather.png)
@@ -134,6 +152,8 @@ If edge swipes interfere with sliders or alarm deletion, choose **Two-finger swi
 Kiosk Satellite 2026.10.20 can show a plain HTML page from Home Assistant's `www` folder instead of a dashboard.
 `dist/echo-show.html` is the dashboard as such a page: the same cards, read from your `echo-show` dashboard, but without
 loading Home Assistant's own frontend, so it starts faster on an Echo Show.
+
+For Marketplace installations that include the HTML file, use `/local/community/echo-show-dashboard/echo-show.html` as the custom page and start URL. It reads the versioned dashboard resource from Home Assistant. For a manual installation follow these steps.
 
 1. Copy `dist/echo-show.html` to `/config/www/echo-show.html` (restart Home Assistant once if `www` is new).
 2. On the display: **Settings › Home Assistant › Custom Pages › Add page**, name *Echo Show*, path `/local/echo-show.html`,
@@ -277,6 +297,7 @@ When multiple timers finish, use **Stop**, **+1 min** or **Stop all finished**. 
 | Option | Default | |
 |---|---|---|
 | `players` | **required** | List of `{name, entity, ma_entity, icon}`. `entity` is the Sonos player, `ma_entity` its Music Assistant player. |
+| `group_sets` | All configured non-local speakers | Restrict joins and Group all to sets of native entity IDs, e.g. `[[media_player.kitchen_sonos, media_player.garage_sonos, media_player.living_room_sonos]]`. Unlisted players remain individually selectable. Use `[]` to disable new groups. The standalone page can enforce a display-specific list with `EchoShowPage.speakerGroups`. |
 | `default_player` | the player in this display's area, else the first | The room this display controls. A display uses the one player in its own Home Assistant area before this; a `default_player` under `devices` or a room picked in the Settings page wins over both. When it's quiet and another room is playing, the card shows that room, unless that room has its own display online. `follow_playing: false` never switches rooms; `follow_all: true` also follows rooms with their own display. |
 | `local_player` / `local_name` | `true` / | Also offers this display's own player (`media_player.<display>`, the Music Assistant player Kiosk Satellite registers) as a room, so music can play on the Echo Show itself. Only the display the page is open on is listed, never the other Echo Shows, and it is never grouped with the Sonos speakers: its row has no group button, and Group all / Ungroup all leave it out. It is also a choice under Settings › Media. `local_player: false` turns it off. |
 | `local_volume` | Deprecated | Local playback uses the kiosk media level. Adjust the master separately under Sound → Speakers. |
