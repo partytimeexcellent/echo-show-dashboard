@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 — Two displays, one HACS installation
+
+- Add Echo Bedside 1.10.0 for 960 × 480 displays with device alarms, a configurable lamp shortcut, night sounds, weather and separate weekday and weekend schedules.
+- Keep the existing 8-inch dashboard, resource URL and legacy bedside card working. Use `custom:echo-bedside-display` for the new dashboard.
+- Build either display separately or package both in the existing HACS resource. Configure speaker URLs, lamp entities and Music Assistant per installation.
+
 ## 2.7.2 — Echo Show 8 performance
 
 - Reuse rendered landscapes on LineageOS when display scaling changes the reported screen size.

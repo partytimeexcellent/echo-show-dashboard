@@ -1,0 +1,6 @@
+{
+  "name": "echo-bedside",
+  "version": "1.10.0",
+  "private": true,
+  "scripts": { "build": "node build.js", "check": "node build.js --check" }
+}

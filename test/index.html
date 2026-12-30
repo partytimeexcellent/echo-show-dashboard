@@ -17,7 +17,7 @@ customElements.define("ha-icon", class extends HTMLElement {
 window.errors = [];
 window.addEventListener("error", function (e) { errors.push(String(e.message)); });
 </script>
-<script src="../dist/echo-show-dashboard.js"></script>
+<script>document.write('<script src="'+(location.hash==="#bedside" && !location.search.includes("combined")?"../bedside/dist/echo-bedside.js":"../dist/echo-show-dashboard.js")+'"><\/script>')</script>
 </head><body>
 <script>
 var VIEW = location.hash.slice(1) || "weather";
@@ -31,9 +31,9 @@ var CLIMATE_TAB = null;
 if (/^climate/.test(VIEW)) { CLIMATE_TAB = VIEW.split("-")[1] || "now"; VIEW = "climate"; }
 try { localStorage.setItem("echo-display", "Kitchen Echo Show 8"); } catch (e) {}
 var THEME = /[?&]theme=([a-z]+)/.exec(location.search);
-window.EchoShow.prefs.set("theme", THEME ? THEME[1] : "midnight");
-if (CLOCK_TAB) window.EchoShow.prefs.set("clock_tab", CLOCK_TAB);
-if (CLIMATE_TAB) window.EchoShow.prefs.set("climate_tab", /^(house|day)$/.test(CLIMATE_TAB) ? (CLIMATE_TAB === "day" ? "schedule" : "now") : CLIMATE_TAB);
+window.EchoShow?.prefs.set("theme", THEME ? THEME[1] : "midnight");
+if (CLOCK_TAB) window.EchoShow?.prefs.set("clock_tab", CLOCK_TAB);
+if (CLIMATE_TAB) window.EchoShow?.prefs.set("climate_tab", /^(house|day)$/.test(CLIMATE_TAB) ? (CLIMATE_TAB === "day" ? "schedule" : "now") : CLIMATE_TAB);
 if (/[?&]noalarms/.test(location.search)) try { localStorage.removeItem("echo-clock-alarms:kitchen echo show 8"); } catch (e) {}
 var now = Date.now();
 function S(id, state, attrs) { return { entity_id: id, state: state, attributes: attrs || {}, last_updated: new Date().toISOString(), last_changed: new Date().toISOString() }; }
@@ -439,7 +439,7 @@ if (/[?&]focus/.test(location.search)) {
 }
 if (/[?&]radio/.test(location.search)) Object.assign(CONFIGS.media[1], { ma_config_entry: "ma", quick_favorites: 8 });
 CONFIGS.settings = ["echo-show-settings", { buttons: buttons.map((b,i)=>Object.assign({},b,{active:i===4})) }];
-if(VIEW==="bedside") CONFIGS.bedside=["echo-bedside-card",{player:"media_player.kitchen",weather:"weather.home",noise_url:"http://example.invalid/noise.mp3",night_start:0,night_end:0}];
+if(VIEW==="bedside") CONFIGS.bedside=["echo-bedside-display",{kiosk:"Kitchen Echo Show 8",player:"media_player.kitchen",weather:"weather.home",noise_url:"http://example.invalid/noise.mp3",night_start:0,auto_night:false}];
 var DASH = { echo_notify: { sound: true, sources: { nws: { enabled: false } } }, views: Object.keys(CONFIGS).map(function (k) { return { type: "panel", cards: [Object.assign({ type: "custom:" + CONFIGS[k][0] }, CONFIGS[k][1])] }; }) };
 DASH.echo_show = { devices: [{match:"Kitchen Echo Show 8", music_player:"media_player.kitchen"}] };
 DASH.views[0].cards[0].sources.push({ name: "Backyard", temperature: "sensor.backyard" });

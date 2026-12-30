@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Builds dist/echo-show-dashboard.js: every card in src/ concatenated into one file,
+ * Builds dist/echo-show-dashboard.js: the 8-inch and bedside builds combined,
  * so Home Assistant only needs a single dashboard resource.
  *
  *   node build.js          build
@@ -24,7 +24,7 @@ var FILES = [
   "echo-show-common.js",
   "echo-weather-card.js",
   "echo-clock-card.js",
-  "echo-bedside-card.js",
+  "../legacy/echo-bedside-card.js", // Keep existing custom:echo-bedside-card dashboards working.
   "echo-media-card.js",
   "echo-climate-card.js",
   "echo-notify.js",
@@ -74,6 +74,17 @@ var icons = JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, "page", "i
 if (tpl.indexOf("/*ICONS*/{}") === -1) throw new Error("page/echo-show.html: /*ICONS*/{} placeholder missing");
 var page = tpl.replace("/*ICONS*/{}", function () { return icons; });
 
+// Independent build for the 8-inch kiosk. Only the HACS packaging step needs both.
+if (process.argv.includes("--display-only")) {
+  fs.mkdirSync(path.join(ROOT, "build"), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, "build", "echo-show-8.js"), out);
+  console.log("wrote build/echo-show-8.js");
+  return;
+}
+require("./bedside/build.js");
+const bedside = fs.readFileSync(path.join(ROOT, "bedside/dist/echo-bedside.js"), "utf8");
+out += "\n;\n" + bedside;
+new vm.Script(out, { filename: "echo-show-dashboard.js" });
 var outputs = [["echo-show-dashboard.js", out], ["echo-show.html", page]];
 if (process.argv.indexOf("--check") !== -1) {
   outputs.forEach(function (o) {

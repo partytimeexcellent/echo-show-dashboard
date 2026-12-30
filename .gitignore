@@ -6,3 +6,10 @@ __pycache__/
 ks-plugin/dist/*
 !ks-plugin/dist/*.zip
 !ks-plugin/dist/*.zip.sha256
+
+# Local builds, recordings and simulation output
+/build/
+/homeassistant/sleeptone/*.mp3
+/bedside/preview/sounds/
+/bedside/preview/tones/
+/bedside/preview/screens/

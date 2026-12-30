@@ -1,6 +1,15 @@
 # Echo Show Dashboard
 
-Full-screen Home Assistant dashboard cards for an **Echo Show 8** (or any 1280×800 wall tablet) running as a kiosk, for example with the Kiosk Satellite app. Five pages, one file:
+One HACS download provides two Home Assistant dashboards. Choose a layout for each display and configure its own Home Assistant view. Both builds also work independently.
+
+| Display | Best for | Setup |
+|---|---|---|
+| **Echo Show 8** · 1280 × 800 | Weather, timers, music, climate and alerts | [Dashboard YAML](homeassistant/dashboards/echo-show.yaml) |
+| **Echo Show 5** · 960 × 480 | Alarms, night sounds, lamps and a dim bedside clock | [Bedside guide](bedside/README.md) · [Dashboard YAML](homeassistant/dashboards/bedside.yaml) |
+
+[Install with HACS](#install) · [Standalone builds](#development) · [Release notes](CHANGELOG.md)
+
+## Echo Show 8
 
 ![Weather page](docs/weather.png)
 
@@ -29,30 +38,25 @@ Focus targets the Echo Show 8 running LineageOS with a current Kiosk Satellite W
 
 ## Echo Show 5 bedside display
 
-Use the [bedside dashboard example](homeassistant/dashboards/bedside.yaml) with the same bundle as the kitchen. Append the view under your existing dashboard's `views:` and open `#bedside` on the bedroom kiosk custom page, or use the example as a standalone dashboard. Update both the dashboard JS and the custom page HTML if using that page. Replace the player and weather entities, and verify display detection and the [Kiosk Satellite alarm setup](#alarms) before relying on it. Confirm the bedroom display is the target for both editing and ringing. Use Settings → Alarms for tone, snooze, sunrise and volume. The kiosk's own alarm screen may cover the dashboard.
+![Echo Bedside home screen](docs/bedside.png)
 
-- Tap the next alarm for the existing alarm editor, or tap the weather for the next 12 hours. The morning summary uses the daily forecast and optional calendar. Tap the date for lights, bedroom temperature, open doors, scripts and scenes. Good night starts noise before invoking your optional scene. Morning scenes run only when tapped.
-- Sleep dims the clock. Tap anywhere to wake for 12 seconds. Night hours use the tablet's local time (whole hours, equal values disable scheduling). Night brightness changes text opacity, leaving hardware brightness to the kiosk. Set `blank: true` for a black screen. The room's brightness, blank and output buttons change this session only. Quiet mode defers dashboard popups below severe until wake, including moderate alerts. Use `quiet: false` to keep all alerts.
-- Tap the volume readout to choose a noise output or duration, or open Sonos for artwork, transport and up to three favorites. The sleep timer is managed by the open card. It stops noise or pauses a still-matching Sonos track. It cannot reliably control a disconnected speaker. Alarm ringing stops identified noise when the event reaches the card. The tablet alarm itself rings independently.
-- **Sonos** uses the direct, continuous LAN stream at `noise_url`. A short audio file will end. Check the bedroom player's `media_content_id` in Home Assistant Developer Tools while streaming. If Sonos rewrites the URL, set `noise_id` to the exact reported value. Identification is required for stop, timer and recovery. Grouped speakers are locked.
-- **Automatic Echo backup** is enabled by default. Start white noise on Sonos from the card. Once the player reports that stream playing, a three-second loss of the speaker or Home Assistant starts a two-second fade into locally generated noise. The Echo volume controls then adjust the backup. Set `backup_volume` to a percentage of the Echo's current media volume (defaults to `noise_volume`). Use `auto_backup: false` for Sonos-only operation.
-- When Sonos returns idle with the same media ID for eight seconds, the card retries playback once. After the original stream reports playing for three seconds, the Echo fades to silence over six seconds. The Sonos volume stays unchanged. A cleared media ID leaves the Echo playing until the stream is identified again or you stop noise. Pause, mute, grouping or different media cancel backup. Without Echo backup, retries expire after five minutes.
-- If only the Echo loses connectivity, both speakers could play together. A silent stream that still reports playing cannot be detected. Test an outage at low volume while awake. Confirm the Audio panel says “Echo backup”, restore Wi-Fi, and verify the Echo fades out. Stopping during an outage cancels the local session but cannot silence an unreachable Sonos.
-- **Echo** generates noise locally using Web Audio with a six-second fade-in. Choose `noise_output: echo` for this default. Start at low media volume. No network is needed once the page is open. Leaving the card, reloading, Android audio focus changes or a suspended WebView can interrupt it. Test with the kiosk screensaver and Wi-Fi disabled before overnight use.
+The bedside display keeps the clock and next alarm visible above three equal controls for sound, lamps and night mode. Tap the dim clock for quiet controls. Separate weeknight and weekend schedules can start night mode before you turn off the lamps or start audio.
 
-![Bedside display](docs/bedside.png)
-
-For a local preview open [the simulated dashboard](test/bedside.html) at 960 × 480. Run `node test/bedside.js` with Playwright for the interaction checks.
+Use the [bedside setup guide](bedside/README.md) for Kiosk Satellite alarms, the lamp scene shortcut, optional Sonos and Music Assistant playback, local audio fallback and example helper names.
 
 ## Install
 
 ### 1. The cards (HACS)
 
-Home Assistant 2026.11 and later include HACS as **Settings › Marketplace**; the steps are the same there.
+Use HACS or the Marketplace interface on your Home Assistant installation. Both layouts share one repository and update together.
 
 1. HACS → ⋮ → **Custom repositories** → add `https://github.com/partytimeexcellent/echo-show-dashboard`, type **Dashboard**.
 2. Search for **Echo Show Dashboard** in HACS and download it.
 3. Reload the browser. HACS registers the resource `/hacsfiles/echo-show-dashboard/echo-show-dashboard.js` for you.
+
+4. **Echo Show 5** users can go directly to the [bedside setup](bedside/README.md#install). **Echo Show 8** users can continue below. If you use both sizes, create separate dashboard URLs and register the resource only once.
+
+**Upgrading from 2.7.x** — Existing `custom:echo-bedside-card` views keep the original card. To use the new independent interface, create a separate view with `custom:echo-bedside-display` and the [bedside example](homeassistant/dashboards/bedside.yaml). Keep the old view until you have tested the new one. Remove a separately registered bedside module when moving to the combined build.
 
 <details><summary>Manual install instead of HACS</summary>
 
@@ -329,10 +333,15 @@ data:
 
 ## Development
 
-The cards and styles are edited in `src/`. `dist/echo-show-dashboard.js` is built from them and committed (HACS installs it from there):
+The 8-inch cards live in `src/` and the independent 5-inch display lives in `bedside/src/`. The legacy card remains in `legacy/` for existing views. The default build produces the single HACS resource at `dist/echo-show-dashboard.js`, the optional Kiosk Satellite HTML page and the standalone bedside module. The standalone builds require only Node.js.
 
 ```sh
-node build.js                    # rebuild dist/
+npm run build:8                  # standalone build/echo-show-8.js
+npm run build:5                  # standalone bedside/dist/echo-bedside.js
+node build.js                    # rebuild the shared HACS package
+node build.js --check            # compare both committed builds to their sources
+node test/bedside.js             # standalone bedside simulation
+COMBINED=1 node test/bedside.js  # same tests with the HACS resource
 python3 test/validate_ha.py      # check the YAML/Jinja in homeassistant/
 python3 test/climate_plan.py     # scenario tests for the climate plan macro
 python3 test/health.py           # scenario tests for the device health macro

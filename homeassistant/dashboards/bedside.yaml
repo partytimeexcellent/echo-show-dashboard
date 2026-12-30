@@ -1,36 +1,39 @@
-# Standalone dashboard, or append just the entry under views to echo-show.
+# Create a dashboard at echo-bedside. Open /echo-bedside/clock on the 5-inch display.
+# Replace example names with your own. Optional helpers and audio files are documented
+# in bedside/README.md. No token belongs in this file.
 title: Bedroom
 views:
   - title: Bedside
-    path: bedside
+    path: clock
     type: panel
     cards:
-      - type: custom:echo-bedside-card
-        player: media_player.bedroom
+      - type: custom:echo-bedside-display
+        kiosk: Bedroom Echo Show 5
         weather: weather.home
-        # Uncomment and replace with your direct, continuous Sonos stream URL.
-        # noise_url: "http://server.local:8000/white-noise"
-        # noise_id: "x-rincon-mp3radio://server.local:8000/white-noise"
-        noise_output: sonos  # uses Echo locally until noise_url is set
-        noise_volume: 15
-        auto_backup: true
-        backup_volume: 15  # Echo gain relative to its own media volume
+        player: media_player.bedroom
+        lamps:
+          - light.left_bed_lamp
+          - light.middle_bed_lamp
+          - light.right_bed_lamp
         night_start: 22
-        night_end: 7
+        weekend_start: 22
+        until: 660
+        weekend_until: 660
         night_brightness: 35
-        quiet: true
-        # Optional. Use your own entities. Avoid starting audio twice in the night script.
-        # kiosk: Bedroom Echo Show 5
+        noise_output: echo
+        noise_volume: 15
         # alarm_script: script.kiosk_satellite_alarms
-        # temperature: sensor.bedroom_temperature
-        # calendar: calendar.family
-        # checks: [lock.front_door, cover.garage_door]
-        # light: light.bedroom
-        # nightlight: script.temporary_nightlight
-        # phone: script.find_phone
-        # night: script.good_night
-        # morning: scene.good_morning
-        # settings_link: true  # if using the existing dashboard with Settings
-        # favorites:
-        #   - name: Radio
-        #     url: "http://server.local:8000/radio"
+        # adaptive_lighting: switch.adaptive_lighting_bedroom
+        # audio_lock: input_boolean.bedroom_audio_lock
+        # motion: automation.bedroom_motion_lamps
+        # weekday_end_helper: input_datetime.bedside_sound_cutoff
+        # weekend_end_helper: input_datetime.bedside_weekend_both_up
+        # Optional Sonos playback via Music Assistant. Change noise_output above to sonos.
+        # noise_ma: media_player.bedroom_music_assistant
+        # ma_config_entry: REPLACE_WITH_YOUR_CONFIG_ENTRY_ID
+        # noise_url: "library://track/123"
+        # noise_loop: /local/sounds/white.mp3
+        # loop_frames: true
+        # sound_base_url: "http://homeassistant.local:8123"
+        # auto_backup: true
+        # backup_volume: 15

@@ -1,12 +1,14 @@
 {
   "name": "echo-show-dashboard",
-  "version": "2.7.2",
-  "description": "Full-screen Home Assistant dashboard cards for Echo Show 8 (and other 1280x800) kiosk tablets: weather, clock (alarms, stopwatch, timers), Sonos media, thermostat and alerts.",
+  "version": "2.8.0",
+  "description": "Home Assistant dashboards for Echo Show 8 and Echo Show 5. Independent display builds with a single HACS download.",
   "homepage": "https://github.com/partytimeexcellent/echo-show-dashboard",
   "license": "MIT",
   "private": true,
   "scripts": {
     "build": "node build.js",
-    "check": "node build.js --check"
+    "check": "node build.js --check",
+    "build:8": "node build.js --display-only",
+    "build:5": "node bedside/build.js"
   }
 }
