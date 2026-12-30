@@ -296,7 +296,11 @@
     if (k === "theme" || k === "theme_night") applyTheme();
   });
   applyTheme();
-  setInterval(applyTheme, 60000);   // switches at sunset / sunrise when a night theme is set
+  if (window.EchoShowPage?.stateEvents) {
+    window.addEventListener("echo-hass", ev => {
+      if (!activeTheme || ev.detail.echoChanges.has("sun.sun")) applyTheme();
+    });
+  } else setInterval(applyTheme, 60000);
 
   // ---------- dashboard config (top-level echo_show block + the cards in it) ----------
   var dashCache = {};
@@ -327,7 +331,18 @@
   // switch.<slug>_<suffix>; Kiosk Satellite sometimes adds the area again (switch.kitchen_kitchen_echo_show_8_x).
   // When a display was added to Home Assistant again (Kiosk Satellite renamed its ESPHome node, say),
   // the old entities stay behind unavailable and the new ones get "_2": the available one wins.
+  // The standalone page replaces its index when names or availability change.
+  // Keep the ordinary HA frontend's dynamic lookup when it has no such index.
+  const deviceLookups = new WeakMap();
   function devEnt(hass, slug, domain, suffix) {
+    if (!slug || !hass?.echoIndex) return resolveEntity(hass, slug, domain, suffix);
+    let cache = deviceLookups.get(hass.echoIndex);
+    if (!cache) deviceLookups.set(hass.echoIndex, cache = new Map());
+    const key = domain + ":" + slug + ":" + suffix;
+    if (!cache.has(key)) cache.set(key, resolveEntity(hass, slug, domain, suffix));
+    return cache.get(key);
+  }
+  function resolveEntity(hass, slug, domain, suffix) {
     if (!slug || !hass) return null;
     var direct = domain + "." + slug + "_" + suffix;
     if (hass.states[direct] && hass.states[direct].state !== "unavailable") return direct;
@@ -442,30 +457,41 @@
   // everything started with tick() pauses, then runs once and carries on when the page shows again.
   // Not for Dim and Home Assistant Dashboard, which leave a page in view. A touch also ends it, in
   // case the "stopped" event never comes.
-  var REST = { on: false, ticks: [], wake: [] };
+  var REST = { on: false, wake: [] };
   var SEE_THROUGH = { dim: 1, dashboard: 1 };
+  // One interval per cadence, even when badges, overlays and the clock are
+  // counting down together. Snapshot subscribers because a callback can remove itself.
+  const clocks = new Map();
+  function pulse(group) {
+    for (const h of [...group.jobs]) {
+      if (!group.jobs.has(h) || REST.on) continue;
+      try { h.fn(); } catch (e) { console.error("Dashboard tick", e); }
+    }
+  }
+  function startClock(group) {
+    if (!REST.on && !group.timer) group.timer = setInterval(() => pulse(group), group.ms);
+  }
   function tick(fn, ms) {
-    var h = { fn: fn, ms: ms, t: REST.on ? null : setInterval(fn, ms) };
-    REST.ticks.push(h);
+    let group = clocks.get(ms);
+    if (!group) clocks.set(ms, group = {ms, jobs:new Set(), timer:null});
+    const h = {fn, group};
+    group.jobs.add(h);
+    startClock(group);
     return h;
   }
   function untick(h) {
-    if (!h) return;
-    if (h.t) clearInterval(h.t);
-    h.t = null;
-    var i = REST.ticks.indexOf(h);
-    if (i !== -1) REST.ticks.splice(i, 1);
+    if (!h || !h.group.jobs.delete(h) || h.group.jobs.size) return;
+    clearInterval(h.group.timer);
+    clocks.delete(h.group.ms);
   }
   function setRest(on) {
     if (on === REST.on) return;
     REST.on = on;
-    var ticks = REST.ticks.slice(), wake = on ? [] : REST.wake.splice(0);
-    ticks.forEach(function (h) {
-      if (on) { clearInterval(h.t); h.t = null; return; }
-      if (REST.ticks.indexOf(h) === -1) return;
-      if (!h.t) h.t = setInterval(h.fn, h.ms);
-      try { h.fn(); } catch (e) { /* a card's problem */ }
-    });
+    const wake = on ? [] : REST.wake.splice(0);
+    for (const group of [...clocks.values()]) {
+      if (on) { clearInterval(group.timer); group.timer = null; }
+      else if (group.jobs.size) { startClock(group); pulse(group); }
+    }
     wake.forEach(function (fn) { try { fn(); } catch (e) { /* a card's problem */ } });
   }
   function onKioskState(st) {
@@ -586,6 +612,7 @@
   // Called with every hass update (by the cards and the overlay).
   function tmHass(hass) {
     if (!hass) return;
+    if (hass.echoIndex && TM.hass === hass && tmKiosk()) return;
     TM.hass = hass;
     ownDevice(hass);                    // on every page: also brings this display's saved choices
     tlSync();
@@ -768,6 +795,7 @@
   }
   function tlIds(hass) {                // looked up every 5 s at most: this runs on every hass update
     if (!hass) return [];
+    if (hass.echoIndex) return hass.echoIndex.timers;
     if (Date.now() - TL.idsAt > 5000) {
       TL.idsAt = Date.now();
       TL.ids = Object.keys(hass.states).filter(function (id) { return id.indexOf("timer_list.") === 0; });
@@ -941,6 +969,9 @@
         btn.style.position = "relative";
         btn.appendChild(dot);
       }
+      const action = col ? c.attributes.hvac_action : "";
+      if (dot.dataset.action === action) continue;
+      dot.dataset.action = action;
       dot.style.display = col ? "block" : "none";
       if (col) {
         dot.style.background = col;
@@ -954,6 +985,8 @@
     if (!card._config || !badgeButtons(card).length) return;
     if (card._hass) tmHass(card._hass);
     if (card.isConnected && !card._tmUnsub) card._tmUnsub = tmSubscribe(function () { badgeUpdate(card); });
+    if (card.isConnected && card._tmSeen && card._badgeSig === TM.sig) return;
+    card._badgeSig = TM.sig;
     var ids = TM.list.filter(function (t) { return !t.finished; }).map(function (t) { return t.id; });
     var done = TM.list.some(function (t) { return t.finished; });
     var armed = !!card._tmSeen && card.isConnected;
@@ -1121,7 +1154,11 @@
     get: function () { return this._hass; },
   });
 
-  EchoShowSettings.prototype._st = function (id) { return id && this._hass ? this._hass.states[id] : null; };
+  EchoShowSettings.prototype._st = function (id) {
+    const state = id && this._hass ? this._hass.states[id] : null;
+    if (id && this._collect) this._collect.set(id, state);
+    return state;
+  };
   EchoShowSettings.prototype._dev = function (domain, suffix) { return devEnt(this._hass, this._device, domain, suffix); };
 
   EchoShowSettings.prototype.setConfig = function (config) {
@@ -1163,7 +1200,15 @@
     badgeUpdate(this);
     this.shadowRoot.querySelector("echo-timer-overlay").update(this._hass);
     if (this._started) {
-      if (this._dash) this._refresh(false);
+      if (!this._dash) return;
+      // Only skip state-driven refreshes. Explicit edits, preference changes,
+      // the KS bridge and navigation still render immediately.
+      const h = this._hass;
+      if (h.echoIndex && this._pageIndex === h.echoIndex && this._lastPage === this._tab &&
+          ["quick","display","sound","general"].includes(this._tab) &&
+          Date.now() < this._refreshAfter &&
+          [...this._pageDeps].every(([id,st]) => h.states[id] === st)) return;
+      this._refresh(false);
       return;
     }
     this._started = true;
@@ -1290,7 +1335,12 @@
     if ((this._tab === "general" || this._tab === "quick") && this._device && !this._mic && !this._micEntity()) this._micLoad();
     var ae = this.shadowRoot.activeElement;
     if (!force && (this._tab === "names" || (ae && ae.tagName === "INPUT" && ae.type !== "range"))) return;      // don't wipe what is being typed
+    this._collect = new Map();
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
+    this._pageDeps = this._collect;
+    this._collect = null;
+    this._pageIndex = this._hass.echoIndex;
+    this._refreshAfter = Math.min(Infinity, ...Object.values(this._local).map(x=>x.until).filter(t=>t>Date.now()));
 
     if (!force && html === this._html) return;
     this._html = html;
@@ -2474,7 +2524,12 @@
     }
     lastHass = hass || lastHass;
     Timers.hass(hass);
-    this._fromList();
+    // Kiosk timer events already call _fromList, and active times have a tick.
+    // Only HA alarm state can change the overlay between timer events.
+    if (this._unsub && hass?.echoIndex && this._alarmIndex === hass.echoIndex &&
+        !this._snoozeActive && ![...hass.echoChanges].some(id=>/_(alarm_ringing|alarm_snoozed_until)(?:_\d+)?$/.test(id))) return;
+    this._alarmIndex = hass?.echoIndex;
+    this._paint();
   };
   EchoTimerOverlay.prototype._fromList = function () {
     var items = Timers.list().map(function (t) {
@@ -2509,6 +2564,7 @@
       until = entity("sensor", "alarm_snoozed_until");
     const ring = ringing && ringing.state === "on",
       snoozed = until && Date.parse(until.state) > Date.now();
+    this._snoozeActive = snoozed;
     const alarm = ring || snoozed;
     const press = (kind, label) => {
       const b = entity("button", kind + "_alarm");
@@ -2673,6 +2729,7 @@
         const slug = resolveDevice(hass, name, config.echo_show);
         hud.speaker = musicTarget(name, config.echo_show);
         hud.local = HUD_CH.map(ch => ({ ch, id:devEnt(hass,slug,"number",ch.s) })).filter(x=>x.id);
+        watchVolume();
       });
       return;
     }
@@ -2696,7 +2753,10 @@
       showLevel(ch || {n: entName(hass,id) + (muted ? " · Muted" : ""), i:muted ? "mdi:volume-off" : "mdi:music-note"}, v);
     }
   }
-  setInterval(watchVolume, 200);
+  if (window.EchoShowPage?.stateEvents) {
+    window.addEventListener("echo-hass", watchVolume);
+    if (findHass()) watchVolume();
+  } else setInterval(watchVolume, 200);
 
   // ---------- public API ----------
   window.EchoShow = {

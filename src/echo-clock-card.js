@@ -940,7 +940,8 @@
       var T = timers();
       if (T) T.hass(hass);
       if (!this._built) { this._build(); this._startIdle(); }
-      this._update();
+      // The kiosk subscriptions update the list independently of hass.
+      if (first || !this._tmUnsub || !hass.echoIndex || !window.kioskSatellite?.getTimers) this._update();
       this._alarmState();
       this.shadowRoot.querySelector("echo-timer-overlay").update(hass);
       if (first) { this._alarmsShow(); this._subscribeAlarmEvents(); }
@@ -963,8 +964,8 @@
     if (this._built) {
       this._pickTabOnShow();
       this._update();
-      this._paintSw();
-      this._alarmsShow();
+      EchoFocus.backdrop(this);
+      if (this._tab !== "alarms") this._alarmsShow();
     }
     this._startIdle();
     this._subscribeAlarmEvents();
@@ -1151,7 +1152,6 @@
     }
     this._built = true;
     this._pickTabOnShow();
-    this._paintSw();
   };
 
   EchoClockCard.prototype._buttonTap = function (btn) {
@@ -1457,7 +1457,7 @@
     else if (this._loading) h += '<span class="off">Updating…</span>';
     this._nextSummary = h;
     var next = this.shadowRoot.querySelector(".nextSummary");
-    if (next) next.innerHTML = h;
+    if (next && next._summary !== h) { next.innerHTML = h; next._summary = h; }
     if (bestA && best > Date.now() - 60000)
       h =
         "<strong>" +
@@ -1507,8 +1507,11 @@
     if (!list || !list.length) this._editing = false;
     this._aList.className = "alist" + (!list || list.length < 3 ? " one" : "") + (this._editing ? " editing" : "");
     this._aList.classList.toggle("quiet",!!(list && !list.length && this._kiosk()));
-    this._aList.innerHTML = h;
-    this._swOpen = null;
+    if (this._alarmHTML !== h) {
+      this._alarmHTML = h;
+      this._aList.innerHTML = h;
+      this._swOpen = null;
+    }
     var eb = this.shadowRoot.querySelector(".edit-alarms");
     if (eb) {
       eb.textContent = this._editing ? "Done" : "Edit";
@@ -1532,8 +1535,10 @@
     if (slug) {
       ring = h.states[ES.devEnt(h, slug, "binary_sensor", "alarm_ringing")];
       snooze = h.states[ES.devEnt(h, slug, "sensor", "alarm_snoozed_until")];
-      stopB = ES.devEnt(h, slug, "button", "stop_alarm");
-      snoozeB = ES.devEnt(h, slug, "button", "snooze_alarm");
+      if (ring?.state === "on" || Date.parse(snooze?.state) > Date.now()) {
+        stopB = ES.devEnt(h, slug, "button", "stop_alarm");
+        snoozeB = ES.devEnt(h, slug, "button", "snooze_alarm");
+      }
     }
     var ringing = !!(ring && ring.state === "on");
     var snoozedTs = snooze && snooze.state && !/unknown|unavailable/.test(snooze.state) ? Date.parse(snooze.state) : 0;
@@ -2021,6 +2026,15 @@
 
     else {
       const presets = EchoShow.timerPresets(this._config.presets);
+      // Reuse the idle keypad targets when coming back from another tab.
+      // Time, volume and the next alarm each have their own updater.
+      if (!items.length && this._mainEl.querySelector(".idleClock") &&
+          this._idlePresets === JSON.stringify(presets)) {
+        this._paintTimes();
+        this._paintTimerVolume();
+        return;
+      }
+      if (!items.length) this._idlePresets = JSON.stringify(presets);
       const volumeText = this._timerVolume == null ? "Vol" : EchoShow.timerLevel(this._timerVolume) + "%";
       const plain = presets.filter((p) => !p.name);
       const quick =

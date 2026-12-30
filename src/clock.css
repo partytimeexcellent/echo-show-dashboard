@@ -102,8 +102,6 @@
 .nextSummary,
 .shortcuts > div,
 .entryTitle,
-.nudges,
-.lengths,
 .units {
   display: flex;
   justify-content: space-between;
@@ -189,20 +187,16 @@
   border-bottom: var(--line);
   gap: 1vh;
 }
-.quick,
-.lengths {
+.quick {
   overflow: auto;
   scrollbar-width: none;
   flex: 1;
 }
 .quick,
-.quick *,
-.lengths,
-.lengths * {
+.quick * {
   touch-action: pan-x !important;
 }
-.quick button,
-.lengths button {
+.quick button {
   flex: 1;
   min-width: 14vh;
   white-space: nowrap;
@@ -350,7 +344,6 @@
   text-align: center;
   font-size: 3vh;
 }
-.nudges button,
 .names button,
 .entry .tname,
 .pad button {
@@ -360,23 +353,11 @@
   color: white;
   height: 7.2vh;
 }
-.nudges button {
-  width: 24%;
-}
 .entry .tname {
   box-sizing: border-box;
   width: 100%;
   margin: 0;
   border: var(--line);
-}
-.lengths {
-  flex: none;
-  height: 6vh;
-}
-.lengths button {
-  height: 6vh;
-  min-width: 12vh;
-  font-size: 2.5vh;
 }
 .entry .chip.sel {
   background: rgba(var(--es-acc-rgb), 0.19);
@@ -558,9 +539,6 @@
 }
 .timepage .main:has(.add) .entry > * {
   flex-shrink: 0;
-}
-.timepage .main:has(.add) .entry .lengths {
-  display: flex;
 }
 .anext strong small {
   display: inline;
@@ -744,10 +722,6 @@
   font-size: 13vh;
   line-height: 1.07;
 }
-.timepage .lengths {
-  overflow-x: auto;
-  justify-content: start;
-}
 .timepage .alarmTools .edit-alarms {
   position: static;
   height: 8vh;
@@ -766,11 +740,6 @@
 }
 .timepage .anext {
   padding-top: 1.5vh;
-}
-.timepage .entry .lengths button {
-  flex: 1 0 max-content;
-  min-width: 12vh;
-  padding: 0 1.5vh;
 }
 /* Between timers the horizon stays open, with one-tap durations below. */
 .timepage.resting .idleClock {
@@ -836,80 +805,6 @@
   height: 9.8vh;
   font-size: 3.9vh;
   font-weight: 600;
-}
-.durationKeys,
-.repeatLine {
-  display: flex;
-  gap: 1.5vh;
-  margin: 0 1.5vh;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.durationKeys,
-.durationKeys *,
-.repeatLine,
-.repeatLine * {
-  touch-action: pan-x !important;
-}
-.durationKeys button {
-  flex: 1 0 15vh;
-  display: grid;
-  place-content: center;
-  gap: 0.7vh;
-  min-height: 16.8vh;
-  border-radius: 3.4vh;
-  box-sizing: border-box;
-  background: linear-gradient(155deg, rgba(var(--es-acc-rgb), 0.14), #ffffff08);
-  box-shadow: inset 0 0 0 1px #ffffff1f;
-}
-.durationKeys b {
-  font-size: 7.1vh;
-  line-height: 1;
-  font-weight: 550;
-  letter-spacing: -0.35vh;
-}
-.durationKeys span {
-  font-size: 2.9vh;
-  color: var(--accent);
-}
-.repeatLine {
-  border-top: var(--line);
-  gap: 2.6vh;
-  padding: 1.4vh 0 0;
-  margin-top: 2.8vh;
-}
-.repeatLine button {
-  display: flex;
-  align-items: center;
-  gap: 1.6vh;
-  font-size: 3.5vh;
-  min-width: 0;
-  flex: 0 1 33%;
-  height: 9.6vh;
-  padding: 0 1vh;
-  color: var(--accent);
-}
-.repeatLine button:nth-child(2) {
-  color: #83e4d4;
-}
-.repeatLine button:nth-child(3) {
-  color: #c3b4ff;
-}
-.repeatLine button span {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.repeatLine button b {
-  color: #fff;
-  font-weight: 550;
-  font-variant-numeric: tabular-nums;
-}
-.repeatLine button svg {
-  border-radius: 50%;
-  background: #ffffff12;
-  padding: 1.9vh;
-  flex: none;
 }
 .timepage .p-alarms:has(.quiet) :is(.anext, .add-alarm, .afoot) {
   display: none;

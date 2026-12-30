@@ -227,6 +227,24 @@ function fakeHA(fx) {
     const txt = await page.evaluate(() => document.querySelector("echo-weather-card").shadowRoot.textContent);
     check(/12/.test(txt) && (await page.evaluate(() => document.querySelector("echo-weather-card").hass.states["sensor.backyard"].state)) === "12.3", "state change reaches the card");
 
+    await page.evaluate(() => {
+      window.snapshot = document.querySelector("home-assistant").hass;
+    });
+    ha.setState("sensor.backyard", "13.5",{oldKey:1});
+    ha.setState("sensor.backyard", "13.6",{secondKey:2});
+    await page.waitForFunction(()=>document.querySelector("home-assistant").hass.states["sensor.backyard"].state==="13.6");
+    check(await page.evaluate(()=>{
+      const h=document.querySelector("home-assistant").hass, s=h.states["sensor.backyard"];
+      return h.echoIndex===snapshot.echoIndex && snapshot.states["sensor.backyard"].state==="12.3" &&
+        s.attributes.oldKey===1 && s.attributes.secondKey===2;
+    }), "batch keeps previous snapshot immutable and merges attributes");
+    ha.setState("sensor.backyard","unavailable");
+    await page.waitForFunction(()=>document.querySelector("home-assistant").hass.states["sensor.backyard"].state==="unavailable");
+    check(await page.evaluate(()=>document.querySelector("home-assistant").hass.echoIndex!==snapshot.echoIndex),
+      "device index invalidates when an entity becomes unavailable");
+    ha.setState("sensor.backyard","12.3");
+    await page.waitForTimeout(100);
+
     // Settings > About shows the page type and load time.
     await page.evaluate(() => document.querySelector("echo-weather-card").shadowRoot.querySelectorAll(".btn")[4].click());
     await page.waitForTimeout(500);

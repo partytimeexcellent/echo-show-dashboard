@@ -410,7 +410,7 @@
 
   EchoClimateCard.prototype.connectedCallback = function () {
     if(this._onTheme)window.addEventListener("echo-show-prefs",this._onTheme);
-    if (this._built) { this._sig = ""; this._update(); }
+    if (this._built) this._update();
     this._startIdle();
   };
   EchoClimateCard.prototype.disconnectedCallback = function () {
@@ -607,14 +607,18 @@
     var pl = this._st(this._config.plan), se = this._st(this._config.settings);
     var ho = this._st(this._config.house), hs = this._st(this._config.house_settings);
     var store = this._store(), rooms = store.rooms || [];
-    var sig = [EchoShow.theme().id,c && c.last_updated, pl && pl.last_updated, se && se.last_updated, ho && ho.last_updated, hs && hs.last_updated, this._tab, Math.floor(Date.now() / 60000)];
+    var sig = [EchoShow.theme().id,this._st("sun.sun")?.last_updated,c && c.last_updated, pl && pl.last_updated, se && se.last_updated, ho && ho.last_updated, hs && hs.last_updated, this._tab, Math.floor(Date.now() / 60000)];
     for (var i = 0; i < rooms.length; i++) {
       var r = this._st(rooms[i].entity), rh = this._st(rooms[i].humidity);
       sig.push(r ? r.state : "", rh ? rh.state : "");
     }
     var od = this._st(this._config.outdoor); sig.push(od ? od.last_updated : "");
     var ps = this._hass.states;
-    for (var k in ps) if (k.indexOf("person.") === 0) sig.push(k + ps[k].state);
+    if (this._hass.echoIndex) {
+      for (const id of this._hass.echoIndex.people) sig.push(id + ps[id].state);
+    } else {
+      for (var k in ps) if (k.indexOf("person.") === 0) sig.push(k + ps[k].state);
+    }
     sig = sig.join("|");
     this._updateBadges();
     this._updateOverlay();

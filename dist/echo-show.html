@@ -113,7 +113,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
 /* ===== Home Assistant connection and the `hass` object the cards expect ===== */
 (function () {
   "use strict";
-  var PAGE_VERSION = "2.7.0";
+  var PAGE_VERSION = "2.7.2";
   var t0 = window.performance ? 0 : Date.now();
   function now() { return window.performance ? performance.now() : Date.now() - t0; }
   var timings = {};
@@ -126,7 +126,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
   });
   var DASH = params.dashboard || "echo-show";
   var PAGE_URL = location.pathname + location.search;
-  window.EchoShowPage = { version: PAGE_VERSION, dashboard: DASH, timings: timings };
+  window.EchoShowPage = { version: PAGE_VERSION, dashboard: DASH, timings: timings, stateEvents: true };
 
   var msgEl = document.getElementById("msg"), viewEl = document.getElementById("view"), haEl = document.querySelector("home-assistant");
   function say(html) { msgEl.innerHTML = html || ""; msgEl.className = html ? "on" : ""; }
@@ -319,17 +319,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
     if (old) return Object.assign({}, old, c);
     return c;
   }
+  // Copy the published snapshot only on the first message of a batch.
+  // Cards can keep their old hass object without observing partial updates.
+  let index = null, pending = new Set();
   function onEntities(ev) {
-    var next = Object.assign({}, states), id;
+    const next = hass && hass.states === states ? Object.assign({}, states) : states;
+    let id, urgent = false;
+    function touch(key) {
+      pending.add(key);
+      if (/_(alarm_ringing|alarm_snoozed_until|vs_timers|vs_next_timer|volume)(?:_\d+)?$/.test(key)) urgent = true;
+    }
     if (ev.a) for (id in ev.a) {
+      index = null;
+      touch(id);
       var s = ev.a[id], lc = iso(s.lc);
       next[id] = { entity_id: id, state: s.s, attributes: s.a || {}, context: ctx(s.c, { id: "", parent_id: null, user_id: null }),
         last_changed: lc, last_updated: s.lu ? iso(s.lu) : lc };
     }
-    if (ev.r) ev.r.forEach(function (rid) { delete next[rid]; });
+    if (ev.r) ev.r.forEach(function (rid) { index = null; touch(rid); delete next[rid]; });
     if (ev.c) for (id in ev.c) {
       var cur = next[id];
       if (!cur) continue;
+      touch(id);
       var e = Object.assign({}, cur), add = ev.c[id]["+"], rem = ev.c[id]["-"];
       var attrs = (add && add.a) || (rem && rem.a) ? Object.assign({}, cur.attributes) : cur.attributes;
       if (add) {
@@ -341,11 +352,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
       }
       if (rem && rem.a) rem.a.forEach(function (k) { delete attrs[k]; });
       e.attributes = attrs;
+      if ((cur.state === "unavailable") !== (e.state === "unavailable")) index = null;
       next[id] = e;
     }
     states = next;
     if (!timings.states) mark("states");
-    changed();
+    changed(urgent);
   }
 
   // ---------- the rest of hass ----------
@@ -407,8 +419,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
   }
   var hass = null;
   function buildHass() {
+    const delta = pending;
+    pending = new Set();
+    if (!index) {
+      const ids = Object.keys(states);
+      index = { people:ids.filter(id=>id.startsWith("person.")),
+        timers:ids.filter(id=>id.startsWith("timer_list.")) };
+    }
     var loc = locale();
     hass = {
+      echoIndex:index, echoChanges:delta,
       states: states, entities: info.entities, devices: info.devices, areas: info.areas,
       services: info.services || {}, config: info.config || {}, user: info.user,
       locale: loc, language: loc.language, selectedLanguage: null, themes: { default_theme: "default", themes: {} },
@@ -420,10 +440,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
       localize: function (k) { return k; },
     };
     haEl.hass = hass;
+    window.dispatchEvent(new CustomEvent("echo-hass", {detail:hass}));
     return hass;
   }
-  function changed() {
+  function changed(urgent) {
     dirty = true;
+    if (urgent && ready) {
+      clearTimeout(flushT);
+      flush();
+      return;
+    }
     if (flushT) return;
     flushT = setTimeout(flush, 30);
   }
@@ -557,6 +583,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--es-bg,#000);colo
       if (!r[3]) { say("Couldn't load the Echo Show Dashboard cards. Is it installed through HACS?"); return; }
       if (!views.length) { say("The dashboard “" + DASH + "” has no views."); return; }
       ready = true;
+      clearTimeout(flushT); flushT = null; dirty = false;
       buildHass();
       route();
     }, function (e) {

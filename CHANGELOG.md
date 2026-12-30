@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.2 — Echo Show 8 performance
+
+- Reuse rendered landscapes on LineageOS when display scaling changes the reported screen size.
+- Batch Home Assistant state updates, cache entity lookups and skip redundant settings, climate and clock updates.
+- Share countdown refresh intervals and update the standalone volume overlay when state changes.
+
 ## 2.7.0 — One-tap timers, sound controls and smoother gestures
 
 

@@ -379,7 +379,9 @@
   // hass is replaced on every state change; keep a fresh reference.
   Manager.prototype._watchHass = function (ha) {
     var self = this;
-    setInterval(function () { if (ha.hass) self.hass = ha.hass; }, 2000);
+    if (window.EchoShowPage?.stateEvents) {
+      window.addEventListener("echo-hass", ev => { self.hass = ev.detail; });
+    } else setInterval(function () { if (ha.hass) self.hass = ha.hass; }, 2000);
   };
 
   Manager.prototype._route = function () {

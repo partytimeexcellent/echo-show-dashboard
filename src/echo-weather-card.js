@@ -381,7 +381,7 @@
       if (this._built) this._renderFx();
     }
     var self = this;
-    this._minute=setInterval(function(){
+    this._minute=EchoShow.tick(function(){
       if(self._built && self._hass){self._renderClock(); self._renderFx();}
     },30000);
     // Settings panel changes (source, animations, hourly wind).
@@ -401,7 +401,7 @@
   };
 
   EchoWeatherCard.prototype.disconnectedCallback = function () {
-    clearInterval(this._minute);
+    EchoShow.untick(this._minute);
     if (this._onPrefs) window.removeEventListener("echo-show-prefs", this._onPrefs);
     this._unsubscribe();
     this._unwatchConnection();

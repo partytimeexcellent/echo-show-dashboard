@@ -346,9 +346,15 @@
   // off the navigation path, for the next visit. The sky and moving clouds
   // remain separate, and settings thumbnails never populate the cache.
   const scenes = new Map();
+  // LineageOS reports 962 × 602 CSS pixels at ~1.33x on a 1280 × 800 panel.
+  function cacheLandscape() {
+    const scale = window.devicePixelRatio || 1;
+    return (innerWidth === 1280 && innerHeight === 800) ||
+      (Math.abs(innerWidth * scale - 1280) <= 4 && Math.abs(innerHeight * scale - 800) <= 4);
+  }
   function rememberScene(node, sig, sky, terrain, preview) {
     node.innerHTML = sky + terrain;
-    if (preview || innerWidth !== 1280 || innerHeight !== 800) return;
+    if (preview || !cacheLandscape()) return;
     const entry = { sky, terrain };
     scenes.set(sig, entry);
     if (scenes.size > 2) {
@@ -428,7 +434,7 @@
     node.dataset.scene = sig;
     precipitation(node, wet, palette === "Vapor", hail);
     node.classList.toggle("moving", !!animated);
-    const cached = !preview && innerWidth === 1280 && innerHeight === 800 && scenes.get(sig);
+    const cached = !preview && cacheLandscape() && scenes.get(sig);
     if (cached) {
       scenes.delete(sig);
       scenes.set(sig, cached);
