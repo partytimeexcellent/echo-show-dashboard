@@ -2,24 +2,47 @@
   "schemaVersion": 1,
   "id": "echo-volume-buttons",
   "name": "Echo Volume Buttons",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "entryClass": "io.github.partytimeexcellent.echoshow.VolumeButtonsPlugin",
-  "description": "Takes over the hardware volume buttons. A press changes the device volume, or the assistant volume while a voice reply is playing, and holding a button speeds up. Turn on Kiosk > Disable volume buttons so the system doesn't change the volume as well. Part of the Echo Show Dashboard.",
+  "description": "Room music keys for Echo Show. Choose one Home Assistant player, or leave it empty for local playback. Disable Android volume buttons and native player key handling to avoid double steps.",
   "author": "partytimeexcellent",
   "license": "MIT",
   "capabilities": [
     "overlay",
     "host.read",
-    "host.control"
+    "host.control",
+    "ha"
   ],
   "settings": [
     {
+      "key": "musicPlayer",
+      "type": "entity",
+      "title": "Room speaker",
+      "domains": [
+        "media_player"
+      ],
+      "default": "",
+      "group": "Buttons",
+      "description": "Select the physical Sonos player. Leave empty for local Echo music. A selected player always takes priority over local controls."
+    },
+    {
+      "key": "roomStep",
+      "type": "number",
+      "title": "Room speaker step",
+      "default": 2,
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "%",
+      "group": "Buttons"
+    },
+    {
       "key": "buttons",
       "type": "select",
-      "title": "Volume buttons change",
-      "default": "Device volume",
+      "title": "Local buttons when no speaker is selected",
+      "default": "Media volume",
       "options": [
         "Device volume",
         "Media volume"
@@ -31,15 +54,15 @@
       "key": "voiceReply",
       "type": "boolean",
       "title": "Assistant volume during a voice reply",
-      "default": true,
+      "default": false,
       "group": "Buttons",
       "description": "While the assistant is talking (and for a few seconds after), the buttons change only the assistant's voice."
     },
     {
       "key": "step",
       "type": "number",
-      "title": "Step per press",
-      "default": 7,
+      "title": "Local step per press",
+      "default": 5,
       "min": 1,
       "max": 20,
       "step": 1,

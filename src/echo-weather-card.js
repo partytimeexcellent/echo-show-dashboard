@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.5.4";
+  var VERSION = "2.5.5";
 
 
   // ---------- small helpers ----------
@@ -295,7 +295,7 @@
     self._ro = null;
     // Keep touch gestures inside this card so the kiosk's swipe-between-views doesn't fire.
     ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
-      self.addEventListener(type, function (ev) { if (!self._config || self._config.block_swipe !== false) ev.stopPropagation(); });
+      self.addEventListener(type, function (ev) { if (!self._config || self._config.block_swipe !== false) ev.stopPropagation(); }, { passive:true });
     });
     return self;
   }
@@ -376,6 +376,9 @@
     if (this._hass && this._config) {
       this._watchConnection();
       this._ensureSubscriptions();
+      // A cached view misses theme changes while detached. Reconcile the
+      // landscape before first paint, even when weather states are unchanged.
+      if (this._built) this._renderFx();
     }
     var self = this;
     this._minute=setInterval(function(){

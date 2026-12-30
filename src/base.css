@@ -199,3 +199,25 @@
   width: 1.7vh !important;
   height: 1.7vh !important;
 }
+
+/* Keep the selected band stationary while the compositor scrolls the text. */
+.wheels .alarmRoll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  user-select: none;
+  mask-image: linear-gradient(transparent, #0006 23%, #0008 36%, black 43% 57%, #0008 64%, #0006 77%, transparent);
+}
+.alarmRoll::-webkit-scrollbar { display:none; }
+.alarmRoll, .alarmRoll .wi { touch-action: pan-y !important; }
+.alarmRoll::before, .alarmRoll::after {
+  content: "";
+  display: block;
+  height: calc(2 * var(--wrow));
+}
+.alarmRoll .wi {
+  position: static;
+  scroll-snap-align: center;
+  will-change: auto;
+}

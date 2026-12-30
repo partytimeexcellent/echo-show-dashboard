@@ -13,7 +13,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "4.3.0";
+  var VERSION = "4.4.0";
 
   // Slider stops, in minutes.
   var STOPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
@@ -268,10 +268,10 @@
     var root = this.attachShadow({ mode: "open" });
     var tones = "";
     for (var i = 0; i < Sound.names.length; i++) tones += '<div class="tone" role="button" data-t="' + esc(Sound.names[i]) + '">' + esc(Sound.names[i]) + "</div>";
-    root.innerHTML = "<style>" + SET_STYLE + (this.embedded ? SET_EMBED : "") + "</style>" +
+    root.innerHTML = "<style>" + SET_STYLE + EchoFocus.rangeCSS + (this.embedded ? SET_EMBED : "") + "</style>" +
       '<div class="bd"></div><div class="panel"><div class="hd"><h2>Timer alarm</h2><div class="done" role="button">Done</div></div>' +
       '<div class="lbl"><span>Volume</span><span class="vv"></span></div>' +
-      '<div class="vrow"><ha-icon icon="mdi:volume-low"></ha-icon><div class="track"><div class="fill"></div></div><ha-icon icon="mdi:volume-high"></ha-icon></div>' +
+      '<div class="vrow"><ha-icon icon="mdi:volume-low"></ha-icon><div class="track"><input class="nativeRange" type="range" aria-label="Timer volume" min="10" max="100" step="5"><div class="fill"></div></div><ha-icon icon="mdi:volume-high"></ha-icon></div>' +
       (this._cfg.tones ? '<div class="lbl"><span>Tone</span></div><div class="tones">' + tones + "</div>" : "") +
       (this._cfg.test ? '<div class="test" role="button"><ha-icon icon="mdi:play"></ha-icon>Test</div>' : "") +
       '<div class="dev"></div></div>';
@@ -284,7 +284,7 @@
     // Keep touch gestures inside this card: stops the kiosk's swipe-between-views from
     // firing while dragging sliders (and on this page generally).
     if (!this.embedded) ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
-      self.addEventListener(type, function (ev) { ev.stopPropagation(); });
+      self.addEventListener(type, function (ev) { ev.stopPropagation(); }, { passive:true });
     });
 
     root.querySelector(".bd").addEventListener("click", function () { self.close(); });
@@ -301,29 +301,15 @@
         self._test(name);
       }
     });
-    var track = root.querySelector(".track"), drag = false;
-    function setFrom(x) {
-      var r = track.getBoundingClientRect();
-      var f = Math.max(0, Math.min(1, (x - r.left) / r.width));
-      self._vol = Math.round((10 + f * 90) / 5) * 5;
+    const input = root.querySelector(".nativeRange");
+    input.addEventListener("input", () => {
+      self._vol = input.valueAsNumber;
       self._paint();
-    }
-    function commit() {
-      if (!drag) return;
-      drag = false;
-      if (self._cfg.volume_entity && self._vol !== null) {
-        self._hass.callService("input_number", "set_value", { entity_id: self._cfg.volume_entity, value: self._vol });
-      }
-    }
-    track.addEventListener("pointerdown", function (ev) {
-      drag = true;
-      try { track.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      setFrom(ev.clientX);
-      ev.preventDefault();
     });
-    track.addEventListener("pointermove", function (ev) { if (drag) setFrom(ev.clientX); });
-    track.addEventListener("pointerup", commit);
-    track.addEventListener("pointercancel", commit);
+    input.addEventListener("change", () => {
+      if (self._cfg.volume_entity) self._hass.callService("input_number", "set_value",
+        { entity_id: self._cfg.volume_entity, value: input.valueAsNumber });
+    });
     this._built = true;
     this._paint();
   };
@@ -341,6 +327,7 @@
   EchoAlarmSettings.prototype._paint = function () {
     if (!this._fill) return;
     var v = this._volume();
+    this.shadowRoot.querySelector(".nativeRange").value = v;
     this._fill.style.setProperty("--level", (100*(v-10)/90)+"%");
     this._fill.style.transform = "scaleX(" + ((v - 10) / 90).toFixed(3) + ")";
     this._vv.textContent = Math.round(v) + "%";
@@ -404,173 +391,87 @@
     return el;
   };
 
-  // ---------- rolling wheel picker (iOS style) ----------
-  // A drum of values you drag, flick, tap or scroll. Plain DOM, no custom element, so it can
-  // live inside any shadow root. Seven rows are drawn; the middle one is the value.
-
-  var WR = 3;                         // rows drawn either side of the middle
-  var WTH = 21 * Math.PI / 180;       // angle between rows on the drum
-
-  function Wheel(o) {
-    this.values = o.values;
-    this.n = o.values.length;
-    this.loop = o.loop !== false;
-    this.p = o.index || 0;            // fractional row under the middle
-    this.onChange = o.onChange || null;
-    this.onSpin = o.onSpin || null;
-    var el = document.createElement("div");
-    el.className = "wheel" + (o.cls ? " " + o.cls : "");
-    this.items = [];
-    for (var i = 0; i < 2 * WR + 1; i++) {
-      var d = document.createElement("div");
-      d.className = "wi";
-      el.appendChild(d);
-      this.items.push(d);
+  // Let the WebView own touch movement, inertia and snapping. Repeated runs
+  // allow wrapping without recycling text or moving layers during a gesture.
+  function TimeWheel(o) {
+    const el = this.el = document.createElement("div");
+    el.className = "wheel alarmRoll" + (o.cls ? " " + o.cls : "");
+    const n = o.values.length, base = o.loop === false ? 0 : n * 2;
+    const rows = Array.from({length: base ? 5 * n : n}, (_, i) => {
+      const row = document.createElement("div");
+      row.className = "wi";
+      row.textContent = o.values[i % n];
+      el.appendChild(row);
+      return row;
+    });
+    let selected, mouse, moved = false, last = o.index;
+    const height = () => rows[0].getBoundingClientRect().height;
+    const index = () => Math.min(rows.length - 1, Math.max(0, Math.round(el.scrollTop / height())));
+    this.value = () => index() % n;
+    function select(i) {
+      if (selected === rows[i]) return;
+      selected?.classList.remove("sel");
+      selected = rows[i];
+      selected.classList.add("sel");
+      if (last !== i % n) {
+        last = i % n;
+        if (o.onChange) o.onChange(last);
+      }
     }
-    if (o.unit) {
-      var u = document.createElement("div");
-      u.className = "wu";
-      u.textContent = o.unit;
-      el.appendChild(u);
+    function jump(i) {
+      el.scrollTop = height() * i;
+      select(i);
     }
-    this.el = el;
-    this._last = this.value();
-    this._bind();
+    this.init = () => jump(base + o.index);
+    function settle() {
+      if (mouse || !el.isConnected) return;
+      const i = index();
+      if (base && (i < n || i >= 4 * n)) jump(base + i % n);
+      else select(i);
+    }
+    this.settle = settle;
+    if ("onscrollend" in el) el.addEventListener("scrollend", settle);
+    else {
+      let idle;
+      el.addEventListener("scroll", () => {
+        clearTimeout(idle);
+        idle = setTimeout(settle, 160);
+      }, {passive:true});
+    }
+    // Mouse dragging is not a browser scrolling gesture. Touch never takes
+    // this path, and a simple tap selects the row directly.
+    el.addEventListener("pointerdown", ev => {
+      moved = false;
+      if (ev.pointerType === "mouse" && ev.button === 0)
+        mouse = {y:ev.clientY, top:el.scrollTop};
+    });
+    el.addEventListener("pointermove", ev => {
+      if (!mouse || ev.pointerType !== "mouse") return;
+      const dy = mouse.y - ev.clientY;
+      if (!moved && Math.abs(dy) < 4) return;
+      if (!moved) {
+        el.setPointerCapture(ev.pointerId);
+        el.style.scrollSnapType = "none";
+        moved = true;
+      }
+      el.scrollTop = mouse.top + dy;
+    });
+    function release() {
+      if (!mouse) return;
+      mouse = null;
+      if (moved) {
+        const i = index();
+        el.style.scrollSnapType = "";
+        jump(i);
+      }
+    }
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("pointerleave", () => { if (!moved) mouse = null; });
+    el.addEventListener("click", ev => {
+      if (!moved && ev.target.classList.contains("wi")) jump(rows.indexOf(ev.target));
+    });
   }
-
-  Wheel.prototype._h = function () {
-    var h = this.el.clientHeight / 5;
-    if (h > 0) this.H = h;
-    return this.H || 48;
-  };
-
-  Wheel.prototype._mod = function (i) { return ((i % this.n) + this.n) % this.n; };
-
-  Wheel.prototype.value = function () {
-    var i = Math.round(this.p);
-    return this.loop ? this._mod(i) : Math.max(0, Math.min(this.n - 1, i));
-  };
-
-  Wheel.prototype.paint = function () {
-    var H = this._h(), rad = H / WTH, c = Math.round(this.p);
-    for (var k = -WR; k <= WR; k++) {
-      var it = this.items[k + WR], idx = c + k, d = idx - this.p, a = d * WTH;
-      if ((!this.loop && (idx < 0 || idx >= this.n)) || Math.abs(a) >= Math.PI / 2) {
-        it.style.visibility = "hidden";
-        continue;
-      }
-      it.style.visibility = "";
-      var txt = String(this.values[this._mod(idx)]);
-      if (it.textContent !== txt) it.textContent = txt;
-      it.style.height = H + "px";
-      it.style.lineHeight = H + "px";
-      it.style.marginTop = (-H / 2) + "px";
-      it.style.transform = "translateY(" + (rad * Math.sin(a)).toFixed(2) + "px) scaleY(" + Math.cos(a).toFixed(3) + ")";
-      var ad = Math.abs(d);
-      it.style.opacity = (ad < 0.5 ? 1 : Math.max(0.1, 0.6 - ad * 0.13)).toFixed(2);
-      var sel = ad < 0.5;
-      if (sel !== it.classList.contains("sel")) it.classList.toggle("sel");
-    }
-    var v = this.value();
-    if (v !== this._spun) { this._spun = v; if (this.onSpin) this.onSpin(v); }
-  };
-
-  // Go to a value (by index), the short way round on a looping wheel.
-  Wheel.prototype.set = function (i, animate) {
-    var base = Math.round(this.p), target = i;
-    if (this.loop) {
-      var d = i - this._mod(base);
-      if (d > this.n / 2) d -= this.n;
-      if (d < -this.n / 2) d += this.n;
-      target = base + d;
-    }
-    if (animate) this._animTo(target, 320);
-    else { this._stop(); this.p = target; this._last = this.value(); this.paint(); }
-  };
-
-  Wheel.prototype._stop = function () {
-    if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
-  };
-
-  Wheel.prototype._animTo = function (target, ms) {
-    var self = this, from = this.p, t0 = null;
-    if (!this.loop) target = Math.max(0, Math.min(this.n - 1, target));
-    this._stop();
-    function step(t) {
-      if (t0 === null) t0 = t;
-      var f = Math.min(1, (t - t0) / ms);
-      var e = 1 - Math.pow(1 - f, 3);
-      self.p = from + (target - from) * e;
-      self.paint();
-      if (f < 1) { self._raf = requestAnimationFrame(step); return; }
-      self._raf = null;
-      self.p = target;
-      self.paint();
-      var v = self.value();
-      if (v !== self._last) { self._last = v; if (self.onChange) self.onChange(v); }
-    }
-    this._raf = requestAnimationFrame(step);
-  };
-
-  Wheel.prototype._bind = function () {
-    var self = this, el = this.el, drag = null;
-    el.addEventListener("pointerdown", function (ev) {
-      if (ev.button > 0) return;
-      self._stop();
-      drag = { y: ev.clientY, p: self.p, moved: false, s: [[Date.now(), ev.clientY]] };
-      self.dragging = true;
-      try { el.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      ev.preventDefault();
-      ev.stopPropagation();
-    });
-    el.addEventListener("pointermove", function (ev) {
-      if (!drag) return;
-      var dy = ev.clientY - drag.y;
-      if (Math.abs(dy) > 6) drag.moved = true;
-      var p = drag.p - dy / self._h();
-      if (!self.loop) {             // rubber band past the ends
-        if (p < 0) p = p * 0.35;
-        if (p > self.n - 1) p = self.n - 1 + (p - self.n + 1) * 0.35;
-      }
-      self.p = p;
-      self.paint();
-      var now = Date.now();
-      drag.s.push([now, ev.clientY]);
-      while (drag.s.length > 2 && now - drag.s[0][0] > 120) drag.s.shift();
-    });
-    function end(ev, cancelled) {
-      if (!drag) return;
-      var d = drag, H = self._h();
-      drag = null;
-      self.dragging = false;
-      if (cancelled) { self._animTo(Math.round(self.p), 200); return; }
-      if (!d.moved) {
-        // A tap on a row above or below the middle rolls to it.
-        var r = el.getBoundingClientRect();
-        var off = (ev.clientY - (r.top + r.height / 2)) / (H / WTH);
-        var rows = Math.round(Math.asin(Math.max(-1, Math.min(1, off))) / WTH);
-        self._animTo(Math.round(self.p) + rows, 260);
-        return;
-      }
-      var a = d.s[0], b = d.s[d.s.length - 1], dt = Math.max(16, b[0] - a[0]);
-      var v = -(b[1] - a[1]) / dt / H;      // rows per ms
-      if (Date.now() - b[0] > 80) v = 0;     // held still before letting go
-      var target = Math.round(self.p + v * 300);
-      var ms = Math.max(240, Math.min(900, 220 + Math.abs(target - self.p) * 55));
-      self._animTo(target, ms);
-    }
-    el.addEventListener("pointerup", function (ev) { end(ev, false); });
-    el.addEventListener("pointercancel", function (ev) { end(ev, true); });
-    var acc = 0;
-    el.addEventListener("wheel", function (ev) {
-      ev.preventDefault();
-      acc += ev.deltaY;
-      if (Math.abs(acc) < 30) return;
-      var step = acc > 0 ? 1 : -1;
-      acc = 0;
-      self._animTo(Math.round(self.p) + step, 160);
-    }, { passive: false });
-  };
 
   function range(a, b, pad) {
     var out = [];
@@ -741,8 +642,7 @@
     ".wheels::before{content:'';position:absolute;left:0;right:0;top:50%;height:var(--wrow,6.6vh);margin-top:calc(var(--wrow,6.6vh) / -2);border-radius:1.8vh;background:rgba(255,255,255,.1);pointer-events:none;}",
     ".wheel{position:relative;height:calc(var(--wrow,6.6vh) * 5);width:var(--ww,13vh);touch-action:none;cursor:ns-resize;overflow:hidden;" +
       "-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);}",
-    ".wi{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:var(--wfs,4.4vh);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.9);will-change:transform;}",
-    ".wi.sel{color:#fff;}",
+    ".wi{position:absolute;left:0;right:0;top:40%;height:var(--wrow,6.6vh);line-height:var(--wrow,6.6vh);text-align:center;font-size:var(--wfs,4.4vh);font-variant-numeric:tabular-nums;color:white;will-change:transform,opacity;}",
     ".wheel.unitd .wi{text-align:right;padding-right:calc(var(--ww,13vh) * .5);box-sizing:border-box;}",
     ".wu{position:absolute;top:50%;left:56%;transform:translateY(-50%);font-size:calc(var(--wfs,4.4vh) * .5);font-weight:500;color:rgba(255,255,255,.9);pointer-events:none;white-space:nowrap;}",
     ".wheel.hrs{width:calc(var(--ww,13vh) * 1.2);}",
@@ -871,13 +771,13 @@
     /* Kiosk Satellite's Disable scrolling (2026.11.1+) adds *{touch-action:pinch-zoom !important} to every shadow root: keep our lists scrollable. */
     ".mgrid,.mgrid *,.laps,.laps *,.alist,.alist *{touch-action:pan-y !important;}",
     ".alist.one{grid-template-columns:1fr;}",
-    /* swipe-to-delete: the row slides left over a red Delete button */
-    ".aw{position:relative;border-radius:3vh;overflow:hidden;}",
-    ".adel{position:absolute;right:0;top:0;bottom:0;width:20vh;display:flex;align-items:center;justify-content:center;gap:1vh;background:#ff3b30;color:#fff;font-size:3vh;font-weight:500;cursor:pointer;opacity:0;}",
+    ".aw{position:relative;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0;}",
+    ".aw::-webkit-scrollbar{display:none;}",
+    ".alist .aw,.alist .aw *{touch-action:pan-x pan-y !important;}",
+    ".alist.editing .aw{overflow-x:hidden;}",
+    ".adel{order:1;flex:0 0 20vh;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;gap:1vh;background:#db302a;color:#fff;font-size:3vh;font-weight:500;cursor:pointer;}",
     ".adel ha-icon{--mdc-icon-size:3.6vh;width:3.6vh;height:3.6vh;}",
-    ".aw.reveal .adel{opacity:1;}",
-    ".aw .arow{position:relative;touch-action:pan-y;transition:transform .22s ease;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03)),var(--es-pan2,#141b30);}",
-    ".aw.drag .arow{transition:none;}",
+    ".aw .arow{position:relative;flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;}",
     ".ax{display:none;flex:0 0 auto;width:7vh;height:7vh;margin-right:-.4vh;align-items:center;justify-content:center;color:#ff453a;cursor:pointer;}",
     ".ax ha-icon{--mdc-icon-size:5.4vh;width:5.4vh;height:5.4vh;}",
     ".alist.editing .ax{display:flex;}",
@@ -951,7 +851,7 @@
 
   var TABS = [
     { id: "timers", icon: "mdi:timer-outline", label: "Timers" },
-    { id: "history", icon: "mdi:history", label: "History" },
+
     { id: "alarms", icon: "mdi:alarm", label: "Alarms" },
     { id: "stopwatch", icon: "mdi:timer-outline", label: "Stopwatch" },
   ];
@@ -973,7 +873,7 @@
     // Keep touch gestures inside this card: stops the kiosk's swipe-between-views from
     // firing while spinning wheels and dragging sliders.
     ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
-      self.addEventListener(type, function (ev) { if (!self._config || self._config.block_swipe !== false) ev.stopPropagation(); });
+      self.addEventListener(type, function (ev) { if (!self._config || self._config.block_swipe !== false) ev.stopPropagation(); }, { passive: true });
     });
   }
 
@@ -1051,10 +951,11 @@
   });
 
   EchoClockCard.prototype.connectedCallback = function () {
+    this._volAt = 0;
     this._sw = swLoad();
     this._focusPrefs = ev=>{
       if(!this._built)return;
-      if(ev.detail && ev.detail.key==="timer_names")this._render();
+      if(ev.detail && ["timer_names","timer_lengths","timer_buttons"].includes(ev.detail.key))this._render();
       EchoFocus.backdrop(this);
     };
     window.addEventListener("echo-show-prefs",this._focusPrefs);
@@ -1125,20 +1026,20 @@
     }
     var seg = "";
     TABS.slice().sort(function(a,b){
-      function order(t){return t.id==="history"?cfg.tabs.indexOf("timers")+.5:cfg.tabs.indexOf(t.id);}
+      function order(t){return cfg.tabs.indexOf(t.id);}
       return order(a)-order(b);
     }).forEach(function (t) {
-      if (cfg.tabs.indexOf(t.id==="history"?"timers":t.id) === -1) return;
+      if (cfg.tabs.indexOf(t.id) === -1) return;
       seg += '<div class="sg" role="button" data-tab="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + '<span class="bdg"></span></div>';
     });
-    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.clock + "</style>" +
+    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.clock + EchoFocus.rangeCSS + "</style>" +
       '<div class="root timepage"><div class="content">' +
       '<div class="top">' + (cfg.tabs.length > 1 ? '<div class="seg">' + seg + "</div>" : "") +
 
       "</div>" +
       '<div class="pane p-alarms"><div class="anext"></div>' +
       '<div class="alarmTools"><div class="avol"><ha-icon icon="mdi:volume-high"></ha-icon><span class="vl">Alarm volume</span>' +
-      '<div class="vtrack"><div class="vfill"></div><div class="vv"></div></div>' +
+      '<div class="vtrack"><input type="range" class="nativeRange" min="0" max="6" step="1" aria-label="Alarm volume"><div class="vfill"></div><div class="grip"></div><div class="vv"></div></div>' +
       '<div class="vtest" role="button"><ha-icon icon="mdi:play"></ha-icon></div></div><div class="tbl edit-alarms" role="button">Edit</div><button class="add-alarm">＋ New alarm</button></div>' +
       '<div class="aring"></div><div class="alist"></div>' +
       '<div class="afoot"><ha-icon icon="mdi:shield-check-outline"></ha-icon>Alarms ring from this display’s own clock, even when Home Assistant or Wi-Fi is down.</div></div>' +
@@ -1175,10 +1076,9 @@
     if (segEl) segEl.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest(".sg") : null;
       if(t){
-        self._history=t.dataset.tab==="history";
         self._adding=false;
         self._adj=null;
-        const target=self._history?"timers":t.dataset.tab;
+        const target=t.dataset.tab;
         if(target===self._tab && target==="timers")self._render();
         else self._setTab(target,true);
       }
@@ -1193,7 +1093,6 @@
 
     // alarms
     this._aList.addEventListener("click", function (ev) {
-      if (Date.now() - (self._swipedAt || 0) < 400) return;      // the end of a swipe, not a tap
       var t = ev.target.closest ? ev.target.closest("[data-a]") : null;
       if (!t) return;
       var act = t.getAttribute("data-a");
@@ -1284,7 +1183,7 @@
       var on = sgs[i].getAttribute("data-tab") === id;
       if (on !== sgs[i].classList.contains("sel")) sgs[i].classList.toggle("sel");
     }
-    if (id === "timers") { this._render(); }
+    if (id === "timers") { this._render(); this._volLoad(); }
     if (id === "stopwatch") this._paintSw();
     else this._swStopRaf();
     if (id === "alarms") this._alarmsShow();
@@ -1303,7 +1202,7 @@
       var p = window.EchoShow && window.EchoShow.prefs ? window.EchoShow.prefs.get("clock_tab") : null;
       want = this._config.default_tab || (this._config.tabs.includes("timers")?"timers":p||this._config.tabs[0]);
     }
-    this._history=false;
+
     this._tab = null;
     this._setTab(want, false);
   };
@@ -1475,7 +1374,7 @@
     }
     this._paintAlarms();
     if (!this._lastLoad || Date.now() - this._lastLoad > 20000) this._alarmsLoad(false);
-    if(this._tab==="alarms")this._volLoad();
+    if(this._tab==="alarms" || this._tab==="timers")this._volLoad();
     var self = this;
     if (!this._nextT) this._nextT = every(function () {
       if (!self.isConnected) { stopEvery(self._nextT); self._nextT = null; return; }
@@ -1526,6 +1425,20 @@
     h = h % 12; if (h === 0) h = 12;
     return h + ":" + m[2] + (html ? "<small>" + ap + "</small>" : " " + ap);
   };
+
+  // Snapshot for the bedside view. Keep the kiosk protocol and date parsing here.
+  EchoClockCard.prototype.bedsideAlarm = function () {
+    const h = this._hass, slug = this._devSlug, ES = window.EchoShow;
+    const entity = (domain, suffix) => slug && ES.devEnt(h, slug, domain, suffix);
+    const snooze = entity("sensor", "alarm_snoozed_until");
+    const enabled = (this._alarms || []).filter(a => a.on);
+    const next = enabled.map(a => parseNextRing(a.next_ring)).filter(t => t > Date.now()).sort((a,b) => a-b)[0];
+    return { next, stale: this._alarmsStale || h.connected === false,
+      unknown: !this._alarms || (enabled.length > 0 && !next), ringing: this._ringing,
+      until: Date.parse(h.states[snooze]?.state), stop: entity("button", "stop_alarm"),
+      snooze: entity("button", "snooze_alarm") };
+  };
+  EchoClockCard.prototype.refreshAlarms = function () { if (!this._sheet) this._alarmsLoad(false); };
 
   EchoClockCard.prototype._paintNext = function () {
     var el = this._aNext, list = this._alarms || [], best = 0, bestA = null;
@@ -1661,54 +1574,18 @@
     var w = this._swOpen;
     this._swOpen = null;
     if (!w) return;
-    var row = w.querySelector(".arow");
-    row.style.transform = "";
-    setTimeout(function () { w.classList.remove("reveal"); }, 230);
+    w.scrollTo({left:0, behavior:"instant"});
   };
 
   EchoClockCard.prototype._bindSwipe = function () {
-    var self = this, list = this._aList, d = null;
-    list.addEventListener("pointerdown", function (ev) {
-      if (self._editing || ev.button > 0) return;
-      var w = ev.target.closest ? ev.target.closest(".aw") : null;
-      if (!w || (ev.target.closest && ev.target.closest(".sw,.adel"))) return;
-      if (self._swOpen && self._swOpen !== w) self._swClose();
-      var del = w.querySelector(".adel").getBoundingClientRect().width;
-      d = { w: w, row: w.querySelector(".arow"), x: ev.clientX, y: ev.clientY, base: self._swOpen === w ? -del : 0, max: del, horiz: null, id: ev.pointerId };
-    });
-    list.addEventListener("pointermove", function (ev) {
-      if (!d || ev.pointerId !== d.id) return;
-      var dx = ev.clientX - d.x, dy = ev.clientY - d.y;
-      if (d.horiz === null) {
-        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-          d.horiz = true;
-          d.w.classList.add("drag", "reveal");
-          try { d.row.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-        } else if (Math.abs(dy) > 10) { d = null; return; }
-      }
-      if (!d.horiz) return;
-      var x = Math.max(-d.max * 1.25, Math.min(0, d.base + dx));
-      d.row.style.transform = "translateX(" + x + "px)";
-      ev.preventDefault();
-    });
-    function end(ev) {
-      if (!d) return;
-      var dd = d;
-      d = null;
-      if (!dd.horiz) return;
-      self._swipedAt = Date.now();
-      dd.w.classList.remove("drag");
-      var x = parseFloat((dd.row.style.transform.match(/-?[\d.]+/) || [0])[0]);
-      if (x < -dd.max / 2) {
-        dd.row.style.transform = "translateX(" + (-dd.max) + "px)";
-        self._swOpen = dd.w;
-      } else {
-        self._swOpen = dd.w;
-        self._swClose();
-      }
-    }
-    list.addEventListener("pointerup", end);
-    list.addEventListener("pointercancel", end);
+    this._aList.addEventListener("scroll", ev => {
+      const row = ev.target;
+      if (!row.classList.contains("aw")) return;
+      if (row.scrollLeft > 0) {
+        if (this._swOpen !== row) this._swClose();
+        this._swOpen = row;
+      } else if (this._swOpen === row) this._swOpen = null;
+    }, {capture:true, passive:true});
   };
 
   // ----- delete, with Undo -----
@@ -1769,10 +1646,48 @@
       self._volAt = Date.now();
       if (r && r.ok && r.settings) {
         self._vol = Math.round((parseFloat(r.settings["alarms.volume"]) || 0.7) * 100);
+        self._timerVolume = r.settings["voice_chimes.alert_volume"];
+        self._paintTimerVolume();
         self._volTone = r.settings["alarms.tone"] || "";
       }
       self._paintVol();
     });
+  };
+
+  EchoClockCard.prototype._paintTimerVolume = function () {
+    if (this._timerVolume == null) return;
+    this._mainEl.querySelectorAll(".volQuick span").forEach(el => {
+      el.textContent = EchoShow.timerLevel(this._timerVolume) + "%";
+    });
+  };
+  EchoClockCard.prototype._editTimerVolume = async function () {
+    if (this._timerVolume == null) {
+      this._volLoad();
+      this._toast("Timer volume unavailable. Try again shortly.");
+      return;
+    }
+    const sheet = document.createElement("dialog");
+    sheet.className = "recall timerVolume";
+    sheet.innerHTML = '<h2>Timer volume</h2><strong></strong><input aria-label="Timer volume" type="range" min="0" max="100">' +
+      '<div><button>Cancel</button><button class="save">Done</button></div>';
+    this._mainEl.append(sheet);
+    const input = sheet.querySelector("input"), save = sheet.querySelector(".save");
+    input.value = EchoShow.timerLevel(this._timerVolume);
+    input.oninput = () => { sheet.querySelector("strong").textContent = EchoShow.timerLevel(EchoShow.timerGain(+input.value)) + "%"; };
+    input.oninput();
+    sheet.querySelector("button").onclick = () => sheet.close();
+    sheet.onclose = () => { sheet.remove(); this._render(); };
+    save.onclick = async () => {
+      const key = "voice_chimes.alert_volume", gain = EchoShow.timerGain(+input.value);
+      if (+input.value === EchoShow.timerLevel(this._timerVolume)) { sheet.close(); return; }
+      save.disabled = true;
+      const result = await this._ksCall("set", { [key]: gain });
+      if (result?.ok && result.settings?.[key] === gain) this._timerVolume = gain;
+      else this._toast("Could not save timer volume.");
+      this._paintTimerVolume();
+      sheet.close();
+    };
+    sheet.showModal();
   };
 
   EchoClockCard.prototype._paintVol = function () {
@@ -1782,29 +1697,28 @@
     if (show !== el.classList.contains("on")) el.classList.toggle("on");
     if (!show) return;
     var v = this._volDrag !== undefined ? this._volDrag : this._vol;
-    el.querySelector(".vfill").style.transform = "scaleX(" + ((v - 5) / 95).toFixed(3) + ")";
-    el.querySelector(".vv").textContent = v + "%";
+    const step=Math.max(1,Math.min(7,Math.round(v*7/100)));
+    el.querySelector(".vfill").style.transform="scaleX("+((step-1)/6)+")";
+    el.querySelector(".vv").textContent=step===1?"Mute":(step-1)+" / 6";
+    const input = el.querySelector(".nativeRange");
+    if (input.valueAsNumber !== step - 1) input.value = step - 1;
+    input.setAttribute("aria-valuetext", step === 1 ? "Mute" : (step-1)+" of 6");
+    el.classList.toggle("low",step===1);
+    el.querySelector(".vl").textContent="Alarm volume";
+    el.querySelector(".grip").style.left=((step-1)*100/6)+"%";
   };
 
   EchoClockCard.prototype._bindVolume = function () {
-    var self = this, el = this.shadowRoot.querySelector(".avol"), tr = el.querySelector(".vtrack"), drag = false;
-    function at(x) {
-      var r = tr.getBoundingClientRect();
-      var f = Math.max(0, Math.min(1, (x - r.left) / r.width));
-      self._volDrag = Math.round((5 + f * 95) / 5) * 5;
+    const self = this, el = this.shadowRoot.querySelector(".avol");
+    const input = el.querySelector(".nativeRange");
+    const levels = [15,25,40,55,70,85,100];
+    input.addEventListener("input", () => {
+      self._volDrag = levels[input.valueAsNumber];
       self._paintVol();
-    }
-    tr.addEventListener("pointerdown", function (ev) {
-      drag = true;
-      try { tr.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      at(ev.clientX);
-      ev.preventDefault();
     });
-    tr.addEventListener("pointermove", function (ev) { if (drag) at(ev.clientX); });
-    function end() {
-      if (!drag) return;
-      drag = false;
-      var v = self._volDrag;
+    input.addEventListener("change", () => {
+      const v = levels[input.valueAsNumber];
+      input.disabled = true;
       self._volDrag = undefined;
       if (v === undefined) return;
       self._vol = v;
@@ -1813,13 +1727,16 @@
       // Save, then play the tone once at the new volume so you can hear it.
       self._ksCall("set", { "alarms.volume": v / 100 }).then(function (r) {
         el.classList.remove("wait");
+        input.disabled = false;
         if (!r || !r.ok) { self._toast("The tablet didn\u2019t take the new volume."); self._volAt = 0; self._volLoad(); return; }
         self._volAt = Date.now();
-        self._ksCall("test", { tone: self._volTone || "builtin" });
+        if (v > 20) self._ksCall("test", { tone: self._volTone || "builtin" });
       });
-    }
-    tr.addEventListener("pointerup", end);
-    tr.addEventListener("pointercancel", end);
+    });
+    input.addEventListener("pointercancel", () => {
+      self._volDrag = undefined;
+      self._paintVol();
+    });
     el.querySelector(".vtest").addEventListener("click", function () {
       self._ksCall("test", { tone: self._volTone || "builtin" });
     });
@@ -1890,17 +1807,17 @@
     var wh = sh.querySelector(".wheels");
     var hourW, minW, apW = null;
     if (h24) {
-      hourW = new Wheel({ values: range(0, 23, true), index: hh });
+      hourW = new TimeWheel({ values: range(0, 23, true), index: hh });
     } else {
-      hourW = new Wheel({ values: range(1, 12), index: ((hh + 11) % 12) });
-      apW = new Wheel({ values: ["AM", "PM"], index: hh >= 12 ? 1 : 0, loop: false, cls: "ampm" });
+      hourW = new TimeWheel({ values: range(1, 12), index: ((hh + 11) % 12) });
+      apW = new TimeWheel({ values: ["AM", "PM"], index: hh >= 12 ? 1 : 0, loop: false, cls: "ampm" });
     }
-    minW = new Wheel({ values: range(0, 59, true), index: mm });
+    minW = new TimeWheel({ values: range(0, 59, true), index: mm });
     wh.appendChild(hourW.el);
     wh.appendChild(minW.el);
     if (apW) wh.appendChild(apW.el);
     var wheels = [hourW, minW].concat(apW ? [apW] : []);
-    requestAnimationFrame(function () { wheels.forEach(function (w) { w.paint(); }); });
+    wheels.forEach(w => w.init());
 
     var input = sh.querySelector(".lin"), err = sh.querySelector(".serr");
     // HA's keyboard shortcuts must not eat the typing.
@@ -2082,6 +1999,7 @@
 
   EchoClockCard.prototype._render = function () {
     if (!this._built || this._tab !== "timers") return;
+    if (this._mainEl.querySelector(".recall[open]") && !this._items?.some(it=>it.state === "done")) return;
     if (this._typing()) {
       this._renderLater = true;
       return;
@@ -2096,16 +2014,17 @@
     var offset = list ? list.scrollTop : 0;
     this.shadowRoot
       .querySelectorAll(".sg")
-      .forEach((el) => el.classList.toggle("sel", el.dataset.tab === (this._history ? "history" : "timers")));
+      .forEach((el) => el.classList.toggle("sel", el.dataset.tab === "timers"));
     this._mainEl.className = "main focusTimers" + (items.length > 3 ? " many" : "");
-    this._rootEl.classList.toggle("resting", !items.length && !this._adding && !this._history);
+    this._rootEl.classList.toggle("resting", !items.length && !this._adding);
     if (this._adding) this._mainEl.innerHTML = this._adderHtml();
-    else if (this._history) this._mainEl.innerHTML = historyHtml();
+
     else {
-      const presets = this._config.presets.map(presetOf).filter(Boolean);
+      const presets = EchoShow.timerPresets(this._config.presets);
+      const volumeText = this._timerVolume == null ? "Vol" : EchoShow.timerLevel(this._timerVolume) + "%";
       const plain = presets.filter((p) => !p.name);
       const quick =
-        '<div class="quick">' +
+        '<button class="editQuick volQuick" data-act="timer-volume">'+EchoFocus.icon("volume")+'<span>'+volumeText+'</span></button><div class="quick">' +
         plain.map((p) => quickButton(p, false)).join("") +
         '</div><button class="corner plus focusPrimary" data-act="add-open">＋ Timer</button>';
       const alarm = this._config.tabs.includes("alarms")
@@ -2115,8 +2034,8 @@
         : "";
       const rows = items.map((it, i) => this._timerHtml(it, i)).join("");
       this._mainEl.innerHTML = items.length
-        ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + '</div></div><div class="fastRow">' + quick + '</div>' + alarm
-        : idleTimers(presets, alarm);
+        ? '<div class="running">' + timerFace(items) + '<div class="liveList">' + rows + '</div></div><div class="fastRow">' + quick + '</div><div class="timeFoot"><button class="editQuick seeHistory" data-act="timer-history"><ha-icon icon="mdi:history"></ha-icon>History</button>' + alarm + '</div>'
+        : idleTimers(presets, alarm, volumeText);
       if (items.length) this._mainEl.querySelector(".liveList").scrollTop = offset;
     }
     if (this._adj) {
@@ -2169,24 +2088,19 @@
       "</button>"
     );
   }
-  function idleTimers(presets, alarm) {
-    const plain = presets.filter(p=>!p.name);
-    // Don't repeat the duration shortcuts as generic "Timer" entries.
-    const recent = historyList().filter(p=>p.name || !plain.some(t=>t.secs===p.secs));
-    const repeats = recent.concat(presets.filter(p=>p.name))
-      .filter((p,i,all)=>all.findIndex(q=>q.name===p.name && q.secs===p.secs)===i).slice(0,3);
-    const durations = plain.map(p=>{
-      const [number,...unit] = fmtLen(p.secs).split(" ");
-      return '<button data-act="quick" data-sec="'+Number(p.secs)+'" data-name=""><b>'+number+'</b><span>'+unit.join(" ")+'</span></button>';
+  function shortcuts(presets) {
+    const named=presets.filter(p=>p.name).map(({name,secs})=>'<button data-act="quick" data-sec="'+secs+'" data-name="'+esc(name)+'"><span>'+esc(name)+'</span><b>'+fmtClock(secs).padStart(5,"0")+'</b></button>').join("");
+    const lengths = presets.filter(p => !p.name).map(({secs}) => {
+      const parts = fmtLen(secs).split(" ");
+      const text = parts.length === 2 ? '<b>'+parts[0]+'</b><span>'+parts[1]+'</span>' : fmtClock(secs);
+      return '<button data-act="quick" data-sec="'+secs+'" data-name="">'+text+'</button>';
     }).join("");
-    return '<div class="idleClock"><div class="todayDate"></div><div class="wallTime"></div>'+alarm+'</div>'+
-      '<div class="startLine"><h2>Quick start</h2><button class="corner plus focusPrimary" data-act="add-open">'+EchoFocus.icon("plus",32)+'New timer</button></div>'+
-      (durations ? '<div class="durationKeys">'+durations+'</div>' : "")+
-      (repeats.length ? '<div class="repeatLine">'+repeats.map(p=>
-        '<button data-act="quick" data-name="'+esc(p.name)+'" data-sec="'+Number(p.secs)+'">'+EchoFocus.icon("play",24)+
-        '<span>'+esc(p.name || "Repeat")+'</span><b>'+fmtClock(p.secs)+'</b></button>').join("")+'</div>' : "");
+    return '<div class="namedGrid">'+named+'</div><div class="timeGrid">'+lengths+'</div>';
   }
-
+  function idleTimers(presets,alarm,volumeText){
+    return '<div class="idleClock"><div class="todayDate"></div><div class="wallTime"></div>'+alarm+'</div>'+
+    '<div class="startLine"><h2>Quick start</h2><button class="editQuick seeHistory" data-act="timer-history"><ha-icon icon="mdi:history"></ha-icon>History</button><button class="editQuick volQuick" data-act="timer-volume">'+EchoFocus.icon("volume")+'<span>'+volumeText+'</span></button><button class="editQuick" data-act="edit-presets">Edit presets</button><button class="corner plus focusPrimary" data-act="add-open">'+EchoFocus.icon("plus",32)+'New timer</button></div>'+shortcuts(presets);
+  }
   function historyHtml() {
     const list = historyList();
     return (
@@ -2326,70 +2240,13 @@
   };
 
   // Presets: minutes (5), or named ones ({name: Pasta, minutes: 10} / {name: Eggs, seconds: 390}).
-  function presetOf(p) {
-    if (typeof p === "number") return { secs: p * 60, name: "" };
-    if (!p) return null;
-    var secs = p.seconds !== undefined ? +p.seconds : (+p.minutes || 0) * 60 + (+p.hours || 0) * 3600;
-    return secs > 0 ? { secs: secs, name: String(p.name || "") } : null;
-  }
-
   EchoClockCard.prototype._adderHtml = function () {
-    const names = EchoShow.prefs.get("timer_names");
-    const presets = this._config.presets.map(presetOf).filter(Boolean);
-    const named = presets.filter((p) => p.name);
-    const options = Array.isArray(names) ? names : EchoFocus.defaultNames(named.map((p) => p.name));
-    const chips = options
-      .map((name) => {
-        const preset = named.find((p) => p.name === name);
-        return (
-          '<button class="chip" data-act="preset" data-name="' +
-          esc(name) +
-          '" data-sec="' +
-          (preset ? preset.secs : 0) +
-          '">' +
-          esc(name) +
-          "</button>"
-        );
-      })
-      .join("");
-    const lengths = presets
-      .filter((p) => !p.name || !options.includes(p.name))
-      .map(
-        (p) =>
-          '<button class="chip" data-act="preset" data-name="' +
-          esc(p.name) +
-          '" data-sec="' +
-          p.secs +
-          '">' +
-          esc((p.name ? p.name + " · " : "") + fmtLen(p.secs)) +
-          "</button>"
-      )
-      .join("");
-    return (
-      '<div class="tile add"><div class="entry"><div class="entryTitle">New timer <button data-act="add-close">×</button></div><div class="digits"></div><div class="units"><span>hours</span><span>minutes</span><span>seconds</span></div><div class="ends"></div><div class="nudges">' +
-      [-60, -15, 15, 60]
-        .map(
-          (n) =>
-            '<button data-act="nudge" data-sec="' +
-            n +
-            '">' +
-            (n < 0 ? "−" : "+") +
-            (Math.abs(n) === 60 ? "1 min" : "15 sec") +
-            "</button>"
-        )
-        .join("") +
-      '</div><div class="lengths">' +
-      lengths +
-      '</div><input class="tname" maxlength="30" placeholder="Custom name (optional)" autocomplete="off"><div class="names">' +
-      chips +
-      '</div></div><div class="pad">' +
-      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Clear", "0", "⌫"]
-        .map((k) => '<button data-act="digit">' + k + "</button>")
-        .join("") +
-      '<button class="go focusPrimary" data-act="start">▶ Start timer</button></div></div>'
-    );
+    return '<div class="tile add"><div class="entry"><div class="entryTitle">Quick start<button class="editQuick seeHistory" data-act="timer-history"><ha-icon icon="mdi:history"></ha-icon>History</button><button class="editQuick" data-act="edit-presets">Edit presets</button></div>'+shortcuts(EchoShow.timerPresets(this._config.presets))+
+    '<div class="hint">Tap a preset to start it immediately.</div></div>'+
+    '<div class="customTimer"><div class="entryTitle">New timer<button data-act="add-close">×</button></div><div class="digits"></div><div class="units"><span>hours</span><span>minutes</span><span>seconds</span></div><div class="ends"></div><input class="tname" maxlength="30" placeholder="Name (optional)" autocomplete="off"><div class="pad">'+
+    ["1","2","3","4","5","6","7","8","9","Clear","0","⌫"].map(k=>'<button data-act="digit">'+k+'</button>').join("")+
+    '<button data-act="start" class="go focusPrimary">Start timer</button></div></div></div>';
   };
-
   EchoClockCard.prototype._twSecs = function () {
     const d = (this._digits || "").padStart(6, "0");
     return Number(d.slice(0, 2)) * 3600 + Number(d.slice(2, 4)) * 60 + Number(d.slice(-2));
@@ -2545,23 +2402,27 @@
       this._setTab("alarms", true);
       return;
     }
+    if (act === "edit-presets") { EchoShow.openSettings(this, { tab: "timers" }); return; }
+    if (act === "timer-volume") { this._editTimerVolume(); return; }
+    if(act==="timer-history"){
+      const sheet=document.createElement("dialog");
+      sheet.className="recall";
+      sheet.innerHTML='<div class="recallTitle">Timer history<button aria-label="Close history">'+EchoFocus.icon("close",30)+'</button></div>'+historyHtml();
+      this._mainEl.append(sheet);
+      sheet.querySelector(".recallTitle button").onclick=()=>sheet.close();
+      sheet.onclose=()=>{ sheet.remove(); this._render(); };
+      sheet.addEventListener("click",e=>{if(e.target===sheet||e.target.closest("[data-act=quick]"))sheet.close()});
+      sheet.showModal();
+      return;
+    }
     if (act === "minute") {
       this._ctl(id, "add", 60);
       return;
     }
-    if (act === "digit" || act === "nudge" || act === "preset") {
-      if (act === "digit") {
+    if (act === "digit") {
         const k = el.textContent,
           d = this._digits || "";
         this._digits = k === "Clear" ? "" : k === "⌫" ? d.slice(0, -1) : (d + k).replace(/^0+/, "").slice(0, 6);
-      } else if (act === "nudge") this._setDuration(this._twSecs() + Number(el.dataset.sec));
-      else {
-        if (el.dataset.name) {
-          this._pname = this._pname === el.dataset.name ? "" : el.dataset.name;
-          this._tname = this._mainEl.querySelector(".tname").value = "";
-        }
-        if (+el.dataset.sec) this._setDuration(+el.dataset.sec);
-      }
       this._paintAdder();
     } else if (act === "start" || act === "quick") {
       var now = Date.now(),
@@ -2571,7 +2432,7 @@
       this._pending.start = now;
       var name = act === "quick" ? el.dataset.name : (this._tname || "").trim() || this._pname || "";
       this._digits = "";
-      this._history = false;
+
       this._adding = false;
       this._tname = "";
       this._pname = "";
@@ -2604,7 +2465,7 @@
         });
     } else if (act === "add-open") {
       this._adding = true;
-      this._history = false;
+
       this._digits = "";
       this._tname = "";
       this._pname = "";
@@ -2641,7 +2502,7 @@
 
   if (!customElements.get("echo-clock-card")) customElements.define("echo-clock-card", EchoClockCard);
   if (!customElements.get("echo-timer-card")) customElements.define("echo-timer-card", EchoTimerCardAlias);
-  window.EchoClockWheel = Wheel;
+  window.EchoClockWheel = TimeWheel;
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "echo-clock-card",

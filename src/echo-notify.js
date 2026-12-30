@@ -23,7 +23,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.0.0";
+  var VERSION = "2.1.0";
   if (window.echoNotify && window.echoNotify.version) return;  // loaded twice
 
   var LS_DISMISSED = "echo-notify-dismissed";
@@ -130,6 +130,8 @@
   var Chime = (function () {
     var ctx = null;
     function play(level) {
+      const gain = (window.EchoShow?.prefs.get("alert_gain") ?? 70) / 100;
+      if (!(gain > 0)) return;
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       try {
@@ -141,7 +143,7 @@
           var o = ctx.createOscillator(), g = ctx.createGain();
           o.type = "sine"; o.frequency.value = f;
           g.gain.setValueAtTime(0.0001, t + i * 0.28);
-          g.gain.exponentialRampToValueAtTime(0.35, t + i * 0.28 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.5 * gain, t + i * 0.28 + 0.02);
           g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.28 + 0.26);
           o.connect(g); g.connect(ctx.destination);
           o.start(t + i * 0.28); o.stop(t + i * 0.28 + 0.3);
@@ -460,6 +462,7 @@
 
   Manager.prototype._paint = function () {
     var q = this.cfg ? this._queue() : [];
+    if (window.EchoShow?.bedsideQuiet) q = q.filter(n => ["severe", "extreme"].includes(n.severity));
     if (!q.length) { this.overlay.hide(); this._stopRepeat(); return; }
     var top = q[0];
     if(this._priority!==top.key)this._selected=null;
@@ -647,12 +650,14 @@
   // ---------- boot + public API ----------
   var mgr = new Manager();
   window.echoNotify = {
+    previewChime: () => Chime.play(1),
     version: VERSION,
     // Show a notification from any card / the console. Returns its key.
     // echoNotify.show({ title, message, severity, icon, kicker, subtitle, instruction, id, persist })
     show: function (n) { n = n || {}; n.source = n.source || "api"; if (n.persist === undefined) n.persist = false; return mgr.add(n); },
     dismiss: function (key) { var n = mgr.items[key]; if (n) { mgr._dismiss(n); mgr._paint(); } },
     list: function () { return mgr._queue(); },
+    bedsideQuiet: function (on) { if (!!window.EchoShow.bedsideQuiet !== on) { window.EchoShow.bedsideQuiet = on; mgr._paint(); } },
     status: function () { return { active: !!mgr.cfg, dashboard: mgr.dash, display: mgr._display, config: mgr.cfg, nws: mgr.nwsStatus }; },
     resetDismissed: function () { Dismissed.clear(); if (mgr.cfg) mgr._restartSources(); },
     // Show the current NWS alerts for any point (e.g. somewhere with active alerts), for testing the look.

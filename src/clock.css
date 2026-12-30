@@ -1,5 +1,8 @@
 .timepage .focusSky {
+  /* Reframe the 16:10 artwork without elongating the sun or moon. */
+  width: 119%;
   height: 119%;
+  left: -14%;
   opacity: 0.54;
 }
 .timepage.resting .focusSky,
@@ -1080,3 +1083,82 @@
   background: var(--tone);
   box-shadow: 0 0.4vh 1vh #0005;
 }
+
+/* One-tap timer controls */
+.timepage.resting .wallTime {font-size:16.4vh;line-height:1;letter-spacing:-.8vh}
+.timepage.resting .todayDate {font-size:3.45vh}
+.timepage.resting .idleClock {gap:.35vh}
+.timepage.resting .startLine {margin:0 1.5vh 1.7vh;gap:2.4vh}
+.startLine h2 {margin-right:auto}
+.focusTimers .editQuick {width:auto;height:8vh;padding:0 2.5vh;color:var(--accent);font-weight:550;font-size:3vh;border:1px solid #ffffff30;border-radius:6vh;background:#10142155}
+.namedGrid,.timeGrid{display:grid;gap:1.25vh;margin:0 1.5vh;grid-template-columns:repeat(3,minmax(0,1fr))}
+.timeGrid{grid-template-columns:repeat(8,minmax(0,1fr));margin-top:1.9vh}
+.focusTimers .namedGrid button,.focusTimers .timeGrid button{display:flex;align-items:center;justify-content:space-between;border-radius:2.35vh;height:10.2vh;padding:0 2.4vh;background:linear-gradient(120deg,rgba(var(--es-acc-rgb),.19),#ffffff0d);box-shadow:inset 0 0 0 1px #ffffff16;font-size:3.9vh;font-weight:550;gap:.7vh}
+.namedGrid span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.namedGrid b{font-variant-numeric:tabular-nums;color:var(--accent,var(--es-acc));font-weight:550;letter-spacing:-.1vh}
+.focusTimers .timeGrid button{padding:0;height:10.4vh;justify-content:center;background:#ffffff10;font-size:2.85vh;font-weight:450;align-items:baseline;line-height:10.4vh}
+.timeGrid b{font-size:4.45vh;font-weight:600}
+.timepage .focusTimers .tile.add{display:grid;grid-template-columns:52% 44%;width:100%;height:100%;gap:4%;padding:0 1vh;box-sizing:border-box}
+.timepage .entry{padding:0;gap:1.6vh;justify-content:flex-start}
+.timepage .entryTitle{height:8vh;line-height:1;display:flex;flex:none}
+.timepage .add .namedGrid,.timepage .add .timeGrid{margin:0;gap:1.4vh;grid-template-columns:repeat(2,minmax(0,1fr))}
+.timepage .add .namedGrid button{height:10.8vh;font-size:3.4vh;padding:0 1.7vh}
+.timepage .add .timeGrid{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:1.2vh}
+.timepage .add .timeGrid button{font-size:2.7vh;height:11.6vh;line-height:11.6vh}
+.timepage .add .timeGrid b{font-size:4.3vh}
+.hint{font-size:2.7vh;opacity:.75;margin-top:1vh}
+.customTimer{display:flex;flex-direction:column;gap:.75vh;min-height:0;min-width:0;padding-left:4vh;border-left:1px solid #ffffff26}
+.customTimer .entryTitle button{color:white;background:#ffffff19;border-radius:50%}
+.timepage .main:has(.add) .customTimer .digits{font-size:9vh;line-height:1;letter-spacing:-.2vh}
+.customTimer .units{padding:0 3vh;display:grid;grid-template-columns:repeat(3,1fr);font-size:2.55vh;opacity:.78}
+.customTimer .ends{color:var(--accent);font-size:2.6vh;display:block;text-align:center}
+.customTimer .tname{max-width:100%;width:100%;height:6.9vh;flex:none;border-radius:1.8vh}
+.customTimer .pad{flex:1;padding:0;margin-top:.5vh;background:none;border:0;gap:1.05vh;grid-template-rows:repeat(5,minmax(0,1fr))}
+.customTimer .pad button{background:#ffffff13;font-size:4.2vh;padding:0;min-height:0}
+.customTimer .pad .go{background:var(--accent);color:var(--ink);font-size:3.8vh}
+.customTimer .pad button:nth-child(10){font-size:3vh}
+.timepage .focusTimers .timeGrid button,.timepage .add .timeGrid button{line-height:1;align-items:center;}
+.timepage .add .timeGrid button{height:11.6vh}
+.timepage .timeGrid button b{line-height:1}
+.timepage .timeGrid button span{padding-top:.8vh}
+.timepage .add .pad .go{width:100%;max-width:none}
+.timepage .avol.low .vl,.timepage .avol.low .vv{color:#ffae87}
+.timepage .avol .vv{font-weight:600}
+.timepage .focusTimers .volQuick{display:flex;align-items:center;justify-content:center;gap:1vh;white-space:nowrap}
+.volQuick svg{height:3.6vh;width:3.6vh}
+.timepage .fastRow{display:grid;grid-template-columns:17vh minmax(0,1fr) 21vh;gap:1.4vh;align-items:center}
+.timepage .fastRow .quick{min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;overflow:visible}
+.timepage .fastRow .quick button{font-size:2.95vh;min-width:0;width:100%;height:8vh;padding:0}
+.timepage .fastRow .quick button:last-child{border:0}
+.timepage .fastRow .plus,.timepage .fastRow .volQuick{width:100%;min-width:0;box-sizing:border-box;padding:0;position:static}
+.timepage .fastRow .volQuick{gap:.5vh}
+.timepage .timeFoot{display:flex;align-items:center;gap:4vh;padding:1.15vh 0 0}
+.timepage .timeFoot .alarmJump{flex:1;justify-content:space-between;min-width:0}
+.timepage .seeHistory{display:inline-flex;gap:1vh;align-items:center;background:none;border-color:transparent;color:#f5f5ff;padding:0 1.25vh;font-size:3vh}
+.seeHistory ha-icon{--mdc-icon-size:3.6vh;color:var(--accent)}
+.timepage .entryTitle .seeHistory{margin-left:auto;margin-right:1.4vh}
+.timepage .avol .grip{position:absolute;top:50%;height:3.4vh;width:3.4vh;border-radius:50%;background:white;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 .25vh 1vh #0005}
+.timepage .recall{background:linear-gradient(125deg,#243040,#101929 76%);border:1px solid #ffffff45;border-radius:4vh;color:white;width:84vw;max-height:78vh;padding:3.5vh 4vh;box-shadow:0 4vh 15vh #0009;overflow:hidden}
+.recall::backdrop{background:#0208179e;backdrop-filter:blur(6px)}
+.recallTitle{display:flex;justify-content:space-between;align-items:center;font-size:4.5vh;font-weight:600}
+.recallTitle button{height:7vh;width:7vh;border-radius:50%;background:#ffffff18;display:grid;place-items:center}
+.recall .historyList{background:none;padding:0;max-height:67vh;overflow:auto;border-radius:0}
+.recall .historyList h2{color:var(--accent);font-weight:600;margin:2.2vh 0 1vh}
+.recall .historyList button{padding:1.7vh 2vh;border:0;border-radius:2.2vh;display:grid;grid-template-columns:1fr auto;align-items:center;background:#ffffff0c;min-height:10vh;font-size:3.4vh}
+.recall .historyList b{font-size:3.5vh;color:var(--accent);letter-spacing:0}
+.recall .historyList span{font-weight:550}
+.recall .historyList i{display:none}
+.recall .historyList>div{gap:1.3vh;margin:1.5vh 0 3vh}
+
+.timepage .recall.timerVolume {width:68vh;padding:3vh 4vh;background:linear-gradient(125deg,#243040,#101929 76%);border:1px solid #ffffff45;border-radius:4vh;color:white;box-shadow:0 4vh 15vh #0009;text-align:center;font-size:3vh}
+.timepage .recall.timerVolume::backdrop{background:#020817ab}
+.timepage .recall.timerVolume h2{font-size:4vh;margin:0 0 2vh}
+.timepage .recall.timerVolume strong{display:block;font-size:5.5vh;font-variant-numeric:tabular-nums;margin-top:1vh}
+.timepage .recall.timerVolume button{background:#ffffff16;color:white;font:inherit;min-height:8vh;border:0;border-radius:2vh}
+.timepage .recall.timerVolume button.save{background:var(--es-acc);color:#101929;font-weight:600}
+.timepage .recall.timerVolume button:disabled{opacity:.45}
+.timepage .recall.timerVolume input{width:92%;height:8vh;accent-color:var(--accent);margin:2vh 0 4vh;touch-action:none}
+.timepage .recall.timerVolume div{display:grid;grid-template-columns:1fr 1fr;gap:2vh}
+
+/* Keep dialog focus restoration from scrolling the landscape and navigation. */
+.root.timepage { overflow: clip; }

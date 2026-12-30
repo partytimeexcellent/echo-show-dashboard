@@ -33,6 +33,9 @@ public final class VolumeButtonsTest {
             calls.add(c);
             if (auto) answer(c); else waiting.add(c);
         }
+        public void haCall(Map<String,Object> message, CommandCallback callback) {
+            calls.add(new Call("haCall", message, callback));
+        }
         void answer(Call c) {
             String ch = (String) c.args.get("channel");
             if ("getVolume".equals(c.command)) c.callback.onResult(true, levels.get(ch), null);
@@ -85,7 +88,48 @@ public final class VolumeButtonsTest {
 
     static void volumeEvent() throws Exception { plugin.onEvent("ks.device.volume", new HashMap<>()); }
 
+    static void fixedRoom() throws Exception {
+        final String id = "media_player.kitchen_sonos";
+        fresh(settings("musicPlayer", id, "voiceReply", true));
+        host.auto = false;
+        Map<String,Object> attrs = settings("volume_level", .16, "is_volume_muted", false);
+        Map<String,Object> state = settings("entityId", id, "status", "available", "state", "idle", "attributes", attrs);
+        voice(true);
+        key("VOLUME_UP", "down", 0);
+        assert host.last().command.equals("getHaEntityState");
+        assert id.equals(host.last().args.get("entityId"));
+        host.last().callback.onResult(true, state, null);
+        Call write = host.last();
+        assert write.command.equals("haCall");
+        assert "volume_set".equals(write.args.get("service"));
+        assert id.equals(((Map<?,?>)write.args.get("target")).get("entity_id"));
+        assert Double.valueOf(.18).equals(((Map<?,?>)write.args.get("service_data")).get("volume_level"));
+        for (int i=1; i<=4; i++) { t+=200; key("VOLUME_UP","down",i); }
+        assert host.count("haCall")==1;
+        write.callback.onResult(true,null,null);
+        assert host.last().command.equals("getHaEntityState");
+        host.last().callback.onResult(true,state,null);
+        assert Double.valueOf(.26).equals(((Map<?,?>)host.last().args.get("service_data")).get("volume_level"));
+        host.last().callback.onResult(true,null,null);
+        tap("VOLUME_DOWN");
+        attrs.put("is_volume_muted", true);
+        host.last().callback.onResult(true,state,null);
+        assert host.statusError && host.visible;
+        tap("VOLUME_DOWN");
+        host.last().callback.onResult(false,null,"offline");
+        assert host.statusError;
+        tap("VOLUME_UP");
+        plugin.configure(settings("musicPlayer","media_player.other"));
+        host.last().callback.onResult(true,state,null);
+        assert host.count("haCall")==2 && host.count("setVolume")==0;
+        fresh(new HashMap<>());
+        voice(true);
+        tap("VOLUME_DOWN");
+        assert host.levels.get("media")==75.0 && host.levels.get("master")==40.0;
+    }
+
     public static void main(String[] args) throws Exception {
+        fixedRoom();
         // Subscribes to what it needs.
         fresh(settings());
         assert host.subscriptions.contains("device.key") && host.subscriptions.contains("voice.interaction") && host.subscriptions.contains("device.volume");

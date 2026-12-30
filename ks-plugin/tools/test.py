@@ -19,7 +19,7 @@ for s in manifest['settings']:
         assert s['default'] in s['options'], s['key']
     if s['type'] == 'number':
         assert s['min'] <= s['default'] <= s['max'], s['key']
-assert set(manifest['capabilities']) <= {'overlay', 'native', 'entities', 'host.read', 'host.control', 'shizuku', 'screensaver'}
+assert set(manifest['capabilities']) <= {'ha', 'overlay', 'native', 'entities', 'host.read', 'host.control', 'shizuku', 'screensaver'}
 assert len(manifest['description']) <= 1000
 
 sources = [*sorted((root / 'sdk/src').rglob('*.java')), *sorted((root / 'src').rglob('*.java')), *sorted((root / 'tests').rglob('*.java'))]

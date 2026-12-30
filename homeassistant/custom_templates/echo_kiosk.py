@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Echo Show Dashboard <-> Kiosk Satellite bridge for alarm settings.
+"""Echo Show Dashboard <-> Kiosk Satellite bridge for alarm and sound settings.
 
 Home Assistant runs this through `shell_command.echo_kiosk` (see
 packages/echo_kiosk.yaml) so the dashboard's settings panel can read and change a
@@ -14,10 +14,10 @@ script reads the two secrets per tablet and makes the request:
     echo_kiosk_<name>_token: <long-lived token from POST /api/login with ttl_days>
 
 Usage: echo_kiosk.py <base64 kiosk name> <op> <base64 JSON data>
-Prints one JSON object. Ops: get, set, test, stop, install_tones, devices, logs,
+Prints one JSON object. Ops: get, set, test, test_timer, stop, install_tones, devices, logs,
 mic, mic_set.
 
-Only the alarm settings (alarms.*) and the microphone mute (voice.mute, ops mic and
+Only the allowlisted alarm and sound settings and the microphone mute (voice.mute, ops mic and
 mic_set) can be read or changed through it. Standard
 library only, so it runs inside the Home Assistant container as is.
 """
@@ -44,6 +44,31 @@ KEYS = [
     "alarms.snooze_minutes", "alarms.silence_after_minutes", "alarms.sunrise_minutes",
     "alarms.phrase",
 ]
+# Native levels use two different scales. Never pass arbitrary settings through.
+PERCENT = {"voice_chimes." + name + "_volume" for name in
+           ("alert", "wake", "done", "error", "announce")} | {"ha.tap_sound_volume", "intercom.volume"}
+FRACTION = {"alarms.volume", "notifications.volume", "intercom.ring_volume"}
+FLAGS = {"timers.alarm_stream", "ha.tap_sound", "notifications.alarm_stream"}
+KEYS += sorted((PERCENT | FRACTION | FLAGS) - set(KEYS))
+
+
+def checked_patch(data):
+    patch = {}
+    for key, value in data.items():
+        if key not in KEYS:
+            continue
+        if key in FLAGS and type(value) is not bool:
+            raise ValueError(key)
+        if key in PERCENT and (type(value) is not int or not 0 <= value <= 100):
+            raise ValueError(key)
+        if key in FRACTION:
+            floor = .05 if key == "alarms.volume" else 0
+            if type(value) not in (float, int) or not floor <= value <= 1:
+                raise ValueError(key)
+        patch[key] = value
+    return patch
+
+
 # Voice Satellite's "Mute microphone": on stops wake word listening and closes the mic.
 MIC_KEY = "voice.mute"
 TONE_PREFIX = "Echo "
@@ -407,13 +432,20 @@ def main():
         out({"ok": True, "tablet": key, "settings": get_settings(base, token),
              "sounds": sounds(base, token), "tones": [TONE_PREFIX + n + ".wav" for n, _ in TONES]})
     if op == "set":
-        patch = {k: v for k, v in data.items() if k in KEYS}
+        try:
+            patch = checked_patch(data)
+        except ValueError as exc:
+            out({"ok": False, "error": "invalid level", "rejected": [str(exc)]})
         if not patch:
             out({"ok": False, "error": "nothing to set"})
         r = call(base, token, "PATCH", "/api/settings", patch) or {}
         bad = r.get("rejected") or []
+        applied = get_settings(base, token)
+        for field, value in patch.items():
+            if field in PERCENT | FRACTION | FLAGS and applied.get(field) != value and field not in bad:
+                bad.append(field)
         out({"ok": not bad, "rejected": bad, "errors": r.get("errors") or {},
-             "settings": get_settings(base, token)})
+             "settings": applied})
     if op == "mic":
         out({"ok": True, "tablet": key, "muted": mic_state(base, token)})
     if op == "mic_set":
@@ -423,6 +455,11 @@ def main():
         muted = mic_state(base, token)
         out({"ok": not bad and muted == want, "muted": muted, "rejected": bad,
              "message": (r.get("errors") or {}).get(MIC_KEY) or ("" if muted == want else "The tablet kept the old setting.")})
+    if op == "test_timer":
+        result = call(base, token, "POST", "/api/commands/playTimerChime", {})
+        if not result or not result.get("ok"):
+            out({"ok": False, "message": "Kiosk Satellite could not play the timer sound."})
+        out({"ok": True})
     if op == "test":
         tone = str(data.get("tone", ""))
         call(base, token, "POST", "/api/commands/previewAlarmTone", {"tone": tone})

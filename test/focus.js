@@ -101,6 +101,18 @@ const { pathToFileURL } = require("node:url");
       });
       assert.equal(combinations, 28);
     }
+    // Home Assistant can reuse a detached card without any state changes.
+    const resumed = await page.evaluate(() => {
+      const parent = card.parentNode;
+      card.remove();
+      EchoShow.prefs.set("theme", "vapor");
+      parent.appendChild(card);
+      return card._fxEl.firstChild.dataset.scene;
+    });
+    assert.match(resumed, /Vapor/);
+    assert.equal(await page.locator(".vaporClouds path").count(), 3);
+    await shot("vapor-clouds");
+    await page.evaluate(() => EchoShow.prefs.set("theme", "midnight"));
     // A second visit can reuse the 1280 × 800 terrain without freezing clouds.
     await page.waitForFunction(() => {
       const sky = card._fxEl.firstChild;
@@ -231,9 +243,46 @@ const { pathToFileURL } = require("node:url");
     assert.ok(await page.evaluate(chart => chart === card._scrollEl.firstChild, dailyChart));
     await dailyChart.dispose();
     assert.match(await page.locator(".facts").innerText(), /32/);
+    await open("settings-look", "&notimers");
+    assert.equal(await page.locator(".hd .bdg").innerText(), "");
+
+    const checkAlignment = async () => {
+      const centers = await page.locator(".hd .btns .btn svg").evaluateAll(icons => icons.map(icon => {
+        const r = icon.getBoundingClientRect();
+        return r.y + r.height / 2;
+      }));
+      assert.equal(centers.length, 5);
+      assert.ok(Math.max(...centers) - Math.min(...centers) < 1);
+    };
+    await checkAlignment();
     await open("settings-look");
     assert.equal(await page.locator(".th .pv svg.focusSky").count(), 4);
+    assert.equal(await page.locator(".hd .bdg").isVisible(), false);
+    assert.equal(await page.locator(".panel.withStrip echo-timer-overlay .t").count(), 2);
+    await checkAlignment();
     await shot("themes");
+    const preview = await page.locator(".th .pv svg.focusSky").first().elementHandle();
+    assert.equal(await page.evaluate(() => {
+      const root = document.querySelector("echo-show-settings").shadowRoot;
+      root.querySelector('.th[data-v="ocean"]').click();
+      return root.querySelector('[role="status"]').textContent;
+    }), "Applying Ocean…");
+    await page.waitForSelector('.th.sel[data-v="ocean"]');
+    assert.equal(await page.locator(".themeNotice").innerText(), "Ocean applied");
+    await shot("theme-feedback");
+    await click('.chip[data-k="theme_night"][data-v="ember"]');
+    await page.waitForSelector('.chip.sel[data-k="theme_night"][data-v="ember"]');
+    assert.equal(await page.evaluate(() => EchoShow.theme().id), "ocean");
+    assert.equal(await page.locator(".themeNotice").innerText(), "Preference saved");
+    assert.ok(await preview.evaluate(el => el.isConnected));
+    await preview.dispose();
+    await page.waitForSelector(".themeNotice", { state: "detached" });
+    await click('.th[data-v="ocean"]');
+    assert.equal(await page.locator(".themeNotice").count(), 0);
+    await click('.chip[data-k="theme_night"][data-v=""]');
+    await page.waitForSelector('.chip.sel[data-k="theme_night"][data-v=""]');
+    await click('.th[data-v="midnight"]');
+    await page.waitForSelector('.th.sel[data-v="midnight"]');
     await click('echo-show-settings .back');
     await click('.tab[data-t="timers"]');
     await click('[data-a="editNames"]');
@@ -252,16 +301,16 @@ const { pathToFileURL } = require("node:url");
     await page.waitForSelector(".idleClock");
     await shot("idle");
     await click(".corner.plus");
-    await click('[data-name="Soup"]');
+    await page.locator(".tname").fill("Soup");
     for (const digit of ["9", "3", "0"]) await page.getByRole("button", { name: digit, exact: true }).click();
     assert.equal(await page.locator(".digits").textContent(), "00 : 09 : 30");
     await shot("keypad");
     await click(".go");
     await page.waitForSelector(".tcol");
     assert.deepEqual(await page.evaluate(() => [ksTimers[0].name, ksTimers[0].total_seconds]), ["Soup", 570]);
-    await click('[data-tab="history"]');
+    await click('.timeFoot .seeHistory');
     assert.match(await page.locator(".historyList").innerText(), /Soup/);
-    await click('.seg [data-tab="timers"]');
+    await click(".recallTitle button");
     await page.evaluate(() => {
       ksAdd("later", 1200, 1080, true);
       ksAdd("earlier", 600, 360, true);

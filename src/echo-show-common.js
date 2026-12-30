@@ -26,7 +26,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.3.0";
+  var VERSION = "3.4.0";
   if (window.EchoShow && window.EchoShow.version) return;  // loaded twice
 
   function esc(s) {
@@ -80,6 +80,8 @@
     media_follow: null,          // follow whatever is playing; null = card config
     notify_sound: null,          // alert chime on this display; null = dashboard config
     timer_names: null,
+    timer_lengths: null,
+    timer_buttons: null,
     weather_moon: true,
     theme: "midnight",           // colour theme (THEMES below)
     theme_night: "",             // another theme while the sun is down ("" = same)
@@ -87,8 +89,7 @@
     clock_tab: null,             // Clock page tab last used here (alarms/stopwatch/timers)
     climate_tab: null,           // Climate page tab last used here (now/schedule/comfort/insights)
     volume_hud: "on",            // show volume changes on screen (on/off)
-    volume_link: false,          // keep this display's Media volume equal to its Device volume
-    media_device_volume: null,   // media page slider for "This display" sets the Device volume; null = card config
+    alert_gain: 70,              // local dashboard Web Audio gain, percent
   };
   var Prefs = {
     all: function () {
@@ -979,6 +980,7 @@
 
   // ---------- settings panel ----------
   var TABS = [
+    { id: "sound", icon: "mdi:volume-high", label: "Sound" },
     { id: "general", icon: "mdi:tablet", label: "Voice & privacy" },
     { id: "display", icon: "mdi:brightness-6", label: "Display" },
     { id: "look", icon: "mdi:palette-outline", label: "Appearance" },
@@ -1114,7 +1116,6 @@
   Object.defineProperty(EchoShowSettings.prototype, "hass", {
     set: function (h) {
       this._hass = h;
-      if (this._alarmEl) this._alarmEl.hass = h;
       this._updateView();
     },
     get: function () { return this._hass; },
@@ -1128,6 +1129,7 @@
     this._build();
     const buttons = config.buttons || [];
     const nav = this.shadowRoot.querySelector(".hd .btns");
+    this.shadowRoot.querySelector("echo-timer-overlay").path = buttons.find(b => b.timers)?.navigation_path || null;
     nav.innerHTML = buttons.map((b,i) =>
       '<div class="btn' + (b.active ? " active" : "") + '" role="button" data-i="' + i + '">' +
       '<ha-icon icon="' + esc(b.icon || "mdi:help") + '"></ha-icon>' +
@@ -1165,7 +1167,8 @@
       return;
     }
     this._started = true;
-    this._tab = "quick";
+    this._tab = nextSettingsTab || "quick";
+    nextSettingsTab = null;
     this._bodyEl.innerHTML = "";
     this._lastPage = null;
     this._titleEl.textContent = "Settings";
@@ -1185,9 +1188,9 @@
   EchoShowSettings.prototype._build = function () {
     if (this._built) return;
     var self = this, root = this.attachShadow({ mode: "open" });
-    root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + "</style>" +
+    root.innerHTML = "<style>" + SET_STYLE + EchoFocus.css.settings + EchoFocus.rangeCSS + "</style>" +
       '<div class="panel"><div class="rail"><h1>Settings</h1><div class="tabs"></div></div>' +
-      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2>Settings</h2><div class="btns"></div></div><div class="body"></div></div></div><echo-timer-overlay finished-only hidden></echo-timer-overlay>';
+      '<div class="side"><div class="hd"><div class="back" role="button" aria-label="Back to quick controls">' + EchoFocus.icon("arrow-left") + '</div><h2>Settings</h2><div class="btns"></div></div><div class="body"></div></div><echo-timer-overlay hidden auto-pos="bottom-right"></echo-timer-overlay></div>';
     this._tabsEl = root.querySelector(".tabs");
     this._bodyEl = root.querySelector(".body");
     this._titleEl = root.querySelector(".hd h2");
@@ -1200,6 +1203,7 @@
       var t = ev.target.closest ? ev.target.closest(".tab") : null;
       if (!t) return;
       self._tab = t.getAttribute("data-t");
+      if (self._tab === "sound") self._soundPage = "levels";
       self._paintTabs();
       self._refresh(true);
     });
@@ -1207,19 +1211,39 @@
       var t = ev.target.closest ? ev.target.closest("[data-a]") : null;
       if (t) self._act(t.getAttribute("data-a"), t);
     });
-    // Sliders: drag to set, sent on release.
-    this._bodyEl.addEventListener("pointerdown", function (ev) {
-      var tr = ev.target.closest ? ev.target.closest(".track") : null;
-      if (!tr) return;
-      self._drag = { el: tr, id: tr.getAttribute("data-id") };
-      try { tr.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      self._slide(ev.clientX);
-      ev.preventDefault();
+    EchoFocus.bindLiveRanges(this._bodyEl);
+    const begin = ev => {
+      if (!ev.target.matches("input.nativeRange")) return false;
+      const el = ev.target.parentElement;
+      if (self._drag?.el !== el) self._drag = {el, id:el.dataset.id};
+      return true;
+    };
+    this._bodyEl.addEventListener("pointerdown", begin);
+    this._bodyEl.addEventListener("input", ev => {
+      if (!begin(ev)) return;
+      self._slide(ev.target.valueAsNumber);
+      const d = self._drag;
+      if (!d.el.classList.contains("liveRange")) return;
+      if (d.el.dataset.kind !== "light") previewVolume(self._hass, d.id, d.v);
+      const wait = (d.sent || 0) + 100 - performance.now();
+      if (d.sent === undefined || wait <= 0) self._commitSlide();
+      else if (!d.timer) d.timer = setTimeout(() => {
+        if (self._drag === d) self._commitSlide();
+      }, wait);
     });
-    this._bodyEl.addEventListener("pointermove", function (ev) { if (self._drag) self._slide(ev.clientX); });
-    var end = function () { if (self._drag) { self._commitSlide(); self._drag = null; } };
-    this._bodyEl.addEventListener("pointerup", end);
-    this._bodyEl.addEventListener("pointercancel", end);
+    this._bodyEl.addEventListener("change", ev => {
+      if (!begin(ev)) return;
+      self._slide(ev.target.valueAsNumber);
+      self._commitSlide();
+      self._drag = null;
+      if (["timers","sound"].includes(self._tab)) self._refresh(false);
+    });
+    this._bodyEl.addEventListener("pointerup", () => { self._drag = null; });
+    this._bodyEl.addEventListener("pointercancel", () => {
+      if (!self._drag) return;
+      self._drag = null;
+      self._refresh(true);
+    });
     this._built = true;
     this._paintTabs();
   };
@@ -1227,7 +1251,7 @@
   // Which tabs make sense on this dashboard / display.
   EchoShowSettings.prototype._tabsShown = function () {
     var d = this._dash || {}, has = {};
-    has.general = true;
+    has.sound = has.general = true;
     has.display = true;
     has.look = true;
     has.weather = cardsOfType(d, "custom:echo-weather-card").length > 0;
@@ -1247,7 +1271,7 @@
       h += '<div class="tab' + (t.id === self._tab ? " sel" : "") + '" role="button" data-t="' + t.id + '"><ha-icon icon="' + t.icon + '"></ha-icon>' + t.label + "</div>";
     });
     this._tabsEl.innerHTML = h;
-    const art = {general:"mic",display:"light",look:"look",weather:"weather-partly-cloudy",timers:"timer",alarms:"alarm",media:"music",alerts:"bell",about:"info"};
+    const art = {sound:"volume",general:"mic",display:"light",look:"look",weather:"weather-partly-cloudy",timers:"timer",alarms:"alarm",media:"music",alerts:"bell",about:"info"};
     this._tabsEl.querySelectorAll(".tab").forEach(t => {
       const glyph = EchoFocus.icon(art[t.dataset.t]);
       if(glyph) t.querySelector("ha-icon").outerHTML = glyph;
@@ -1262,25 +1286,43 @@
   // Re-render the open tab when something it shows changed (not while dragging).
   EchoShowSettings.prototype._refresh = function (force) {
     if (!this._built || !this._hass || this._drag) return;
-    if (this._tab === "alarms" && !this._ks) this._ksLoad();
+    if (["alarms", "sound", "timers"].includes(this._tab) && !this._ks) this._ksLoad();
     if ((this._tab === "general" || this._tab === "quick") && this._device && !this._mic && !this._micEntity()) this._micLoad();
     var ae = this.shadowRoot.activeElement;
-    if (!force && (this._tab === "names" || (ae && ae.tagName === "INPUT"))) return;      // don't wipe what is being typed
+    if (!force && (this._tab === "names" || (ae && ae.tagName === "INPUT" && ae.type !== "range"))) return;      // don't wipe what is being typed
     var html = this["_tab_" + this._tab] ? this["_tab_" + this._tab]() : "";
 
     if (!force && html === this._html) return;
     this._html = html;
     var top = this._lastPage === this._tab ? this._bodyEl.scrollTop : 0;
     this._lastPage = this._tab;
-    if (this._tab !== "timers" && this._alarmEl) { this._alarmEl._putBack && this._alarmEl._putBack(); this._alarmEl = null; }
     const toneScroll = this._bodyEl.querySelector(".tgrid")?.scrollTop;
-    this._bodyEl.innerHTML = html;
+    // The landscapes are static. Leave them mounted while updating the
+    // selection and the smaller controls below them.
+    const look = this._tab === "look";
+    const grid = look && this._bodyEl.querySelector(".themes");
+    if (grid) {
+      while (grid.nextSibling) grid.nextSibling.remove();
+      grid.insertAdjacentHTML("afterend", html);
+    } else {
+      this._bodyEl.innerHTML = look ? this._themeGrid() + html : html;
+    }
+    if (look) {
+      const selected = Prefs.get("theme") || "midnight";
+      this._bodyEl.querySelectorAll(".th").forEach(tile => {
+        const on = tile.dataset.v === selected;
+        tile.classList.toggle("sel", on);
+        tile.setAttribute("aria-pressed", String(on));
+      });
+    } else {
+      this._themeNotice?.remove();
+    }
     this._bodyEl.scrollTop = top;
     if (toneScroll) {
       const grid = this._bodyEl.querySelector(".tgrid");
       if (grid) grid.scrollTop = toneScroll;
     }
-    if (this._tab === "look") {
+    if (look && !grid) {
       this._bodyEl.querySelectorAll(".pv").forEach((el) => {
         const t = THEMES.find((t) => el.classList.contains(t.id));
         if (!t) return;
@@ -1293,7 +1335,6 @@
       });
     }
 
-    if (this._tab === "timers") this._mountAlarm();
     if (this._tab === "alarms") this._bindPhrase();
   };
 
@@ -1312,9 +1353,12 @@
   EchoShowSettings.prototype._slider = function (id, icon, label, val, min, max, unit, kind) {
     if (!id) return "";
     var f = max > min ? clamp((val - min) / (max - min), 0, 1) : 0;
+    const live = ["speaker","number","light"].includes(kind);
+    const step = ["speaker","timer-level"].includes(kind) ? 1 : 5;
     const glyph = {"mdi:volume-high":"volume","mdi:brightness-6":"light","mdi:account-voice":"mic","mdi:music-note":"music","mdi:alarm-light-outline":"alarm"}[icon];
     return '<div class="sl">' + (glyph ? EchoFocus.icon(glyph) : '<ha-icon icon="' + icon + '"></ha-icon>') + '<div class="lb">'  + esc(label) + "</div>" +
-      '<div class="track" style="--level:' + (100*f) + '%" data-id="' + esc(id) + '" data-kind="' + kind + '" data-min="' + min + '" data-max="' + max + '" data-unit="' + esc(unit) + '">' +
+      '<div class="track' + (live ? " liveRange" : "") + '" style="--level:' + (100*f) + '%" data-id="' + esc(id) + '" data-kind="' + kind + '" data-min="' + min + '" data-max="' + max + '" data-unit="' + esc(unit) + '">' +
+      '<input type="range" class="nativeRange" aria-label="'+esc(label)+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+Math.round(val)+'">' +
       '<div class="fill" style="transform:scaleX(' + f.toFixed(3) + ')"></div><div class="v">' + Math.round(val) + esc(unit) + "</div></div></div>";
   };
   EchoShowSettings.prototype._chips = function (opts, cur, act, extra) {
@@ -1392,7 +1436,7 @@
     const header = '<div class="deviceName">'+esc(this._name || "This display")+'</div><h3>Quick controls</h3>';
     if (!this._device) return header + this._noDevice();
     const ms = this._micState(), cam = this._dev("switch","camera_enabled"), sat = this._dev("switch","voice_satellite");
-    const vol = this._dev("number","volume"), screen = this._dev("light","screen");
+    const screen = this._dev("light","screen");
     const shortcut = (id, glyph, label, on) => {
       if (!id) return "";
       const unavailable = id !== "mic" && (!this._st(id) || this._st(id).state === "unavailable");
@@ -1404,7 +1448,7 @@
     return header + '<div class="shortcuts">' +
       (ms ? shortcut("mic","mic","Microphone",ms.muted === null ? null : !ms.muted) : "") +
       shortcut(cam,"camera","Camera",this._isOn(cam)) + shortcut(sat,"music","Assistant",this._isOn(sat)) + "</div>" +
-      this._brightness(screen) + (vol ? this._slider(vol,"mdi:volume-high","Device volume",this._numVal(vol),0,100,"%","number") : "") +
+      this._brightness(screen) + this._musicSlider() +
       '<div class="tl" role="button" data-a="clean">' + EchoFocus.icon("clean") +
       '<div><div class="n">Clean screen</div><div class="s">Lock touch for 30 seconds</div></div>' + EchoFocus.icon("chevron-right") + '</div>' +
       (this._mic && this._mic.msg ? '<div class="note warn">' + esc(this._mic.msg) + '</div>' : "");
@@ -1422,11 +1466,131 @@
     return '<div class="settingsColumns"><section>' + left + '</section><section>' + right + '</section></div>';
   }
 
+  // The music target belongs to the physical display, never to the currently
+  // browsed album, group coordinator, or active room on the Media page.
+  function musicTarget(name, config) {
+    const mapped = matchDisplay(config?.devices, name)?.music_player;
+    if (mapped !== undefined) return mapped === "local" ? "" : mapped;
+    return slugify(name) === "kitchen_echo_show_8" ? "media_player.kitchen_sonos" : "";
+  }
+
+  EchoShowSettings.prototype._musicSlider = function () {
+    const id = musicTarget(this._name, this._es);
+    const local = !id;
+    const entity = id || this._dev("number", "media_volume");
+    const st = this._st(entity);
+    const title = local ? "Echo music" : entName(this._hass, id);
+    const level = local ? num(st?.state) : st?.attributes?.volume_level;
+    if (!st || ["unknown", "unavailable"].includes(st.state) || !Number.isFinite(level))
+      return '<div class="musicProblem">' + esc(title) + ' unavailable</div>';
+    if (!local && st.attributes.is_volume_muted)
+      return '<div class="musicProblem">' + esc(title) + ' muted · Unmute in Media</div>';
+    const pending = this._local[entity];
+    const pct = pending && pending.until > Date.now() ? pending.v : local ? level : level * 100;
+    return this._slider(entity, "mdi:music-note", title, pct, 0, 100, "%", local ? "number" : "speaker");
+  };
+
+  // Crown maps Android alarm step 1 below the speaker curve. Each button
+  // selects one distinct step from 2 through 7, even for legacy percentages.
+  const ALARM_LEVELS = [.25, .4, .55, .7, .85, 1];
+  function alarmLevels(volume) {
+    if (!Number.isFinite(volume)) return "";
+    const current = Math.round(volume * 7) - 1;
+    return '<div class="alarmLevels" role="group" aria-label="Alarm volume">' +
+      ALARM_LEVELS.map((gain, i) => '<button data-a="ks-num" data-k="alarms.volume" data-v="' + gain +
+        '" aria-label="Alarm level ' + (i + 1) + ' of 6" aria-pressed="' + (current === i + 1) + '">' +
+        (i + 1) + '</button>').join("") + '</div>';
+  }
+
+  // KS stores integer gain percentages. Only write a gain on touch release.
+  function timerLevel(gain) { return Math.round(10 * Math.sqrt(gain)); }
+  function timerGain(level) { return level === 0 ? 0 : Math.max(1, Math.round(level * level / 100)); }
+
+  EchoShowSettings.prototype._tab_sound = function () {
+    if (!this._device) return this._noDevice();
+    const tab = this._soundPage || "levels", ks = this._ks || {}, s = ks.settings || {};
+    const button = (a, text) => '<button class="soundAction" data-a="' + a + '">' + esc(text) + '</button>';
+    const note = text => '<div class="note">' + esc(text) + '</div>';
+    const section = text => '<div class="sec">' + esc(text) + '</div>';
+    const native = (k, name, fraction = false, icon = "volume-high") =>
+      Number.isFinite(s[k]) ? this._slider(k, "mdi:" + icon, name, s[k] * (fraction ? 100 : 1),
+        0, 100, "%", fraction ? "ks" : "ks-percent") : "";
+    const echo = (key, name, icon) => {
+      const id = this._dev("number", key);
+      return id && Number.isFinite(num(this._st(id)?.state))
+        ? this._slider(id, "mdi:" + icon, name, this._numVal(id), 0, 100, "%", "number") : "";
+    };
+    const toggle = (key, label, detail) => typeof s[key] === "boolean"
+      ? this._switchRow(label, detail, s[key], "ks-bool", ' data-k="' + key + '"') : "";
+    const chimes = ["wake", "done", "error", "announce"];
+    let h = '<div class="soundTabs">' + [["levels", "Timers & alarms"], ["speakers", "Speakers"], ["voice", "Voice & intercom"], ["alerts", "Alerts & taps"]]
+      .map(([key,label]) => '<button data-a="soundTab" data-v="' + key + '" aria-pressed="' + (key === tab) + '">' + label + '</button>').join("") + '</div>';
+    const independent = s["timers.alarm_stream"];
+    const timer = timerLevel(s["voice_chimes.alert_volume"]);
+    const alarm = s["alarms.volume"];
+    if (ks.err || ks.msg || this._soundError)
+      h += '<div class="soundError">' + esc(this._soundError || ks.msg || ks.err) + button("ks-retry","Retry") + '</div>';
+    else if (ks.loading) h += note("Reading kiosk levels…");
+    else if (independent === undefined) h += note("Update the Home Assistant kiosk bridge to control timer and chime levels here.");
+    let left, right;
+    if (tab === "levels") {
+      const pair = (icon, title, action, text) => '<div class="soundPair"><div class="summaryLabel">' +
+        EchoFocus.icon(icon) + esc(title) + '</div>' + button(action, text) + '</div>';
+      const fade = Number(s["alarms.ease_in_seconds"]);
+      const level = Math.round(alarm * 7) - 1;
+      left = (Number.isFinite(timer) ?
+        pair("timer", "Timers", "ks-timer-test", "Test timer") +
+        this._slider("voice_chimes.alert_volume", "mdi:volume-high", "Volume", timer, 0, 100, "%", "timer-level") +
+        toggle("timers.alarm_stream", "Independent timers", independent ? "Rings even when the Echo is muted." :
+          timer > 40 ? "Set timers to 40% or less before enabling." : "Uses the voice reply level.") : "") +
+        this._soundLink("Timer names & options", "timers", "soundOptions");
+      right = (Number.isFinite(alarm) ?
+        pair("alarm", "Alarms", "ks-test", "Test alarm") +
+        '<div class="sixLevels"><span>Volume</span><strong>' + (level < 1 ? "May be silent" : level + " of 6") +
+        '</strong></div>' + alarmLevels(alarm) +
+        toggle("alarms.ease_in", "Fade in", !s["alarms.ease_in"] ? "Starts at the selected level." :
+          fade > 0 ? "Builds to this level over " + fade + " seconds." : "Gradually increases alarm volume.") : "") +
+        this._soundLink("Alarm tone & options", "alarms", "soundOptions");
+    } else if (tab === "speakers") {
+      const speaker = musicTarget(this._name, this._es);
+      const split = '<div class="soundInfo"></div>';
+      left = section("Music") + this._musicSlider() +
+        note("The top buttons control " + (speaker ? entName(this._hass, speaker) : "music on this Echo") +
+          ", even when music is paused.") + split +
+        this._switchRow("Volume overlay", "Show the speaker and level on screen.", Prefs.get("volume_hud") !== "off",
+          "pref", ' data-k="volume_hud" data-v="' + (Prefs.get("volume_hud") === "off" ? "on" : "off") + '"');
+      const local = speaker && echo("media_volume", "Local music", "music-note");
+      right = section("This Echo") + echo("volume", "Echo speaker", "volume-high") +
+        note("Sets the limit for local music, speech and taps. Alarms and independent timers are separate.") +
+        (local ? split + local + note("Only for music played on this Echo.") : "");
+    } else if (tab === "voice") {
+      const intercom = (echo("intercom_volume", "Conversation", "account-voice") ||
+        native("intercom.volume", "Conversation", false, "account-voice")) +
+        native("intercom.ring_volume", "Incoming ring", true);
+      left = section("Voice assistant") + echo("assistant_volume", "Voice replies", "account-voice") +
+        (intercom ? section("Intercom") + intercom : "");
+      const trims = chimes.map((key, i) =>
+        native("voice_chimes." + key + "_volume", ["Wake word", "Reply complete", "Error", "Announcement"][i])).join("");
+      right = trims ? section("Chimes · relative to voice") + trims : "";
+    } else {
+      const on = Prefs.get("notify_sound") ?? (this._dash?.echo_notify?.sound !== false);
+      left = section("Notifications") + this._slider("alert_gain", "mdi:volume-high", "Dashboard alerts",
+        Prefs.get("alert_gain"), 0, 100, "%", "pref-level") + note("Weather warnings and dashboard pop-ups.") +
+        this._switchRow("Play alert sound", "", on, "prefbool", ' data-k="notify_sound" data-v="' + (on ? "0" : "1") + '"') +
+        (window.echoNotify?.previewChime ? button("alertSample", "Test alert") : "");
+      const notifications = native("notifications.volume", "Kiosk notifications", true);
+      const taps = toggle("ha.tap_sound", "Tap sounds", "Home Assistant controls") +
+        (s["ha.tap_sound"] === false ? "" : native("ha.tap_sound_volume", "Tap volume"));
+      right = (notifications ? section("Kiosk Satellite") + notifications + note("Messages sent directly to the kiosk app.") : "") +
+        (taps ? section("Touch feedback") + taps : "");
+    }
+    return h + settingsColumns(left, right);
+  };
+
   EchoShowSettings.prototype._tab_general = function () {
     if (!this._device) return this._noDevice();
     var cam = this._dev("switch", "camera_enabled");
     var wake = this._dev("switch", "vs_chimes") || this._dev("switch", "wake_sound"), sat = this._dev("switch", "voice_satellite");
-    var vol = this._dev("number", "volume"), avol = this._dev("number", "assistant_volume"), mvol = this._dev("number", "media_volume");
     var sens = this._dev("select", "vs_wake_word_sensitivity") || this._dev("select", "wake_word_sensitivity");
     var h = '<div class="sec">Device controls</div><div class="tiles">';
     var ms = this._micState();
@@ -1446,21 +1610,11 @@
     else if (!ms && this._mic && !this._mic.loading) h += '<div class="note warn">No microphone control for this display. ' + this._micHelp() + "</div>";
     const privacy = h;
     h = "";
-    if (vol || avol || mvol) {
-      h += '<div class="sec">Volume</div>';
-      if (vol) h += this._slider(vol, "mdi:volume-high", "Device", this._numVal(vol), 0, 100, "%", "number");
-      if (avol) h += this._slider(avol, "mdi:account-voice", "Assistant", this._numVal(avol), 0, 100, "%", "number");
-      if (mvol) h += this._slider(mvol, "mdi:music-note", "Media", this._numVal(mvol), 0, 100, "%", "number");
-      if (vol && mvol) {
-        var lk = !!Prefs.get("volume_link");
-        h += this._switchRow("Link media and device volume", lk ? "Moving either one moves the other" : "Adjust each volume separately", lk, "prefbool", ' data-k="volume_link" data-v="' + (lk ? "0" : "1") + '"');
-      }
-    }
     if (sens) {
       var ss = this._st(sens);
       h += '<div class="sec">Wake word sensitivity</div>' + this._chips((ss && ss.attributes.options) || [], this._selVal(sens), "select", ' data-id="' + esc(sens) + '"');
     }
-    return settingsColumns(privacy, h);
+    return settingsColumns(privacy, h + this._soundLink("Voice & intercom volume", "voice"));
   };
 
   EchoShowSettings.prototype._tab_display = function () {
@@ -1500,23 +1654,26 @@
     }
     const screen = h;
     h = saver;
-    var ov = Prefs.get("overlay");
-    h += '<div class="sec">Timer countdown position</div>' + this._chips([{ v: "auto", l: "Automatic" }, { v: "top-right", l: "Top right" }, { v: "top-left", l: "Top left" }, { v: "bottom-right", l: "Bottom right" }, { v: "bottom-left", l: "Bottom left" }, { v: "off", l: "Off" }], ov, "pref", ' data-k="overlay"');
-    if (this._device) h += '<div class="sec">Volume overlay</div>' + this._chips([{ v: "on", l: "Show" }, { v: "off", l: "Off" }], Prefs.get("volume_hud"), "pref", ' data-k="volume_hud"');
+    const show = Prefs.get("overlay") !== "off";
+    h += this._switchRow("Show timer strip", "Running timers appear along the bottom.", show, "pref", ' data-k="overlay" data-v="'+(show?"off":"auto")+'"');
     return settingsColumns(screen, h);
   };
 
-  EchoShowSettings.prototype._tab_look = function () {
-    var p = Prefs.all(), cur = p.theme || "midnight", h = '<div class="sec">Theme</div><div class="themes">';
+  EchoShowSettings.prototype._themeGrid = function () {
+    var h = '<div class="sec">Theme</div><div class="themes">';
     THEMES.forEach(function (t) {
       var bg = t.bg || "radial-gradient(110% 90% at 0% 0%,#223567 0%,transparent 60%),radial-gradient(90% 80% at 100% 100%,#0d3b4f 0%,transparent 60%),#0a1022";
       var acc = t.acc || "#ff9f0a", acc2 = t.acc2 || "#ff8a00";
-      h += '<div class="th' + (t.id === cur ? " sel" : "") + '" role="button" data-a="pref" data-k="theme" data-v="' + t.id + '"' + (t.font ? ' style="font-family:' + esc(t.font) + '"' : "") + ">" +
+      h += '<div class="th" role="button" data-a="pref" data-k="theme" data-v="' + t.id + '"' + (t.font ? ' style="font-family:' + esc(t.font) + '"' : "") + ">" +
         '<div class="pv ' + t.id + '" style="background:' + esc(bg) + '"></div><div class="bar" style="background:' + acc + '"></div><div class="bar bar2"></div>' +
         '<div class="pill" style="background:linear-gradient(180deg,' + (t.acc1 || "#ffab2e") + "," + acc2 + ')"></div>' +
-        '<div class="nm">' + esc(t.name) + "<small>" + esc(t.sub) + "</small></div>" + (t.id === cur ? '<div class="ck">✓</div>' : "") + "</div>";
+        '<div class="nm">' + esc(t.name) + "<small>" + esc(t.sub) + '</small></div><div aria-hidden="true" class="ck">✓</div></div>';
     });
-    h += "</div>";
+    return h + "</div>";
+  };
+
+  EchoShowSettings.prototype._tab_look = function () {
+    var p = Prefs.all(), cur = p.theme || "midnight", h = "";
     h += '<div class="sec">After sunset</div>' + this._chips([{ v: "", l: "Keep the same theme" }].concat(THEMES.filter(function (t) { return t.id !== cur; }).map(function (t) { return { v: t.id, l: t.name }; })), p.theme_night || "", "pref", ' data-k="theme_night"');
     h += '<div class="note">The daytime theme returns at sunrise.</div>';
     if (cardsOfType(this._dash || {}, "custom:echo-weather-card").length || !this._dash) {
@@ -1548,6 +1705,84 @@
     return settingsColumns(sources, h);
   };
 
+  const defaultTimers = { Potato:720, Pasta:600, Rice:1080, Eggs:390, Tea:180, Bread:1800, Oven:1200 };
+  function presetSeconds(p) {
+    return typeof p === "number" ? p * 60 :
+      p?.seconds != null ? Number(p.seconds) : Number(p?.minutes || 0)*60 + Number(p?.hours || 0)*3600;
+  }
+  function timerPresets(config, defaults = false) {
+    const prefs = defaults ? {} : Prefs.all();
+    const configured = (config || []).map(p => ({name:String(p?.name || ""), secs:Math.round(presetSeconds(p))}))
+      .filter(p => p.secs > 0 && p.secs < 86400);
+    const named = configured.filter(p => p.name);
+    const names = prefs.timer_names || [...new Set([...named.map(p=>p.name), ...Object.keys(defaultTimers)])];
+    const labels = names.slice(0,6).map(name => {
+      const secs = prefs.timer_lengths?.find(p => p.name === name)?.secs ??
+        named.find(p => p.name === name)?.secs ?? (Object.hasOwn(defaultTimers,name) ? defaultTimers[name] : 300);
+      return {name,secs};
+    });
+    const minutes = prefs.timer_buttons || configured.filter(p=>!p.name).map(p=>p.secs/60);
+    return labels.concat((minutes.length ? minutes : [1,3,5,10,15,20,30,60]).map(m=>({name:"",secs:Math.round(m*60)})));
+  }
+  function presetTime(secs) {
+    return [Math.floor(secs/3600), Math.floor(secs/60)%60, secs%60].map(n=>String(n).padStart(2,"0")).join(":");
+  }
+  EchoShowSettings.prototype._presets = function (defaults) {
+    return timerPresets(cardsOfType(this._dash || {}, "custom:echo-clock-card")[0]?.presets, defaults);
+  };
+  EchoShowSettings.prototype._editPreset = function (index) {
+    const list = this._presets(), named = list.filter(p=>p.name), item = named[index];
+    const sheet = document.createElement("dialog");
+    sheet.className = "presetEditor";
+    const close = '<div class="actions"><button class="cancel">Cancel</button><button class="save">Save changes</button></div>';
+    if (item) {
+      sheet.innerHTML = '<h2>Edit one-tap timer</h2><input aria-label="Name" maxlength="30"><strong></strong>' +
+        '<div class="units">Hours · Minutes · Seconds</div><div class="keys">' +
+        [1,2,3,4,5,6,7,8,9,"Clear",0,"⌫"].map(key=>'<button>'+key+'</button>').join("") + '</div>' + close;
+      let digits = presetTime(item.secs).replace(/:/g,"").replace(/^0+/,""), fresh = true;
+      const field = sheet.querySelector("input"), save = sheet.querySelector(".save");
+      field.value = item.name;
+      const update = () => {
+        const [h,m,s] = digits.padStart(6,"0").match(/../g);
+        const secs = +h*3600 + +m*60 + +s;
+        sheet.querySelector("strong").textContent = [h,m,s].join(" : ");
+        field.setCustomValidity(named.some(p=>p!==item && p.name===field.value.trim()) ? "Choose a different name." : "");
+        save.disabled = !field.value.trim() || !secs || h>=24 || m>=60 || s>=60;
+        save.onclick = () => {
+          if (!field.reportValidity()) return;
+          item.name = field.value.trim();
+          item.secs = secs;
+          Prefs.set("timer_lengths",named);
+          Prefs.set("timer_names",named.map(p=>p.name));
+          sheet.close();
+        };
+      };
+      field.oninput = update;
+      sheet.querySelectorAll(".keys button").forEach(b=>b.onclick=()=>{
+        const key = b.textContent;
+        digits = key==="Clear" ? "" : key==="⌫" ? digits.slice(0,-1) : ((fresh?"":digits)+key).slice(0,6);
+        fresh=false;
+        update();
+      });
+      update();
+    } else {
+      sheet.innerHTML = '<h2>Edit time buttons</h2>Duration in minutes<div class="nums">' +
+        list.filter(p=>!p.name).map((p,i)=>'<input type="number" aria-label="Minutes '+(i+1)+'" min="1" max="99" required value="'+p.secs/60+'">').join("") +
+        '</div>' + close;
+      sheet.querySelector(".save").onclick = () => {
+        const inputs = [...sheet.querySelectorAll("input")];
+        if (!inputs.every(e=>e.reportValidity())) return;
+        Prefs.set("timer_buttons", inputs.map(e=>e.valueAsNumber));
+        sheet.close();
+      };
+    }
+    this.shadowRoot.append(sheet);
+    sheet.onclose = () => { sheet.remove(); this._refresh(true); };
+    sheet.querySelector(".cancel").onclick = () => sheet.close();
+    sheet.querySelector(".cancel").autofocus = true;
+    sheet.showModal();
+  };
+
   EchoShowSettings.prototype._tab_timers = function () {
     var h = "", stt = Timers.status(this._hass), node = Timers.node(this._hass);
     if (stt === "old") {
@@ -1559,22 +1794,27 @@
     } else if (stt !== "ok") {
       h += this._noDevice();
     }
-    const names = Prefs.get("timer_names") || this._defaultNames();
-    const shortcuts = '<div class="sec">New timer shortcuts</div>' +
-      '<div class="shortcutPreview">' + names.map(name => '<span>' + esc(name) + '</span>').join("") + '</div>' +
-      '<button class="editNames settingsAction" data-a="editNames">Edit timer names' + EchoFocus.icon("chevron-right") + '</button>';
-    var mt = this._device ? this._dev("switch", "vs_mute_timers") : null;
+    const named = this._presets().filter(p=>p.name);
+    const shortcuts = '<div class="presetHeading"><div class="sec">One-tap timers</div><button class="editNames" data-a="editNames">Manage</button></div>' +
+      '<div class="presetList">' + named.map(({name,secs},i)=>'<button data-a="editPreset" data-v="'+i+'"><span>'+esc(name)+'</span><b>'+
+        presetTime(secs).replace(/^00:/,"")+'</b>'+EchoFocus.icon("edit",24)+'</button>').join("")+'</div>';
+    const s = this._ks?.settings || {}, level = timerLevel(s["voice_chimes.alert_volume"]);
     h += '<div class="sec">Timer alerts</div>';
-    if (mt) h += this._switchRow("Mute timer alerts", "Show the alert without sound", this._isOn(mt), "toggle", ' data-id="' + esc(mt) + '"');
-    h += '<div class="alarm"></div><div class="note">The previous volume returns when the alert stops.</div>' +
-      (stt === "ok" ? '<details><summary>How timers work</summary><div class="note">Voice and touch share the same timers in Kiosk Satellite' +
-        (node ? " (" + esc(node) + ")" : "") + '. Change the sound under Voice Satellite › Chimes. Volume requires the Timer finished automation.</div></details>' : "");
-    return settingsColumns(shortcuts, h);
+    if (this._ks?.msg || this._ks?.err) h += '<button class="soundAction" data-a="ks-retry">Retry</button> '+esc(this._ks.msg || this._ks.err);
+    if (Number.isFinite(level)) {
+      h += this._slider("voice_chimes.alert_volume","mdi:volume-high","Timer volume",level,0,100,"%","timer-level") +
+        '<button class="soundAction" data-a="ks-timer-test">Test timer</button>';
+      if (typeof s["timers.alarm_stream"] === "boolean") h += this._switchRow("Independent timers",
+        s["timers.alarm_stream"] ? "Ring even when the Echo is muted." : level>40 ? "Lower timers to 40% or less first." : "Timers follow voice volume.",
+        s["timers.alarm_stream"],"ks-bool",' data-k="timers.alarm_stream"');
+    } else h += this._soundLink("Timer volume");
+    const mt = this._device && this._dev("switch","vs_mute_timers");
+    if (mt) h += this._switchRow("Mute timer alerts","Show the alert without sound",this._isOn(mt),"toggle",' data-id="'+esc(mt)+'"');
+    h += this._soundLink("Edit time buttons", "", "editTimes");
+    return settingsColumns(shortcuts,h);
   };
   EchoShowSettings.prototype._defaultNames = function () {
-    var config = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || {};
-    var named = (config.presets || []).filter((p) => p && p.name).map((p) => String(p.name));
-    return EchoFocus.defaultNames(named);
+    return this._presets(true).filter(p=>p.name).map(p=>p.name);
   };
 
   EchoShowSettings.prototype._tab_names = function () {
@@ -1590,24 +1830,8 @@
       '>＋ Add name</button><button data-a="resetNames">Restore defaults</button><div class="note">Choose up to six names. Use the arrows to change their order.</div></section>';
   };
 
-  EchoShowSettings.prototype._mountAlarm = function () {
-    var host = this._bodyEl.querySelector(".alarm");
-    if (!host || !customElements.get("echo-alarm-settings")) return;
-    var el = document.createElement("echo-alarm-settings");
-    var cfg = {}, k;
-    var tc = cardsOfType(this._dash || {}, "custom:echo-clock-card")[0] || cardsOfType(this._dash || {}, "custom:echo-timer-card")[0] || {};
-    (tc.buttons || []).forEach(function (b) { if (b.settings) Object.assign(cfg,b.settings); });
-    Object.assign(cfg, tc.settings || {});
-    var es = (this._es && this._es.timers) || {};
-    for (k in es) cfg[k] = es[k];
-    // Kiosk Satellite rings with its own chime: only the volume is set here.
-    cfg.tones = false;
-    cfg.test = false;
-    el.embedded = true;
-    el.config = cfg;
-    host.appendChild(el);
-    el.hass = this._hass;
-    this._alarmEl = el;
+  EchoShowSettings.prototype._soundLink = function (label, page = "levels", action = "soundLink") {
+    return '<button class="settingsAction soundLink" data-a="' + action + '" data-v="' + page + '">' + label + EchoFocus.icon("chevron-right") + '</button>';
   };
 
   // --- Alarms: Kiosk Satellite's own alarm settings, through shell_command.echo_kiosk ---
@@ -1649,33 +1873,61 @@
     this._ksCall("get").then(function (r) {
       if (r && r.ok) self._ks = { settings: r.settings || {}, sounds: r.sounds || [], tones: r.tones || [], tablet: r.tablet };
       else self._ks = keep ? (keep.loading = false, keep.msg = r.message || r.error, keep) : { err: (r && (r.message || r.error)) || "No answer." };
-      if (self._tab === "alarms") self._refresh(false);
+      if (["alarms", "sound", "timers"].includes(self._tab)) self._refresh(false);
     });
   };
 
   EchoShowSettings.prototype._ksSet = function (key, value) {
     var self = this, ks = this._ks;
     if (!ks || !ks.settings) return;
-    var patch = {};
-    patch[key] = value;
-    ks.settings[key] = value;           // show it now
+    // Serialize PATCH requests. A slow response must not undo a newer drag.
+    if (!ks.confirmed) {
+      ks.confirmed = { ...ks.settings };
+      ks.revisions = {};
+    }
+    const revision = ks.revisions[key] = (ks.revisions[key] || 0) + 1;
+    ks.saving = (ks.saving || 0) + 1;
+    ks.settings[key] = value;
     ks.msg = null;
     this._refresh(false);
-    return this._ksCall("set", patch).then(function (r) {
-      if (r && r.ok && r.settings) ks.settings = r.settings;
-      else {
-        ks.msg = (r && (r.errors && r.errors[key] || r.message || r.error)) || "The tablet didn't take that change.";
-        if (r && r.settings) ks.settings = r.settings;
-      }
-      if (self._tab === "alarms") self._refresh(false);
+    ks.queue = (ks.queue || Promise.resolve()).then(() => this._ksCall("set", { [key]: value })).then(r => {
+      ks.saving--;
+      if (r?.settings?.[key] !== undefined) ks.confirmed[key] = r.settings[key];
+      if (ks.revisions[key] === revision) ks.settings[key] = ks.confirmed[key];
+      if (!r?.ok || r.settings?.[key] === undefined)
+        ks.msg = r?.errors?.[key] || r?.message || "The kiosk did not save that change.";
+      if (["alarms", "sound", "timers"].includes(self._tab)) self._refresh(false);
       return r;
     });
+    return ks.queue;
   };
 
   EchoShowSettings.prototype._ksAct = function (a, el) {
     var self = this, ks = this._ks || {}, k = el.getAttribute("data-k"), v = el.getAttribute("data-v");
-    if (a === "ks-retry") { this._ks = null; this._refresh(true); return; }
+    if (a === "ks-retry" && ks.saving) return;
+    if (a === "ks-retry") { this._soundError = null; this._ks = null; this._refresh(true); return; }
     if (!ks.settings) return;
+    if (a === "ks-test" || a === "ks-timer-test") {
+      const timer = a === "ks-timer-test";
+      const preview = ks.preview = {};
+      const tab = self._tab;
+      Promise.resolve(ks.queue).then(async () => {
+        if (self._ks !== ks || ks.preview !== preview || self._tab !== tab || ks.saving || ks.msg || !self.isConnected) return;
+        const r = timer ? await self._ksCall("test_timer") :
+          await self._ksCall("test", { tone: ks.settings["alarms.tone"] || "builtin" });
+        if (!r?.ok && ks.preview === preview) {
+          ks.msg = r?.message || "Could not play the sound.";
+          self._refresh(false);
+        }
+      });
+      return;
+    }
+    if (k === "timers.alarm_stream" && !ks.settings[k] &&
+        (ks.saving || !(timerLevel(ks.settings["voice_chimes.alert_volume"]) <= 40))) {
+      ks.msg = ks.saving ? "Wait for the timer level to save." : "Lower timers to 40% or less first.";
+      this._refresh(false);
+      return;
+    }
     if (a === "ks-sel") this._ksSet(k, v);
     else if (a === "ks-num") this._ksSet(k, parseFloat(v));
     else if (a === "ks-bool") this._ksSet(k, !ks.settings[k]);
@@ -1683,8 +1935,6 @@
       // Picking a tone plays it once at the alarm volume, like Kiosk Satellite does.
       var p = this._ksSet("alarms.tone", v);
       if (p) p.then(function () { self._ksCall("test", { tone: v || "builtin" }); });
-    } else if (a === "ks-test") {
-      this._ksCall("test", { tone: ks.settings["alarms.tone"] || "builtin" });
     } else if (a === "ks-install") {
       ks.installing = true;
       ks.msg = null;
@@ -1693,7 +1943,7 @@
         ks.installing = false;
         if (r && r.ok) ks.sounds = r.sounds || ks.sounds;
         else ks.msg = (r && (r.message || r.error)) || "Couldn't add the tones.";
-        if (self._tab === "alarms") self._refresh(false);
+        if (["alarms", "sound", "timers"].includes(self._tab)) self._refresh(false);
       });
     }
   };
@@ -1723,9 +1973,9 @@
     }
     var s = ks.settings, h = "";
     if (ks.msg) h += '<div class="note warn">' + esc(ks.msg) + "</div>";
-    var vol = Math.round((parseFloat(s["alarms.volume"]) || 0.7) * 100);
-    h += '<div class="sec">Alarm volume</div><div class="slrow">' + this._slider("alarms.volume", "mdi:alarm-light-outline", "Alarm", vol, 5, 100, "%", "ks") +
+    h += '<div class="sec">Alarm volume</div><div class="slrow">' + alarmLevels(s["alarms.volume"]) +
       '<div class="bt" role="button" data-a="ks-test"><ha-icon icon="mdi:play"></ha-icon>Test</div></div>';
+    if (s["alarms.volume"] < 1.5 / 7) h += '<div class="note warn">Alarm may be silent. Choose a level and test it.</div>';
     // tones: ours first, then the tablet's other sounds
     var cur = s["alarms.tone"] || "", sounds = ks.sounds || [], tones = ks.tones || [];
     var mine = sounds.filter(function (f) { return f.indexOf(KS_TONE_PREFIX) === 0; });
@@ -1782,10 +2032,7 @@
     h += '<div class="row' + (!room ? " sel" : "") + '" role="button" data-a="mroom" data-v=""><div class="t">No fixed room<small>Show whatever is playing</small></div><div class="r">' + (!room ? "✓" : "") + "</div></div>";
     var follow = p.media_follow !== null ? p.media_follow : c.follow_playing !== false;
     h += '</section><section><div class="sec">Playback</div>' + this._switchRow("Follow what's playing", "When idle, show a playing room without its own display", follow, "prefbool", ' data-k="media_follow" data-v="' + (follow ? "0" : "1") + '"');
-    if (lst) {
-      var dvol = p.media_device_volume !== null ? p.media_device_volume : c.local_volume !== "media";
-      h += this._switchRow("Volume slider follows the buttons", dvol ? "Use the device volume for local playback" : "This display's slider sets Kiosk Satellite's separate media volume", dvol, "prefbool", ' data-k="media_device_volume" data-v="' + (dvol ? "0" : "1") + '"');
-    }
+    h += this._soundLink("Music volume", "speakers");
     var ms = window.EchoShow.mediaStatus ? window.EchoShow.mediaStatus() : null;
     if (c.ma_url && c.ma_token) {
       h += '<div class="sec">Music Assistant</div><div class="row static"><div class="t">Live queue<small>' + esc(ms ? ms.detail : "Opens when the media page is first shown") +
@@ -1798,6 +2045,7 @@
     var n = window.echoNotify, d = (this._dash && this._dash.echo_notify) || {}, p = Prefs.all();
     var snd = p.notify_sound !== null ? p.notify_sound : d.sound !== false;
     var h = '<div class="sec">On this display</div>' + this._switchRow("Chime for new alerts", "Severe alerts can repeat until dismissed", snd, "prefbool", ' data-k="notify_sound" data-v="' + (snd ? "0" : "1") + '"');
+    h += this._soundLink("Alert volume", "alerts");
     var st = n && n.status ? n.status() : null;
     if (st && st.nws) {
       h += '<div class="sec">National Weather Service</div><div class="row static"><div class="t">' + (st.nws.ok ? "Working" : "Can't reach weather.gov") +
@@ -1894,10 +2142,51 @@
   };
   EchoShowSettings.prototype._hold = function (id, v) { this._local[id] = { v: v, until: Date.now() + 4000 }; };
 
+  // Let the WebView paint feedback before changing dashboard-wide colors.
+  EchoShowSettings.prototype._chooseTheme = function (key, value) {
+    if (Prefs.get(key) === value || this._themePending) return;
+    this._themePending = true;
+    this._themeNotice?.remove();
+    const notice = this._themeNotice = document.createElement("div");
+    notice.className = "themeNotice";
+    notice.setAttribute("role", "status");
+    const night = key === "theme_night";
+    const name = themeById(value || Prefs.get("theme")).name;
+    const applies = night ? isNight() : !(isNight() && Prefs.get("theme_night"));
+    notice.textContent = applies ? "Applying " + name + "…" : "Saving preference…";
+    this.shadowRoot.appendChild(notice);
+    requestAnimationFrame(() => setTimeout(() => {
+      try {
+        Prefs.set(key, value);
+        if (this.isConnected && this._tab === "look") this._refresh(true);
+        notice.textContent = applies ? name + " applied" : "Preference saved";
+      } finally {
+        this._themePending = false;
+        setTimeout(() => notice.remove(), 950);
+      }
+    }, 0));
+  };
+
   // --- actions ---
   EchoShowSettings.prototype._act = function (a, el) {
     var h = this._hass, id = el.getAttribute("data-id"), v = el.getAttribute("data-v"), k = el.getAttribute("data-k");
-    if (a === "editNames") {
+    if (a === "soundOptions") {
+      this._tab = v;
+      this._paintTabs();
+      this._bodyEl.scrollTop = 0;
+    } else if (a === "soundTab" || a === "soundLink") {
+      this._soundPage = v || "levels";
+      this._tab = "sound";
+      this._paintTabs();
+      this._bodyEl.scrollTop = 0;
+    } else if (a === "alertSample") {
+      window.echoNotify?.previewChime?.();
+      return;
+    } else if (a === "editTimes" || a === "editPreset") {
+      this._editPreset(a === "editTimes" ? -1 : Number(v));
+      return;
+    } else if (a === "editNames") {
+      this._draftSecs = this._presets().filter(p=>p.name).map(p=>p.secs);
       this._draftNames = (Prefs.get("timer_names") || this._defaultNames()).slice(0,6);
       this._tab = "names";
       this._paintTabs();
@@ -1907,11 +2196,18 @@
       if (a === "saveNames") {
         this._tab = "timers";
         this._paintTabs();
-        Prefs.set("timer_names", [...new Set(names.map(n=>n.trim()).filter(Boolean))]);
+        const cleaned = [...new Set(names.map(n=>n.trim()).filter(Boolean))];
+        Prefs.set("timer_lengths",cleaned.map(name=>({name,secs:this._draftSecs[names.findIndex(n=>n.trim()===name)] || 300})));
+        Prefs.set("timer_names",cleaned);
       } else {
         if (a === "addName" && names.length < 6) names.push("");
         if (a === "removeName") names.splice(i,1);
         if (a === "moveUp" || a === "moveDown") names.splice(i+(a==="moveUp"?-1:1),0,names.splice(i,1)[0]);
+        const secs = this._draftSecs;
+        if (a === "addName") secs.push(300);
+        if (a === "removeName") secs.splice(i,1);
+        if (a === "moveUp" || a === "moveDown") secs.splice(i+(a==="moveUp"?-1:1),0,secs.splice(i,1)[0]);
+        if (a === "resetNames") this._draftSecs = this._presets(true).filter(p=>p.name).map(p=>p.secs);
         this._draftNames = a === "resetNames" ? this._defaultNames() : names;
         this._refresh(true);
         if (a === "addName") this._bodyEl.querySelector(".timerNames > :last-child input")?.focus();
@@ -1937,6 +2233,7 @@
       var rl = this._device ? this._dev("button", "reload_page") : null;
       if (rl) h.callService("button", "press", { entity_id: rl }); else window.location.reload();
     } else if (a === "pref") {
+      if (k === "theme" || k === "theme_night") return this._chooseTheme(k, v);
       Prefs.set(k, v);
     } else if (a === "prefbool") {
       Prefs.set(k, v === "1");
@@ -1963,11 +2260,10 @@
     this._refresh(true);
   };
 
-  EchoShowSettings.prototype._slide = function (x) {
-    var d = this._drag, tr = d.el, r = tr.getBoundingClientRect();
-    var min = parseFloat(tr.getAttribute("data-min")), max = parseFloat(tr.getAttribute("data-max"));
-    var f = clamp((x - r.left) / r.width, 0, 1);
-    var v = Math.round((min + f * (max - min)) / 5) * 5;
+  EchoShowSettings.prototype._slide = function (v) {
+    const d = this._drag, tr = d.el;
+    const min = +tr.dataset.min, max = +tr.dataset.max;
+    if (tr.dataset.kind === "timer-level") v = timerLevel(timerGain(v));
     d.v = v;
     tr.style.setProperty("--level", (100*(v-min)/(max-min))+"%");
     tr.querySelector(".fill").style.transform = "scaleX(" + ((v - min) / (max - min)).toFixed(3) + ")";
@@ -1975,12 +2271,40 @@
   };
   EchoShowSettings.prototype._commitSlide = function () {
     var d = this._drag, kind = d.el.getAttribute("data-kind");
-    if (d.v === undefined) return;
+    clearTimeout(d.timer);
+    d.timer = null;
+    if (d.v === undefined || d.v === d.lastSent) return;
+    d.sent = performance.now();
+    d.lastSent = d.v;
+    if (kind === "timer-level") { this._ksSet(d.id, timerGain(d.v)); return; }
+    if (kind === "ks-percent") { this._ksSet(d.id, d.v); return; }
+    if (kind === "pref-level") { Prefs.set(d.id, d.v); return; }
+    if (kind === "speaker") {
+      const st = this._st(d.id);
+      if (!st || st.attributes.is_volume_muted || ["unknown","unavailable"].includes(st.state)) return;
+      this._hold(d.id, d.v);
+      this._hass.callService("media_player", "volume_set", {entity_id:d.id, volume_level:d.v / 100}).catch(() => {
+        delete this._local[d.id];
+        this._soundError = "Could not reach the room speaker.";
+        this._refresh(false);
+      });
+      return;
+    }
     if (kind !== "ks") this._hold(d.id, d.v);
     if (kind === "ks") { this._ksSet(this._ksKey(d.id), d.v / 100); return; }
     if (kind === "light") {
-      if (d.v <= 0) this._hass.callService("light", "turn_on", { entity_id: d.id, brightness: 1 });
-      else this._hass.callService("light", "turn_on", { entity_id: d.id, brightness_pct: d.v });
+      // KS controls the same screen (or adaptive ceiling) as the HA light.
+      const {id, v} = d, request = this._local[id];
+      const fallback = () => {
+        if (this._local[id] !== request) return;
+        const level = v <= 0 ? {brightness:1} : {brightness_pct:v};
+        this._hass.callService("light", "turn_on", {entity_id:id, ...level});
+      };
+      if (!window.kioskSatellite?.setBrightness) return fallback();
+      try {
+        Promise.resolve(window.kioskSatellite.setBrightness(Math.max(1/255, v/100)))
+          .then(ok => { if (ok === false) fallback(); }, fallback);
+      } catch { fallback(); }
     } else {
       this._hass.callService("number", "set_value", { entity_id: d.id, value: d.v });
     }
@@ -2006,9 +2330,8 @@
     this._dash = this._drag = null;
     badgeDetach(this);
     clearInterval(this._cleanTick);
+    this._themeNotice?.remove();
     this.shadowRoot?.querySelector(".clean")?.remove();
-    if (this._alarmEl && this._alarmEl._putBack) this._alarmEl._putBack();
-    this._alarmEl = null;
     if (current === this) current = null;
   };
 
@@ -2021,7 +2344,9 @@
   }
 
   // Existing action: settings shortcuts use the same destination as the new gear.
-  function openSettings(card) {
+  let nextSettingsTab = null;
+  function openSettings(card, options) {
+    nextSettingsTab = options?.tab === "timers" ? "timers" : null;
     const dash = window.EchoShowPage?.dashboard || window.location.pathname.split("/")[1] || "lovelace";
     navigateView("/" + dash + "/settings");
   }
@@ -2132,7 +2457,7 @@
   };
   // "auto" lets each page pick a spot that doesn't cover its controls (attribute auto-pos).
   EchoTimerOverlay.prototype._place = function () {
-    var pos = Prefs.get("overlay");
+    var pos = "auto";
     this.classList.toggle("custom", !!pos && pos !== "auto" && pos !== "off");
     if (pos === "auto" || !pos) pos = this.getAttribute("auto-pos") || "top-right";
     ["top-right", "top-left", "bottom-right", "bottom-left", "media"].forEach(function (c) {
@@ -2276,21 +2601,21 @@
   // Kiosk Satellite changes the volume without Android's own volume panel (for example from the
   // Echo Volume Buttons plugin in ks-plugin/, a voice command or an automation), so this shows
   // a short level bar whenever this display's number.<device>_volume / _assistant_volume /
-  // _media_volume changes. Not while the settings panel (which has the sliders) is open.
+  // _media_volume changes. Direct drags also preview the requested level immediately.
   var HUD_CH = [
-    { s: "volume", n: "Device volume", i: "mdi:volume-high" },
-    { s: "assistant_volume", n: "Assistant volume", i: "mdi:account-voice" },
-    { s: "media_volume", n: "Media volume", i: "mdi:music-note" },
+    { s: "volume", n: "Echo speaker", i: "mdi:volume-high" },
+    { s: "assistant_volume", n: "Voice replies", i: "mdi:account-voice" },
+    { s: "media_volume", n: "Echo music", i: "mdi:music-note" },
   ];
   var HUD_STYLE = [
-    ":host{position:fixed;z-index:9999;bottom:12vh;left:50%;transform:translate(-50%,2vh);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;}",
+    ":host{position:fixed;z-index:9999;bottom:12vh;left:50%;transform:translate(-50%,2vh);opacity:0;pointer-events:none;transition:opacity .07s ease,transform .07s ease;font-family:var(--es-font,var(--ha-font-family-body,Roboto,'Helvetica Neue',Arial,sans-serif));color:#fff;}",
     ":host(.on){opacity:1;transform:translate(-50%,0);}",
     ".box{display:flex;align-items:center;gap:2vh;min-width:52vw;padding:2.6vh 3.5vh;box-sizing:border-box;background:var(--es-ov,rgba(10,14,28,1));border:1px solid rgba(255,255,255,.14);border-radius:4vh;box-shadow:0 1.6vh 4vh rgba(0,0,0,.5);}",
     "ha-icon{--mdc-icon-size:4.4vh;width:4.4vh;height:4.4vh;display:inline-flex;color:var(--es-hi,#ffb340);flex:0 0 auto;}",
     ".mid{flex:1 1 auto;min-width:0;}",
     ".nm{font-size:3vh;opacity:.95;margin-bottom:1vh;}",
     ".tr{height:1.2vh;border-radius:.6vh;background:rgba(255,255,255,.16);overflow:hidden;}",
-    ".fill{height:100%;border-radius:.6vh;background:linear-gradient(90deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));transition:width .12s linear;}",
+    ".fill{height:100%;border-radius:.6vh;background:linear-gradient(90deg,var(--es-acc1,#ffab2e),var(--es-acc2,#ff8a00));}",
     ".pc{font-size:3.6vh;font-variant-numeric:tabular-nums;min-width:8vh;text-align:right;}",
   ].join("");
   function EchoVolumeHud() { return Reflect.construct(HTMLElement, [], EchoVolumeHud); }
@@ -2306,8 +2631,10 @@
     var r = this.shadowRoot;
     if (!r) return;
     pct = Math.round(clamp(pct, 0, 100));
-    r.querySelector("ha-icon").setAttribute("icon", ch.s === "volume" && pct === 0 ? "mdi:volume-off" : ch.i);
-    r.querySelector(".nm").textContent = ch.n;
+    const icon = r.querySelector("ha-icon"), name = r.querySelector(".nm");
+    const glyph = ch.s === "volume" && pct === 0 ? "mdi:volume-off" : ch.i;
+    if (icon.getAttribute("icon") !== glyph) icon.setAttribute("icon", glyph);
+    if (name.textContent !== ch.n) name.textContent = ch.n;
     r.querySelector(".fill").style.width = pct + "%";
     r.querySelector(".pc").textContent = pct + "%";
     this.classList.add("on");
@@ -2317,62 +2644,65 @@
   };
   if (!customElements.get("echo-volume-hud")) customElements.define("echo-volume-hud", EchoVolumeHud);
 
-  var hud = { slug: undefined, seen: {}, el: null, sent: {} };
-  // "Media follows Device volume" (Settings › General): when one of the two changes, set the other
-  // to the same level. The device volume has about 15 steps, so 50 becomes 53 and media follows that.
-  function linkVolume(hass, changedId, otherId, v) {
-    if (!Prefs.get("volume_link") || !otherId || !hass.states[otherId] || v === null || isNaN(v)) return;
-    var o = num(hass.states[otherId].state), target = Math.round(v);
-    if (o === null || Math.abs(o - target) < 1) return;
-    var s = hud.sent[changedId];
-    if (s && s.v === target && Date.now() - s.t < 3000) return;   // the echo of our own set
-    hud.sent[otherId] = { v: target, t: Date.now() };
-    hass.callService("number", "set_value", { entity_id: otherId, value: target });
+  const hud = { seen: {}, local: null, speaker: null };
+  function showLevel(ch, value) {
+    if (document.hidden || REST.on || Prefs.get("volume_hud") === "off") return;
+    if (!hud.el?.isConnected) {
+      hud.el = document.createElement("echo-volume-hud");
+      document.body.appendChild(hud.el);
+    }
+    hud.el.show(ch, value);
+  }
+  // A delayed HA echo from an earlier drag position must not pull the HUD
+  // backwards. Release the preview on confirmation or after a short timeout.
+  const previews = new Map();
+  function previewVolume(hass, id, value) {
+    if (!id) return;
+    const channel = hud.local?.find(x => x.id === id)?.ch;
+    if (!channel && (!id.startsWith("media_player.") || hass.states[id]?.attributes.is_volume_muted)) return;
+    const pct = Math.round(value);
+    previews.set(id, {pct, until:Date.now()+650});
+    showLevel(channel || {n:entName(hass,id), i:"mdi:music-note"}, pct);
   }
   function watchVolume() {
-    var hass = findHass();
-    if (!hass || !hass.states) return;
-    if (hud.slug === undefined) {
-      hud.slug = null;
-      window.EchoShow.deviceSlug(hass).then(function (s) { hud.slug = s || null; });
+    const hass = findHass();
+    if (!hass?.states || REST.on) return;
+    if (!hud.local) {
+      hud.local = [];
+      Promise.all([echoDisplayName(), dashboardConfig(hass)]).then(([name, config]) => {
+        const slug = resolveDevice(hass, name, config.echo_show);
+        hud.speaker = musicTarget(name, config.echo_show);
+        hud.local = HUD_CH.map(ch => ({ ch, id:devEnt(hass,slug,"number",ch.s) })).filter(x=>x.id);
+      });
       return;
     }
-    if (!hud.slug) return;
-    HUD_CH.forEach(function (ch) {
-      var id = devEnt(hass, hud.slug, "number", ch.s), st = id && hass.states[id];
-      if (!st) return;
-      var prev = hud.seen[id];
+    const channels = hud.speaker ? hud.local.concat({ id:hud.speaker }) : hud.local;
+    for (const {ch,id} of channels) {
+      const st = hass.states[id], prev = hud.seen[id];
       hud.seen[id] = st;
-      // First sighting, the same object, or a reconnect replaying an old change: nothing to show.
-      if (!prev || prev === st || prev.state === st.state) return;
-      var v = num(st.state);
-      if (v === null || num(prev.state) === null) return;
-      if (Math.abs(Date.now() - Date.parse(st.last_changed)) > 10000) return;
-      if (ch.s !== "assistant_volume") linkVolume(hass, id, devEnt(hass, hud.slug, "number", ch.s === "volume" ? "media_volume" : "volume"), v);
-      var echo = hud.sent[id];
-      if (echo && echo.v === Math.round(v) && Date.now() - echo.t < 3000) return;   // the linked one following
-      if (current || document.hidden || REST.on || Prefs.get("volume_hud") === "off") return;
-      if (!hud.el || !hud.el.isConnected) { hud.el = document.createElement("echo-volume-hud"); document.body.appendChild(hud.el); }
-      hud.el.show(ch, v);
-    });
+      if (!st || !prev || st === prev || [st.state,prev.state].some(v=>v==="unknown" || v==="unavailable")) continue;
+      const level = state => ch ? num(state.state) : state.attributes.volume_level * 100;
+      const v = level(st), old = level(prev);
+      if (!Number.isFinite(v) || !Number.isFinite(old)) continue;
+      if (Math.abs(Date.now() - Date.parse(st.last_updated || st.last_changed)) > 10000) continue;
+      const muted = !ch && st.attributes.is_volume_muted;
+      if (v === old && (ch || muted === prev.attributes.is_volume_muted)) continue;
+      const preview = previews.get(id);
+      if (preview && !muted && Date.now() < preview.until) {
+        if (Math.round(v) === preview.pct) previews.delete(id);
+        continue;
+      }
+      previews.delete(id);
+      showLevel(ch || {n: entName(hass,id) + (muted ? " · Muted" : ""), i:muted ? "mdi:volume-off" : "mdi:music-note"}, v);
+    }
   }
-  // Behind the screensaver every 2 s is enough: nothing shows, only the volume link still works.
-  var volSkip = 0;
-  setInterval(function () {
-    if (REST.on && ++volSkip % 10) return;
-    watchVolume();
-  }, 200);
-  // Turning the link on brings Media to the Device level straight away.
-  window.addEventListener("echo-show-prefs", function (ev) {
-    if (!ev.detail || ev.detail.key !== "volume_link" || !ev.detail.value) return;
-    var hass = findHass(), dv = hass && hud.slug ? devEnt(hass, hud.slug, "number", "volume") : null;
-    if (dv && hass.states[dv]) linkVolume(hass, dv, devEnt(hass, hud.slug, "number", "media_volume"), num(hass.states[dv].state));
-  });
+  setInterval(watchVolume, 200);
 
   // ---------- public API ----------
   window.EchoShow = {
     version: VERSION,
     prefs: Prefs,
+    timerPresets, timerLevel, timerGain, previewVolume,
     openSettings: openSettings,
     settingsOpen: function () { return !!current; },
     displayName: echoDisplayName,

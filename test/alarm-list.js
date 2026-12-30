@@ -4,7 +4,7 @@ const { chromium } = require("playwright");
 const path = require("path");
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: false });
+  const p = await b.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true });
   const errs = [];
   p.on("pageerror", (e) => errs.push(e.message));
   const url = "file://" + path.join(__dirname, "index.html");
@@ -26,10 +26,18 @@ const path = require("path");
 
   // swipe the first row left
   let r = await box('.aw[data-k="0"] .arow');
-  await p.mouse.move(r.x + r.w * 0.7, r.y + r.h / 2); await p.mouse.down();
-  await p.mouse.move(r.x + r.w * 0.35, r.y + r.h / 2, { steps: 8 }); await p.mouse.up(); await wait(400);
+  const session = await p.context().newCDPSession(p);
+  const touch = (type, x) => session.send("Input.dispatchTouchEvent", {
+    type, touchPoints:type === "touchEnd" ? [] : [{x:r.x+r.w*x, y:r.y+r.h/2}]
+  });
+  await touch("touchStart",.7);
+  for(let i=1;i<=8;i++) await touch("touchMove",.7-i*.04);
+  await touch("touchEnd");
+  await wait(500);
+  const del = p.locator('.aw[data-k="0"] .adel');
+  require("node:assert/strict").ok(await del.evaluate(e=>e.parentElement.scrollLeft >= e.offsetWidth-1));
   await p.screenshot({ path: out("al-swiped") });
-  await sr('.aw[data-k="0"] .adel'); await wait(700);
+  await del.tap(); await wait(700);
   console.log("after swipe-delete:", await alarms());
   await p.screenshot({ path: out("al-undo") });
   await p.evaluate(() => card.shadowRoot.querySelector(".toast .tact").click()); await wait(1200);

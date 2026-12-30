@@ -49,20 +49,18 @@ const path = require("path");
   // start: preset with a name that's taken, a plain length, a typed name
   await click(".corner.plus"); await wait(400);
   await p.screenshot({ path: out("ks-add") });
-  await click('.chip[data-name="Pasta"]'); await wait(500);
-  await click(".go"); await wait(500);
+  await click('.namedGrid [data-name="Pasta"]'); await wait(500);
   let st = await esCalls("vs_start_timer");
   check(st.length === 1 && st[0].name === "Pasta 2" && st[0].minutes === 10, "named preset taken -> starts \"Pasta 2\" " + JSON.stringify(st[0]));
   await click(".corner.plus"); await wait(400);
-  await click('.chip[data-sec="600"][data-name=""]'); await wait(1200);   // Start ignores a second tap within 1.5 s
-  await click(".go"); await wait(500);
+  await wait(800); await click('.timeGrid [data-sec="600"][data-name=""]'); await wait(1200);   // Start ignores a second tap within 1.5 s
   st = await esCalls("vs_start_timer");
   check(st[1] && st[1].name === "10 min" && st[1].minutes === 10, "plain length (a recent) -> named \"10 min\"");
   await wait(300);
   await click(".corner.plus"); await wait(400);
   await p.evaluate(() => { const i = card.shadowRoot.querySelector(".tname"); i.focus(); });
   await p.keyboard.type("Eggs");
-  await click('.chip[data-sec="600"][data-name=""]'); await wait(1200);   // Start ignores a second tap within 1.5 s
+  await p.evaluate(()=>{const keys=card.shadowRoot.querySelectorAll(".pad button"); for(const i of [0,10,10,10]) keys[i].click()}); await wait(1200);
   await click(".go"); await wait(500);
   st = await esCalls("vs_start_timer");
   check(st[2] && st[2].name === "Eggs", "typed name -> \"Eggs\"");
@@ -123,8 +121,7 @@ const path = require("path");
   check(/Pasta/.test(await text()) && (await p.evaluate(() => EchoShow.timers.node())) === "ks_kitchen_echo_show_8", "stale node: passed over for the live ks_ node");
   await p.evaluate(() => { calls.length = 0; });
   await click(".corner.plus"); await wait(400);
-  await click('.chip[data-sec="600"][data-name=""]'); await wait(1200);
-  await click(".go"); await wait(600);
+  await click('.timeGrid [data-sec="600"][data-name=""]'); await wait(1200);
   check((await esCalls("vs_start_timer")).length === 1 && /10 min/.test(await text()), "stale node: Start reaches the live node");
   check((await p.evaluate(() => EchoShow.devEnt(hass, "kitchen_echo_show_8", "light", "screen"))) === "light.kitchen_echo_show_8_screen_2", "stale entities: the available _2 one wins");
   check((await p.evaluate(() => EchoShow.devEnt(hass, "kitchen_echo_show_8", "sensor", "vs_timers"))) === "sensor.kitchen_echo_show_8_vs_timers", "...and a plain one still resolves directly");
@@ -148,7 +145,7 @@ const path = require("path");
   // settings > Timers
   await open("#settings-timers");
   const set = await p.evaluate(() => document.querySelector("echo-show-settings").shadowRoot.querySelector(".body").textContent);
-  check(/kitchen_echo_show_8/.test(set) && /Mute timer alerts/.test(set) && !/Set up timers/.test(set) && !/Marimba/.test(set), "settings Timers tab: node, mute switch, volume only");
+  check(/One-tap timers/i.test(set) && /Mute timer alerts/.test(set) && !/Set up timers/.test(set) && !/Marimba/.test(set), "settings Timers tab: presets and mute switch");
   await p.screenshot({ path: out("ks-settings") });
 
   // ---- on the kiosk: the JavaScript API before 2026.11.38 (timers-rooms.js has the current one) ----
@@ -160,8 +157,7 @@ const path = require("path");
   check(JSON.stringify(await jsCalls()) === JSON.stringify([["pause", kp, null]]) || (await jsCalls())[0][0] === "pause", "kiosk: pause -> controlVoiceTimer");
   check(/Paused/.test(await p.evaluate((id) => card.shadowRoot.querySelector('.tcol[data-id="' + id + '"] .sub').textContent, kp)), "kiosk: the event updates the tile");
   await click(".corner.plus"); await wait(400);
-  await click('.chip[data-sec="600"][data-name=""]'); await wait(500);
-  await click(".go"); await wait(400);
+  await click('.timeGrid [data-sec="600"][data-name=""]'); await wait(500);
   check((await esCalls("vs_start_timer")).length === 1 && /10 min/.test(await text()), "kiosk: start still goes through vs_start_timer and shows up");
   // HA caches views: the listener goes with the page and the list is read again on return
   const reads = await p.evaluate(async () => {

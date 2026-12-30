@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.3.1";
+  var VERSION = "2.3.2";
 
   // media_player supported_features bits
   var F_PAUSE = 1, F_SEEK = 2, F_VOLUME = 4, F_MUTE = 8, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
@@ -506,7 +506,7 @@
     self._stCache = null;
     // Keep touch gestures inside this card so the kiosk's swipe-between-views doesn't fire.
     ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
-      self.addEventListener(type, function (ev) { if (!self._config || self._config.block_swipe) ev.stopPropagation(); });
+      self.addEventListener(type, function (ev) { if (!self._config || self._config.block_swipe) ev.stopPropagation(); }, { passive:true });
     });
     return self;
   }
@@ -576,7 +576,6 @@
       spotify_prefix: c.spotify_prefix || "spotify",
       somafm: c.somafm !== false,
       somafm_logo: c.somafm_logo || "/local/resources/radio-logos/SomaFM-logo.png",
-      local_volume: c.local_volume === "media" ? "media" : "device",
       ma_urls: c.ma_url ? [].concat(c.ma_url) : [],
       ma_token: c.ma_token || null,
     };
@@ -624,7 +623,6 @@
     if (!this._onPrefs) this._onPrefs = function (ev) {
       var k = ev.detail && ev.detail.key;
       if (k === "theme_active") { self._paintSoundscape(); return; }
-      if (k === "media_device_volume") { if (self._built && self._hass) self._update(true); return; }
       if (k !== "media_room" && k !== "media_follow") return;
       self._applyProfile(self._prof || null);
       if (!self._manual) self._sel = -1;
@@ -771,14 +769,11 @@
     return hit.length === 1 ? hit[0] : null;
   };
 
-  // This display's own player follows the tablet's Device volume (what its volume buttons change),
-  // not Kiosk Satellite's separate Media volume. Returns the number entity, else null.
+  // Local music and the hardware music buttons share the KS Media fader.
   EchoMediaCard.prototype._devVolEnt = function (entityId) {
-    var ES = window.EchoShow, r = this._roomOf(entityId);
-    if (!r || !r.local || !ES || !ES.devEnt || !this._localSlug) return null;
-    var pref = ES.prefs ? ES.prefs.get("media_device_volume") : null;   // per display, from the settings panel
-    if (pref !== null && pref !== undefined ? !pref : this._config.local_volume !== "device") return null;
-    return ES.devEnt(this._hass, this._localSlug, "number", "volume");
+    const room = this._roomOf(entityId);
+    if (!room?.local || !this._localSlug) return null;
+    return window.EchoShow?.devEnt(this._hass, this._localSlug, "number", "media_volume");
   };
 
   EchoMediaCard.prototype._volOf = function (entityId) {
@@ -838,7 +833,7 @@
 
   function volRow(key, extraBtn) {
     return '<div class="vol"><div class="ib" role="button" data-act="mute" data-k="' + key + '"><ha-icon icon="mdi:volume-high"></ha-icon></div>' +
-      '<div class="vtrack" data-vol="' + key + '"><div class="vfill"></div><div class="vlab"></div><div class="vv"></div></div>' +
+      '<div class="vtrack liveRange" data-vol="' + key + '"><input type="range" min="0" max="100" class="nativeRange" aria-label="Music volume"><div class="vfill"></div><div class="vlab"></div><div class="vv"></div></div>' +
       (extraBtn || "") + "</div>";
   }
 
@@ -857,7 +852,7 @@
       btnHtml += '<div class="btn' + (buttons[i].active ? " active" : "") + '" role="button" data-i="' + i + '"><ha-icon icon="' + esc(buttons[i].icon || "mdi:help") + '"></ha-icon>' +
         (buttons[i].timers ? '<span class="bdg" data-i="' + i + '"></span>' : "") + "</div>";
     }
-    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.media + "</style>" +
+    root.innerHTML = "<style>" + STYLE + EchoFocus.css.base + EchoFocus.css.media + EchoFocus.rangeCSS + "</style>" +
       '<div class="root media"><div class="bg0"></div><div class="bgart"></div><div class="bgshade"></div>' +
       '<div class="content"><div class="main">' +
       // now playing
@@ -925,22 +920,23 @@
       self._action(t.getAttribute("data-act"), t, ev);
     });
 
-    // Volume sliders + seek bar (pointer drags).
-    this._mainEl.addEventListener("pointerdown", function (ev) {
-      if (!ev.target.closest) return;
-      var tr = ev.target.closest(".vtrack");
-      if (tr) {
-        self._volStart(tr, ev.clientX);
-        try { tr.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-        ev.preventDefault();
-        return;
-      }
-      var bar = ev.target.closest(".bar");
+    this._mainEl.addEventListener("pointerdown", ev => {
+      const bar = ev.target.closest(".bar");
       if (bar) self._seek(bar, ev.clientX);
     });
-    this._mainEl.addEventListener("pointermove", function (ev) { if (self._vdrag) self._volMove(ev.clientX); });
-    this._mainEl.addEventListener("pointerup", function () { self._volEnd(); });
-    this._mainEl.addEventListener("pointercancel", function () { self._volEnd(); });
+    EchoFocus.bindLiveRanges(this._mainEl);
+    this._mainEl.addEventListener("input", ev => {
+      if (!ev.target.matches("input.nativeRange")) return;
+      const track = ev.target.parentElement;
+      if (self._vdrag?.track !== track) {
+        self._volEnd();
+        self._volStart(track);
+      }
+      self._volMove(ev.target.valueAsNumber / 100);
+    });
+    for (const type of ["change","pointercancel","pointerup"]) {
+      this._mainEl.addEventListener(type, () => self._volEnd());
+    }
 
     // Album art loading (fall back to the centred layout if it fails).
     this._imgEl.addEventListener("load", function () { if (self._imgEl.getAttribute("src") === self._artUrl) self._setArt(true); });
@@ -1289,7 +1285,7 @@
   // ---------- volume ----------
 
   // Volume sliders: "main" (whole group; scales every speaker proportionally) or
-  // "r<i>" (one room). Values are shown immediately and sent to HA at most ~4x/second.
+  // "r<i>" (one room). Values are shown immediately and sent at most every 100 ms during a drag, plus the final level.
   EchoMediaCard.prototype._volTargets = function (key) {
     if (key === "main") return this._members();
     var r = this._rooms[parseInt(key.slice(1), 10)];
@@ -1305,6 +1301,8 @@
       var sum = 0, muted = true;
       for (var j = 0; j < rooms.length; j++) { sum += this._volOf(rooms[j].entity); if (!this._mutedOf(rooms[j].entity)) muted = false; }
       var v = sum / rooms.length;
+      const input = tracks[i].querySelector(".nativeRange");
+      if (this._vdrag?.track !== tracks[i] && input.valueAsNumber !== Math.round(v*100)) input.value = Math.round(v*100);
       tracks[i].querySelector(".vfill").style.transform = "scaleX(" + v.toFixed(3) + ")";
       var vv = tracks[i].querySelector(".vv"), txt = muted ? "Muted" : Math.round(v * 100) + "%";
       if (vv.textContent !== txt) vv.textContent = txt;
@@ -1318,22 +1316,18 @@
     }
   };
 
-  EchoMediaCard.prototype._volStart = function (track, x) {
+  EchoMediaCard.prototype._volStart = function (track) {
     var key = track.getAttribute("data-vol");
     var rooms = this._volTargets(key);
     if (!rooms.length) return;
     var base = {}, sum = 0;
     for (var i = 0; i < rooms.length; i++) { base[rooms[i].entity] = this._volOf(rooms[i].entity); sum += base[rooms[i].entity]; }
     this._vdrag = { key: key, track: track, rooms: rooms, base: base, avg: sum / rooms.length, sent: 0, pend: null, timer: null };
-    this._volMove(x);
   };
 
-  EchoMediaCard.prototype._volMove = function (x) {
+  EchoMediaCard.prototype._volMove = function (f) {
     var d = this._vdrag;
     if (!d) return;
-    var r = d.track.getBoundingClientRect();
-    var f = clamp((x - r.left) / r.width, 0, 1);
-    f = Math.round(f * 100) / 100;
     var vols = {};
     for (var i = 0; i < d.rooms.length; i++) {
       var e = d.rooms[i].entity;
@@ -1341,11 +1335,15 @@
       vols[e] = Math.round(vols[e] * 100) / 100;
       this._volLocal[e] = { v: vols[e], drag: true, until: 0 };
     }
+    if (d.rooms.length === 1) {
+      const id = d.rooms[0].entity;
+      EchoShow.previewVolume(this._hass, this._devVolEnt(id) || id, vols[id]*100);
+    }
     this._paintVolumes();
     d.pend = vols;
     var now = Date.now(), self = this;
-    if (now - d.sent >= 280) this._volFlush();
-    else if (!d.timer) d.timer = setTimeout(function () { d.timer = null; self._volFlush(); }, 280 - (now - d.sent));
+    if (now - d.sent >= 100) this._volFlush();
+    else if (!d.timer) d.timer = setTimeout(function () { d.timer = null; self._volFlush(); }, 100 - (now - d.sent));
   };
 
   EchoMediaCard.prototype._volFlush = function () {
@@ -1354,11 +1352,16 @@
     var vols = d.pend;
     d.pend = null;
     d.sent = Date.now();
+    // Compare against the previous request, since the reported HA state
+    // can still be the starting volume when the user slides back to it.
+    const previous = d.previous;
+    d.previous = vols;
     for (var e in vols) {
+      if (previous && previous[e] === vols[e]) continue;
       var dv = this._devVolEnt(e);
       if (dv) { this._hass.callService("number", "set_value", { entity_id: dv, value: Math.round(vols[e] * 100) }); continue; }
       var s = this._st(e);
-      if (s && Math.abs((s.attributes.volume_level || 0) - vols[e]) < 0.005) continue;
+      if (!previous && s && Math.abs((s.attributes.volume_level || 0) - vols[e]) < 0.005) continue;
       this._hass.callService("media_player", "volume_set", { entity_id: e, volume_level: vols[e] });
     }
   };
@@ -1954,7 +1957,7 @@
     this._gridEl.addEventListener("scroll", function () {
       var g = self._gridEl;
       if (self._br.more && !self._br.loading && g.scrollTop + g.clientHeight > g.scrollHeight - 400) self._loadPage(false);
-    });
+    }, {passive:true});
     // Broken artwork: show the placeholder icon instead.
     this._brEl.addEventListener("error", function (ev) {
       if (ev.target && ev.target.tagName === "IMG") ev.target.style.visibility = "hidden";

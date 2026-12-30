@@ -1,39 +1,26 @@
-# Echo Volume Buttons (Kiosk Satellite plugin)
+# Echo Volume Buttons 2.0 for Kiosk Satellite
 
-Takes over the hardware volume buttons on a Kiosk Satellite display:
+The top buttons adjust music even while playback is idle. Holding repeats the adjustment. A selected room speaker takes priority over local and voice controls. If muted or unavailable, the plugin discards the press and shows a message. It never redirects the press to a different speaker or dismisses an alarm.
 
-- A press changes the **device volume** (or the media volume, if you pick that).
-- While the assistant is answering, and for 4 seconds after, it changes the **assistant volume** instead, so a loud reply can be turned down without touching the music.
-- Holding a button repeats, faster the longer it's held (about 5 steps a second, then 10).
-- A mute key, where the device has one, mutes and restores the device volume.
+## Install on Office first
 
-The [Echo Show Dashboard](../README.md) shows the new level on screen. Elsewhere, turn on **Show the level in a small window**.
+1. In Remote Admin open Plugin Manager → Developer Tools → Install from ZIP. Choose [version 2.0.0](dist/echo-volume-buttons-2.0.0.zip). Review the new Home Assistant permission. The plugin uses the kiosk’s HA connection to set the chosen speaker’s volume.
+2. Enable plugins and Echo Volume Buttons. Check all values below after upgrades because settings may carry over.
+3. Turn off KS Media Player volume key handling. Turn on Kiosk → Disable volume buttons so Android does not also change the master. Check for intercom key assignments.
+4. Leave the plugin’s small window off and the dashboard volume overlay on. Check a single press and a hold. Test the screensaver separately because key delivery depends on the foreground app and power state.
 
-Needs Kiosk Satellite **2026.10.9** or newer. Nothing to configure per display.
-
-## Install (on each display)
-
-1. Download the ZIP from [`dist/`](dist/) (open it on GitHub and press the download button).
-2. Open the display's Remote Admin (`http://<display>:2324`) → **Plugin Manager** → **Developer Tools** → **Install from ZIP**, pick the ZIP and confirm. Turn **Enable Plugins** on if it isn't, then enable **Echo Volume Buttons**.
-3. In **Settings → Kiosk**, turn on **Disable volume buttons**. The buttons still reach the plugin, but the system stops changing the volume on its own (otherwise each press moves it twice).
-
-To update, install the newer ZIP the same way; settings are kept.
-
-## Settings
-
-| Setting | Default | |
+| Setting | Kitchen | Office |
 |---|---|---|
-| Volume buttons change | Device volume | Device volume is the overall level. Media volume is music's share of it, so it can't get louder than the device volume. |
-| Assistant volume during a voice reply | On | |
-| Step per press | 7% | The device volume has about 15 levels, so 7% is one level. |
-| Speed up while held | On | |
-| Show the level in a small window | Off | For dashboards other than the Echo Show Dashboard. |
+| Room speaker | `media_player.kitchen_sonos` | Empty |
+| Room speaker step | 2% | Unused |
+| Local buttons | Media volume | Media volume |
+| Local step | 5% | 5% |
+| Assistant volume during a voice reply | Off | Off |
+| Speed up while held | On | On |
 
-The plugin page shows the last level it set, or why it couldn't.
+Match the dashboard’s Settings → Sound → Speakers target. The plugin has its own configuration and cannot read dashboard preferences. Local keys can optionally control Device volume or temporarily adjust voice during replies. The mute key only works in local Device mode.
 
-## What it can't do
-
-Kiosk Satellite gives plugins no control of the alarm volume or of snoozing, so the buttons don't touch a ringing alarm. Nothing reaches the plugin while the screen is off or another app is in front.
+To roll back, disable the plugin and restore the original kiosk and media player key settings. See the [room test plan](../docs/sound-checks.md) before enabling independent timers.
 
 ## Development
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.7.0 — One-tap timers, sound controls and smoother gestures
+
+
+- Start a named timer or a preset duration with one tap. Edit both in Settings → Timers. History now opens inside Timers, and the countdown strip stays at the bottom across views.
+- Set timer and alarm volume directly from Clock. Settings → Sound groups music, voice, chimes and alerts by use. Echo Volume Buttons 2.0 supports a local Echo or a room speaker.
+- Alarm and thermostat schedule wheels use native scrolling. Swipe an alarm to reveal Delete. Brightness and music respond during a drag, with immediate on-screen volume feedback.
+- The clock landscape keeps the sun round. Theme changes and the weather view also include rendering improvements.
+- A separate Echo Show 5 bedside card adds a dim clock, morning briefing, local alarms and white noise with optional backup during Sonos outages.
+
+## 2.6.1 — White noise backup
+
+- The bedside Echo fades in local noise during a confirmed Sonos session outage and fades out after playback recovers.
+
+## 2.6.0 — Bedside display
+
+- Added a clock-first Echo Show 5 panel with local kiosk alarms, dim night mode, morning briefing, bedroom actions, forecasts, Sonos controls and on-device white noise.
+- The kiosk page now forwards disconnects to the bedside panel for guarded Sonos recovery.
+
 ## 2.5.5 — Wind-responsive precipitation
 
 - Rain, snow and hail lean farther right as wind picks up. Round snowflakes vary in size, fall faster even in calm weather and accelerate with the wind without restarting the animation.

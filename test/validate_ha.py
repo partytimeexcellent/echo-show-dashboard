@@ -154,7 +154,8 @@ picks = bp["actions"][1]["variables"]
 ents = ["number.office_office_echo_show_8_media_volume", "number.office_office_echo_show_8_assistant_volume",
         "number.office_office_echo_show_8_volume", "button.office_office_echo_show_8_postpone_screensaver",
         "button.office_office_echo_show_8_reload_page", "select.office_office_echo_show_8_dashboard_view"]
-want = {("vol", "assistant_volume"): "number.office_office_echo_show_8_assistant_volume",
+want = {("vol", "native"): "",
+        ("vol", "assistant_volume"): "number.office_office_echo_show_8_assistant_volume",
         ("vol", "volume"): "number.office_office_echo_show_8_volume",
         ("btn", "volume"): "button.office_office_echo_show_8_postpone_screensaver",
         ("sel", "volume"): "select.office_office_echo_show_8_dashboard_view"}

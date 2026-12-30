@@ -1,7 +1,7 @@
-# Echo Show Dashboard: Kiosk Satellite alarm settings from the dashboard
+# Echo Show Dashboard: Kiosk Satellite alarm and sound settings from the dashboard
 # https://github.com/partytimeexcellent/echo-show-dashboard
 #
-# Lets the settings panel's Alarms tab read and change each tablet's Kiosk Satellite
+# Lets the settings panel's Sound and Alarms tabs read and change each tablet's Kiosk Satellite
 # alarm settings (volume, tone, snooze, ease-in, sunrise, phrase) and add ringtones,
 # and lets the General tab's Microphone tile mute the tablet's Voice Satellite on a
 # display that doesn't expose its VS Mute switch to Home Assistant.

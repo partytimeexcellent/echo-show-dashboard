@@ -45,7 +45,7 @@ put(S("sensor.sun_next_rising", new Date(now + 10 * 3600e3).toISOString()));
 put(S("sensor.sun_next_setting", new Date(now + 3 * 3600e3).toISOString()));
 put(S("input_number.echo_timer_alarm_volume", "80", { min: 10, max: 100, step: 5 }));
 var base = { volume_level: 0.35, is_volume_muted: false, supported_features: 8321599 };
-put(S("media_player.kitchen", /[?&]idle/.test(location.search) ? "idle" : "playing", Object.assign({}, base, { group_members: ["media_player.kitchen"], media_title: "Answer to Your Name", media_artist: "Protoje", media_album_name: "Ancient Future", media_duration: 234, media_position: 81, media_position_updated_at: new Date().toISOString(), entity_picture: "art.jpg" })));
+put(S("media_player.kitchen", /[?&]idle/.test(location.search) ? "idle" : "playing", Object.assign({}, base, { friendly_name: "Kitchen Sonos", group_members: ["media_player.kitchen"], media_title: "Answer to Your Name", media_artist: "Protoje", media_album_name: "Ancient Future", media_duration: 234, media_position: 81, media_position_updated_at: new Date().toISOString(), entity_picture: "art.jpg" })));
 put(S("media_player.living_room", "idle", Object.assign({}, base, { group_members: ["media_player.living_room"] })));
 // a Kiosk Satellite display
 var D = "kitchen_echo_show_8";
@@ -274,7 +274,12 @@ function kiosk(req) {
 var listeners = {};
 // A fake echo_kiosk.py (shell_command.echo_kiosk): the tablet's alarm settings and sounds.
 var ksMuted = /[?&]micoff/.test(location.search);
-var ksSettings = { "alarms.volume": 0.7, "alarms.tone": "", "alarms.ease_in": true, "alarms.ease_in_seconds": 30, "alarms.snooze_minutes": "10", "alarms.silence_after_minutes": "10", "alarms.sunrise_minutes": "30", "alarms.phrase": "It's {time}. {label}" };
+var ksSettings = {
+  "voice_chimes.alert_volume": 100, "timers.alarm_stream": false,
+  "voice_chimes.wake_volume": 75, "voice_chimes.done_volume": 60,
+  "voice_chimes.error_volume": 80, "voice_chimes.announce_volume": 70,
+  "notifications.volume": 0.7, "intercom.ring_volume": 0.6, "intercom.volume": 60,
+  "ha.tap_sound": true, "ha.tap_sound_volume": 50, "alarms.volume": 0.7, "alarms.tone": "", "alarms.ease_in": true, "alarms.ease_in_seconds": 30, "alarms.snooze_minutes": "10", "alarms.silence_after_minutes": "10", "alarms.sunrise_minutes": "30", "alarms.phrase": "It's {time}. {label}" };
 var ksTones = ["Chime", "Marimba", "Bells", "Gentle Beep", "Kitchen Bell", "Classic Alarm", "Sunrise", "Harp", "Digital", "Wind Chimes", "Rising Pulse"].map(function (n) { return "Echo " + n + ".wav"; });
 var ksSounds = /[?&]notones/.test(location.search) ? ["doorbell.mp3"] : ksTones.concat(["doorbell.mp3"]);
 function echoKiosk(op, data) {
@@ -434,7 +439,9 @@ if (/[?&]focus/.test(location.search)) {
 }
 if (/[?&]radio/.test(location.search)) Object.assign(CONFIGS.media[1], { ma_config_entry: "ma", quick_favorites: 8 });
 CONFIGS.settings = ["echo-show-settings", { buttons: buttons.map((b,i)=>Object.assign({},b,{active:i===4})) }];
+if(VIEW==="bedside") CONFIGS.bedside=["echo-bedside-card",{player:"media_player.kitchen",weather:"weather.home",noise_url:"http://example.invalid/noise.mp3",night_start:0,night_end:0}];
 var DASH = { echo_notify: { sound: true, sources: { nws: { enabled: false } } }, views: Object.keys(CONFIGS).map(function (k) { return { type: "panel", cards: [Object.assign({ type: "custom:" + CONFIGS[k][0] }, CONFIGS[k][1])] }; }) };
+DASH.echo_show = { devices: [{match:"Kitchen Echo Show 8", music_player:"media_player.kitchen"}] };
 DASH.views[0].cards[0].sources.push({ name: "Backyard", temperature: "sensor.backyard" });
 put(S("sensor.backyard", "57.2"));
 var _ws = hass.callWS;

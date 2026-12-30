@@ -1,7 +1,7 @@
 // Focus landscape artwork and shared presentation helpers. All SVG is generated locally.
 (function () {
   "use strict";
-  var VERSION = "1.3.7";
+  var VERSION = "1.3.8";
   const css = /* focus styles */ {};
   let serial = 0;
 
@@ -508,9 +508,21 @@
             ? lunarDisc(lunarIndex, 90, 903, 107)
             : ""
           : `<circle cx="${x}" cy="${y}" r="${phase === 1 ? 58 : 80}" fill="url(#vsun)" mask="url(#vscan)"/>`;
-      if (wet === 1)
-        s +=
-          '<g class="breeze" fill="#ffc1ec" opacity=".38"><path d="M500 177l186-7 45-12 46 6 25 6 90 4Z M982 159l74-7 41-12 29 5 13-1 110 15Z M766 202l65-7 55 5Z"/></g>';
+      if (wet === 1) {
+        // Backlit cloud banks flank the disc, drifting together above the palms.
+        const colors = [
+          ["#fff1c5", "#fb96cf", "#a14cbe"],
+          ["#edffff", "#99e6ff", "#7576e1"],
+          ["#ffe599", "#ff94c6", "#903dcc"],
+          ["#96eaff", "#9476e9", "#372076"],
+        ][phase];
+        s += `<defs>${grad("vcloud", colors)}</defs>
+          <g class="breeze vaporClouds" fill="url(#vcloud)">
+            <path d="M554 141Q591 129 626 129Q650 101 688 116C712 71 790 77 806 117Q828 107 856 127Q898 128 929 141Q717 155 554 141Z"/>
+            <path d="M934 167Q965 151 1002 153Q1015 124 1046 132C1076 86 1146 98 1161 136Q1198 117 1226 143Q1271 139 1310 165Q1120 178 934 167Z"/>
+            <path opacity=".76" d="M676 190Q704 180 727 181Q757 151 794 176Q812 168 837 182L898 189Q764 198 676 190Z"/>
+          </g>`;
+      }
       if (cloud)
         s +=
           '<rect width="1280" height="228" fill="#17113b" opacity=".51"/><g class="breeze" opacity=".85">' +
@@ -1223,7 +1235,59 @@
       );
     });
   }
+  // Continuous controls start on contact. Keep the range for keyboard and
+  // accessibility input, but let the whole painted track capture touch.
+  function bindLiveRanges(root) {
+    let drag;
+    function move(ev) {
+      if (!drag || drag.id !== ev.pointerId) return;
+      const {input, left, width} = drag;
+      const min = +input.min, step = +input.step || 1;
+      const f = Math.max(0, Math.min(1, (ev.clientX-left)/width));
+      const value = min + Math.round(f*(+input.max-min)/step)*step;
+      if (drag.last === value) return;
+      drag.last = value;
+      input.value = value;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+    }
+    root.addEventListener("pointerdown", ev => {
+      const track = ev.target.closest(".liveRange");
+      if (!track || drag || ev.button !== 0 || !ev.isPrimary) return;
+      const input = track.querySelector("input.nativeRange");
+      const {left,width} = track.getBoundingClientRect();
+      if (!width || !input || input.disabled) return;
+      ev.preventDefault();
+      track.setPointerCapture(ev.pointerId);
+      drag = {input, left, width, id:ev.pointerId};
+      move(ev);
+    });
+    root.addEventListener("pointermove", move);
+    function end(ev) {
+      if (!drag || drag.id !== ev.pointerId) return;
+      if (ev.type === "pointerup") move(ev);
+      const {input} = drag;
+      drag = null;
+      input.dispatchEvent(new Event("change", {bubbles:true}));
+    }
+    for (const type of ["pointerup","pointercancel","lostpointercapture"]) root.addEventListener(type, end);
+  }
+
+  // The native range handles input. The themed track beneath it paints the
+  // value, with a narrow invisible thumb to keep full-width tap coordinates.
+  const rangeCSS = `
+    input.nativeRange {
+      appearance:none; position:absolute; inset:0; margin:0; padding:0; border:0;
+      width:100%; height:100%; z-index:2; opacity:0; cursor:ew-resize;
+      touch-action:none !important;
+    }
+    .liveRange input.nativeRange { pointer-events:none; }
+    .liveRange, .liveRange * { touch-action:none !important; user-select:none; }
+    input.nativeRange::-webkit-slider-thumb { appearance:none; width:1px; height:100%; }
+    input.nativeRange::-moz-range-thumb { width:1px; border:0; }
+    :is(.track,.vtrack):has(input.nativeRange:focus-visible) { outline:2px solid white; }
+  `;
   window.EchoFocus = {
+    rangeCSS, bindLiveRanges,
     icon,
     navigation,
     defaultNames,

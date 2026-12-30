@@ -16,7 +16,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.2.0";
+  var VERSION = "2.3.0";
 
   // An entity's name (EchoShow.entName, which also works without friendly_name).
   function entName(hass, id) { return window.EchoShow && window.EchoShow.entName ? window.EchoShow.entName(hass, id) : id; }
@@ -235,7 +235,7 @@
     ".pedit .wheels{display:flex;justify-content:center;gap:1vh;position:relative;--ww:13vh;--wrow:7vh;--wfs:5vh;}",
     ".wheels::before{content:'';position:absolute;left:0;right:0;top:50%;height:var(--wrow,6.6vh);margin-top:calc(var(--wrow,6.6vh) / -2);border-radius:1.8vh;background:rgba(255,255,255,.1);pointer-events:none;}",
     ".wheel{position:relative;height:calc(var(--wrow,6.6vh) * 5);width:var(--ww,13vh);touch-action:none;cursor:ns-resize;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);}",
-    ".wi{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:var(--wfs,4.4vh);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.9);will-change:transform;}",
+    ".wi{position:absolute;left:0;right:0;top:40%;height:var(--wrow,6.6vh);line-height:var(--wrow,6.6vh);text-align:center;font-size:var(--wfs,4.4vh);font-variant-numeric:tabular-nums;color:white;will-change:transform,opacity;}",
     ".wheel.ampm{width:11vh;}",
     ".pchips{display:flex;flex-wrap:wrap;gap:1vh;}",
     ".pchips .chip{flex:0 0 auto;min-width:15vh;}",
@@ -350,7 +350,7 @@
     self._sel = null;            // which setpoint the +/- buttons change: "heat" | "cool"
     self._tab = null;
     ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
-      self.addEventListener(type, function (ev) { ev.stopPropagation(); });
+      self.addEventListener(type, function (ev) { ev.stopPropagation(); }, { passive:true });
     });
     return self;
   }
@@ -1169,8 +1169,7 @@
   // Drag the heat and cool targets along the scale.
   EchoClimateCard.prototype._bindDial = function () {
     var self = this, drag = null;
-    function valAt(ev, svg) {
-      var r = svg.getBoundingClientRect();
+    function valAt(ev, r) {
       var x=clamp((ev.clientX-r.left)/r.width*1100,40,1060);
       var rg=self._rg,step=self._step();
       var v=rg[0]+(x-40)/1020*(rg[1]-rg[0]);
@@ -1181,26 +1180,41 @@
       if (!svg) return;
       var sp = self._setpoints();
       if (sp.mode === "off" || sp.mode === "unavailable") return;
-      var hit = valAt(ev, svg);
+      const rect = svg.getBoundingClientRect();
+      var hit = valAt(ev, rect);
       var cands = [];
       if ((sp.mode === "heat" || sp.mode === "heat_cool") && sp.low !== null) cands.push(["heat", self._scaleX(sp.low)]);
       if ((sp.mode === "cool" || sp.mode === "heat_cool") && sp.high !== null) cands.push(["cool", self._scaleX(sp.high)]);
       if (!cands.length) return;
       cands.sort(function (a, b) { return Math.abs(a[1] - hit.a) - Math.abs(b[1] - hit.a); });
       if (Math.abs(cands[0][1] - hit.a) > 40) return;
-      drag = { side: cands[0][0], svg: svg };
+      drag = { side: cands[0][0], rect, id:ev.pointerId, last:hit.v };
       self._sel = drag.side;
       clearTimeout(self._commitT);
       try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
       ev.preventDefault();
       self._dragTo(drag, hit.v, sp);
     });
+    // The scale stays fixed during a drag. Render only changed steps,
+    // once per frame, and flush the final position before scheduling the hold.
+    function flush() {
+      drag.frame = null;
+      if (drag.next === drag.last) return;
+      drag.last = drag.next;
+      self._dragTo(drag, drag.next, self._setpoints());
+    }
     this._nowEl.addEventListener("pointermove", function (ev) {
-      if (!drag) return;
-      self._dragTo(drag, valAt(ev, drag.svg).v, self._setpoints());
+      if (!drag || ev.pointerId !== drag.id) return;
+      drag.next = valAt(ev, drag.rect).v;
+      if (!drag.frame && drag.next !== drag.last) drag.frame = requestAnimationFrame(flush);
     });
-    function end() {
-      if (!drag) return;
+    function end(ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      if (drag.frame) cancelAnimationFrame(drag.frame);
+      if (ev.type === "pointerup") {
+        drag.next = valAt(ev, drag.rect).v;
+        flush();
+      }
       drag = null;
       if (self._draft) { self._draft.dragging = false; self._commitSoon(500); }
     }
@@ -1337,6 +1351,7 @@
 
   EchoClimateCard.prototype._mountDayWheels = function () {
     var de = this._dayEdit, W = window.EchoClockWheel;
+    de.wheels = [];
     var host = this._daySheet && this._daySheet.querySelector(".wheels");
     if (!host || de.sel < 0) return;
     var m = hm2min(de.list[de.sel].t), h24 = this._h24(), self = this;
@@ -1368,12 +1383,14 @@
       var wa = new W({ values: ["AM", "PM"], index: state.ap, loop: false, cls: "ampm", onChange: function (v) { state.ap = v; apply(); } });
       host.appendChild(wa.el); ws.push(wa);
     }
-    requestAnimationFrame(function () { ws.forEach(function (w) { w.paint(); }); });
+    de.wheels = ws;
+    ws.forEach(w => w.init());
   };
 
   EchoClimateCard.prototype._saveDay = function (btn) {
     var de = this._dayEdit;
     if (!de) return;
+    de.wheels.forEach(w => w.settle());
     var seen = {}, list = [];
     de.list.forEach(function (e) { if (!seen[e.t]) { seen[e.t] = 1; list.push({ t: e.t, p: e.p }); } });
     var week = {}; week[de.day] = list;

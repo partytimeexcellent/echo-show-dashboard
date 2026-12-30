@@ -55,8 +55,8 @@ const path = require("path");
   await p.goto(url + "?notimers#clock-timers"); await p.reload(); await wait(1200);
   await sr(".corner.plus");
   await p.screenshot({ path: out("c-timer-new") });
-  await sr('.chip[data-sec="600"]'); await wait(600);
-  await sr(".go"); await wait(300);
+  await sr('.timeGrid [data-sec="600"]'); await wait(600);
+
   console.log("start call:", JSON.stringify(await p.evaluate(() => calls.filter((c) => c[0] === "esphome" && c[1] === "vs_start_timer").pop())));
   // Open the keypad with two timers running.
   await p.goto(url + "#clock-timers"); await p.reload(); await wait(1200);

@@ -27,6 +27,23 @@ Focus targets the Echo Show 8 running LineageOS with a current Kiosk Satellite W
 
 ---
 
+## Echo Show 5 bedside display
+
+Use the [bedside dashboard example](homeassistant/dashboards/bedside.yaml) with the same bundle as the kitchen. Append the view under your existing dashboard's `views:` and open `#bedside` on the bedroom kiosk custom page, or use the example as a standalone dashboard. Update both the dashboard JS and the custom page HTML if using that page. Replace the player and weather entities, and verify display detection and the [Kiosk Satellite alarm setup](#alarms) before relying on it. Confirm the bedroom display is the target for both editing and ringing. Use Settings → Alarms for tone, snooze, sunrise and volume. The kiosk's own alarm screen may cover the dashboard.
+
+- Tap the next alarm for the existing alarm editor, or tap the weather for the next 12 hours. The morning summary uses the daily forecast and optional calendar. Tap the date for lights, bedroom temperature, open doors, scripts and scenes. Good night starts noise before invoking your optional scene. Morning scenes run only when tapped.
+- Sleep dims the clock. Tap anywhere to wake for 12 seconds. Night hours use the tablet's local time (whole hours, equal values disable scheduling). Night brightness changes text opacity, leaving hardware brightness to the kiosk. Set `blank: true` for a black screen. The room's brightness, blank and output buttons change this session only. Quiet mode defers dashboard popups below severe until wake, including moderate alerts. Use `quiet: false` to keep all alerts.
+- Tap the volume readout to choose a noise output or duration, or open Sonos for artwork, transport and up to three favorites. The sleep timer is managed by the open card. It stops noise or pauses a still-matching Sonos track. It cannot reliably control a disconnected speaker. Alarm ringing stops identified noise when the event reaches the card. The tablet alarm itself rings independently.
+- **Sonos** uses the direct, continuous LAN stream at `noise_url`. A short audio file will end. Check the bedroom player's `media_content_id` in Home Assistant Developer Tools while streaming. If Sonos rewrites the URL, set `noise_id` to the exact reported value. Identification is required for stop, timer and recovery. Grouped speakers are locked.
+- **Automatic Echo backup** is enabled by default. Start white noise on Sonos from the card. Once the player reports that stream playing, a three-second loss of the speaker or Home Assistant starts a two-second fade into locally generated noise. The Echo volume controls then adjust the backup. Set `backup_volume` to a percentage of the Echo's current media volume (defaults to `noise_volume`). Use `auto_backup: false` for Sonos-only operation.
+- When Sonos returns idle with the same media ID for eight seconds, the card retries playback once. After the original stream reports playing for three seconds, the Echo fades to silence over six seconds. The Sonos volume stays unchanged. A cleared media ID leaves the Echo playing until the stream is identified again or you stop noise. Pause, mute, grouping or different media cancel backup. Without Echo backup, retries expire after five minutes.
+- If only the Echo loses connectivity, both speakers could play together. A silent stream that still reports playing cannot be detected. Test an outage at low volume while awake. Confirm the Audio panel says “Echo backup”, restore Wi-Fi, and verify the Echo fades out. Stopping during an outage cancels the local session but cannot silence an unreachable Sonos.
+- **Echo** generates noise locally using Web Audio with a six-second fade-in. Choose `noise_output: echo` for this default. Start at low media volume. No network is needed once the page is open. Leaving the card, reloading, Android audio focus changes or a suspended WebView can interrupt it. Test with the kiosk screensaver and Wi-Fi disabled before overnight use.
+
+![Bedside display](docs/bedside.png)
+
+For a local preview open [the simulated dashboard](test/bedside.html) at 960 × 480. Run `node test/bedside.js` with Playwright for the interaction checks.
+
 ## Install
 
 ### 1. The cards (HACS)
@@ -53,7 +70,7 @@ Timers are each display's own Kiosk Satellite timers: the ones you ask for by vo
 
 Home Assistant then has the display's `esphome.<node>_vs_list_timers`, `_vs_start_timer`, `_vs_pause_timer`, … actions, which the dashboard uses away from the display (a desktop browser, the HA app). With Home Assistant 2026.12 or later it uses the display's `timer_list` entity instead. On the display itself it talks to Kiosk Satellite directly. Every timer started from the dashboard gets a name no other timer on that display has ("Pasta", "10 min", "10 min 2"): Home Assistant finds a timer by its name, or by its length when it has none, and can't change one of two timers that look the same.
 
-Optional, for the alarm volume and the "Timer finished" automation below: copy [`homeassistant/packages/echo_show.yaml`](homeassistant/packages/echo_show.yaml) to `<config>/packages/` (add `homeassistant: packages: !include_dir_named packages` to `configuration.yaml` if you don't use packages yet) and restart Home Assistant.
+Optional, for legacy timer volume overrides only: copy [`homeassistant/packages/echo_show.yaml`](homeassistant/packages/echo_show.yaml) to `<config>/packages/` (add `homeassistant: packages: !include_dir_named packages` to `configuration.yaml` if you don't use packages yet) and restart Home Assistant.
 
 > **Upgrading from 1.15 or earlier?** The timer helpers (`timer.echo_timer_1..3`, `timer.<display>_timer_1..3`, their `input_text.*_name` helpers, `input_select.echo_timer_alarm_tone`), the `echo_timer_start` / `echo_timer_cancel` scripts, `custom_templates/echo_timers.jinja` and automations made from the old Timer alarm and Timer voice commands blueprints are no longer used. Delete them once the new timers work: the old voice automation takes timer sentences before Home Assistant's own timer commands can.
 
@@ -86,7 +103,7 @@ If Home Assistant is down, the thermostat simply keeps its last setpoints.
 
 | Blueprint | |
 |---|---|
-| [**Timer finished**](homeassistant/blueprints/automation/echo_show/timer_finished.yaml) | When a Kiosk Satellite timer finishes: wake that display's screen, open its timers page and turn its assistant volume up to the alarm level until the alert is dismissed. One automation covers every display. |
+| [**Timer finished**](homeassistant/blueprints/automation/echo_show/timer_finished.yaml) | Wakes the display and opens timers. Native mode leaves volume to Kiosk Satellite. Legacy modes temporarily change assistant or device volume. |
 | [**Voice extras**](homeassistant/blueprints/automation/echo_show/voice_extras.yaml) | "Stop" with no alert going pauses what's playing on that display or in its area; "stop the alarm" stops a ringing Kiosk Satellite alarm; "show my timers" opens the timers page; "set a timer" without a length opens it and asks how long. Leaves every timer sentence with a length to Home Assistant's own timer commands. One automation covers every display. |
 
 Import each one with Settings → Automations → Blueprints → **Import blueprint**, using the file's GitHub URL, then create an automation from it.
@@ -98,9 +115,13 @@ Import each one with Settings → Automations → Blueprints → **Import bluepr
 3. Replace every line marked `# <-- yours` with your own entities.
 4. Point the tablet's kiosk app at `/echo-show/weather`.
 
+If edge swipes interfere with sliders or alarm deletion, choose **Two-finger swipe only** under Kiosk Satellite → Navigation → Compass options → Swipe trigger. With Quick Controls to the left, swipe right with two fingers to open it and left with two fingers to return.
+
 ### 6. Volume buttons (optional)
 
-The [Echo Volume Buttons](ks-plugin/README.md) Kiosk Satellite plugin takes over the hardware volume buttons: device volume normally, the assistant's volume while it's answering, faster while held. The dashboard shows the new level at the top of the screen whenever a display's volume changes (Settings → Display turns that off). To keep a display's Media volume at its Device volume, turn on Settings → Voice & privacy → **Media follows Device volume**. Install the plugin on each display from [`ks-plugin/dist/`](ks-plugin/dist/) and turn on Kiosk → **Disable volume buttons**; see its README.
+[Echo Volume Buttons 2.0](ks-plugin/README.md) controls Kitchen Sonos in Kitchen and local media in Office. Quick controls and Settings → Sound use the same targets. Set `music_player` under the matching `echo_show.devices` entry to a physical player entity or `local` to override the dashboard default. Configure the plugin separately on each kiosk.
+
+**Settings → Sound** opens on Timers & alarms. Speakers groups room music, the Echo speaker ceiling and the volume overlay. Voice & intercom includes reply volume and voice chimes. Alerts & taps includes dashboard alerts, kiosk notifications and touch sounds. Install the updated alarm settings bridge below for native sound controls. Before enabling Independent timers, lower timer sound to 40% or less and check with a short timer. It can ring even when master volume is muted. See the [room test plan](docs/sound-checks.md).
 
 ---
 
@@ -163,7 +184,7 @@ echo_show:
       device: office_echo_show_8
 ```
 
-Choices made in the Look, Weather, Media and Alerts tabs (theme, weather source, this display's room, chime, timer countdown position) belong to that display, so each Echo Show can have its own theme. A kiosk also saves them in Home Assistant (under its Kiosk Satellite name, for the Home Assistant user it signs in with), so they come back after a new address or a reflash.
+Choices made in the Look, Weather, Media and Alerts tabs (theme, weather source, this display's room, chime, timer presets) belong to that display, so each Echo Show can have its own theme. A kiosk also saves them in Home Assistant (under its Kiosk Satellite name, for the Home Assistant user it signs in with), so they come back after a new address or a reflash.
 
 **Camera:** the Camera switch is Kiosk Satellite's own camera setting; with it off the app doesn't use the camera at all, so motion and face wake for the screensaver stop too. The Video stream switch (only shown if your Kiosk Satellite version has it) controls the RTSP stream on its own. The Echo Show 8 also has a physical camera shutter on top.
 
@@ -235,15 +256,15 @@ The Settings page's **Alarms** tab sets the tablet's own Kiosk Satellite alarm s
 
 The **Microphone** tile on the Settings page's Voice & privacy page sets Kiosk Satellite's own **Mute microphone**, which stops the wake word and closes the microphone. It uses the display's **VS Mute** switch (`switch.<device>_vs_mute`), so it works on any display with **Expose kiosk entities** turned on under **Settings › ESPHome** in Kiosk Satellite, with no other setup. On a display without that switch, the alarm-settings helper above sets `voice.mute` over the Remote API instead, and without either the tile falls back to the older `switch.<device>_mute`.
 
-The token stays in `secrets.yaml`; the script never prints it, and only `alarms.*` settings and `voice.mute` can be changed through it.
+The token stays in `secrets.yaml`. The bridge limits changes to the alarm, sound and microphone settings listed in `echo_kiosk.py`.
 
-To delete an alarm, swipe its row to the left and tap **Delete**, or tap **Edit** and then the ✕ on a row; **Undo** brings it back for a few seconds. With the alarm-settings helper installed, the Alarms tab also has an alarm volume slider that plays the tone once when you let go.
+To delete an alarm, swipe its row to the left and tap **Delete**, or tap **Edit** and then the ✕ on a row; **Undo** brings it back for a few seconds. With the alarm-settings helper installed, Sound and Alarms offer six alarm levels on the Echo Show 8. Tap Test to preview the selected tone. Levels 1–6 select Android alarm steps 2–7, skipping the inaudible first step on crown. The timer slider uses squared gain, so 50% sets 25% in Kiosk Satellite. Opening either page preserves the saved levels.
 
 Kiosk Satellite has no "edit" request, so editing an alarm deletes it and sets the new one. Alarms are matched by time and label, so two alarms at the same time need different labels to be edited here.
 
 **Timers** lists active timers by finish time with paused timers last. Up to three colored arcs share a time scale. Each horizontal bar shows the fraction remaining on that timer. Tap the remaining time or ± to adjust, +1 min to extend, or × to cancel. Other kiosks’ timers appear below, with pause, resume and cancel.
 
-Choose **+ Timer** and enter hours, minutes and seconds from right to left. For 9 minutes 30 seconds, tap 9, 3, 0. Only the optional custom name opens the keyboard. Manage up to six shortcuts in **Settings › Timers**. The display’s browser stores the last 40 distinct name and duration combinations started from the dashboard. **History** shows frequently used and recent timers. Clearing browser storage clears this history.
+Choose **+ Timer** and enter hours, minutes and seconds from right to left. For 9 minutes 30 seconds, tap 9, 3, 0. Only the optional custom name opens the keyboard. Tap a name or duration in Quick start or New timer to start immediately. Use **Settings › Timers** to edit up to six names, their durations and the time buttons. History opens inside Timers. The timer strip stays at the bottom on other pages. The display’s browser stores the last 40 distinct name and duration combinations started from the dashboard. **History** shows frequently used and recent timers. Clearing browser storage clears this history.
 
 When multiple timers finish, use **Stop**, **+1 min** or **Stop all finished**. Some kiosks silence the entire ringing group on the first dismissal. The current dashboard view keeps the other finished rows available until handled. A reload clears those local rows. Active timers continue running.
 
@@ -254,7 +275,7 @@ When multiple timers finish, use **Stop**, **+1 min** or **Stop all finished**. 
 | `players` | **required** | List of `{name, entity, ma_entity, icon}`. `entity` is the Sonos player, `ma_entity` its Music Assistant player. |
 | `default_player` | the player in this display's area, else the first | The room this display controls. A display uses the one player in its own Home Assistant area before this; a `default_player` under `devices` or a room picked in the Settings page wins over both. When it's quiet and another room is playing, the card shows that room, unless that room has its own display online. `follow_playing: false` never switches rooms; `follow_all: true` also follows rooms with their own display. |
 | `local_player` / `local_name` | `true` / | Also offers this display's own player (`media_player.<display>`, the Music Assistant player Kiosk Satellite registers) as a room, so music can play on the Echo Show itself. Only the display the page is open on is listed, never the other Echo Shows, and it is never grouped with the Sonos speakers: its row has no group button, and Group all / Ungroup all leave it out. It is also a choice under Settings › Media. `local_player: false` turns it off. |
-| `local_volume` | `device` | What the volume slider does for the display's own player. `device` moves the tablet's **Device volume** (`number.<display>_volume`), the one its volume buttons change, so the slider and the buttons stay in step. `media` uses the player's own level (Kiosk Satellite's separate **Media volume**). Each display can override it in Settings › Media. |
+| `local_volume` | Deprecated | Local playback uses the kiosk media level. Adjust the master separately under Sound → Speakers. |
 | `ma_config_entry` | | Music Assistant config entry id, needed for the library and Spotify tabs. |
 | `ma_url` / `ma_token` | | Optional live queue straight from the Music Assistant server (one URL or a list to try in order; a long-lived token from MA → Settings → Users → Manage access tokens). Anyone who can open the dashboard can read the token, so use a non-admin MA user. |
 | `somafm` | `true` | Folds SomaFM stations into one "SomaFM" tile at the front of Browse → Radio, which opens a menu of all of them. It holds the SomaFM stations in the Music Assistant library or, when there are none, every station of the SomaFM provider. `false` lists them with the other stations. |

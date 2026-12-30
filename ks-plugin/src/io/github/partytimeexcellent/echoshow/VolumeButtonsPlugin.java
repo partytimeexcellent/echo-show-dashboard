@@ -2,6 +2,7 @@
 package io.github.partytimeexcellent.echoshow;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -35,7 +36,12 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
     private ScheduledExecutorService timer;
     private ScheduledFuture<?> hideTask;
 
-    private String normal = DEVICE;
+    private String player = "";
+    private int generation, roomDelta, roomStep;
+    private boolean roomBusy;
+    private long roomLastPress, roomWriteAt;
+    private double roomLastSet;
+    private String normal = MEDIA;
     private boolean voiceReply = true, faster = true, showLevel;
     private double step = 7;
 
@@ -79,12 +85,23 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
 
     @Override
     public synchronized void configure(Map<String, Object> settings) {
-        normal = "Media volume".equals(settings.get("buttons")) ? MEDIA : DEVICE;
-        voiceReply = !Boolean.FALSE.equals(settings.get("voiceReply"));
+        generation++;
+        roomBusy = false;
+        roomDelta = 0;
+        roomWriteAt = -2000;
+        heldKey = null;
+        level.clear();
+        reading = null;
+        queued = 0;
+        player = String.valueOf(settings.getOrDefault("musicPlayer", "")).trim();
+        Object increment = settings.get("roomStep");
+        roomStep = increment instanceof Number ? Math.max(1, Math.min(5, ((Number) increment).intValue())) : 2;
+        normal = "Device volume".equals(settings.get("buttons")) ? DEVICE : MEDIA;
+        voiceReply = Boolean.TRUE.equals(settings.get("voiceReply"));
         faster = !Boolean.FALSE.equals(settings.get("faster"));
         showLevel = Boolean.TRUE.equals(settings.get("showLevel"));
         Object s = settings.get("step");
-        step = s instanceof Number ? Math.max(1, Math.min(20, ((Number) s).doubleValue())) : 7;
+        step = s instanceof Number ? Math.max(1, Math.min(20, ((Number) s).doubleValue())) : 5;
         if (!showLevel) hideNow();
     }
 
@@ -107,6 +124,8 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
 
     @Override
     public synchronized void stop() {
+        generation++;
+        hideNow();
         host = null;
         if (timer != null) timer.shutdownNow();
         timer = null;
@@ -121,7 +140,7 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
         boolean down = "down".equals(payload.get("action"));
         int repeat = payload.get("repeat") instanceof Number ? ((Number) payload.get("repeat")).intValue() : 0;
         if ("VOLUME_MUTE".equals(key)) {
-            if (down && repeat == 0) toggleMute();
+            if (player.isEmpty() && DEVICE.equals(normal) && down && repeat == 0) toggleMute();
             return;
         }
         int dir = "VOLUME_UP".equals(key) ? 1 : "VOLUME_DOWN".equals(key) ? -1 : 0;
@@ -138,7 +157,7 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
             holdStart = t;
             lastStep = t;
             press(heldChannel, dir);
-        } else if (t - lastStep >= interval(t - holdStart)) {
+        } else if (t - lastStep >= (player.isEmpty() ? interval(t - holdStart) : 180)) {
             lastStep = t;
             press(heldChannel, dir);
         }
@@ -155,6 +174,12 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
     }
 
     private void press(String channel, int dir) {
+        if (!player.isEmpty()) {
+            roomDelta = Math.max(-10, Math.min(10, roomDelta + dir * roomStep));
+            roomLastPress = now();
+            if (!roomBusy) readRoom();
+            return;
+        }
         unmuteTo = null;
         Double current = level.get(channel);
         if (current != null) {
@@ -165,6 +190,77 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
         queued = dir;
         queuedFor = channel;
         read(channel);
+    }
+
+    // Serialize one read/write pair at a time. Never fall back to another
+    // output, queue offline presses, or send an unmute to a silent room.
+    private void readRoom() {
+        final int epoch = generation;
+        if (!player.matches("media_player[.][a-z0-9_]+") || !canSend()) {
+            roomError("Room speaker unavailable");
+            return;
+        }
+        roomBusy = true;
+        host.executeCommand("getHaEntityState", Collections.singletonMap("entityId", player), (ok, data, error) -> {
+            synchronized (VolumeButtonsPlugin.this) {
+                if (host == null || epoch != generation) return;
+                Map<?, ?> state = data instanceof Map ? (Map<?, ?>) data : Collections.emptyMap();
+                Object attr = state.get("attributes");
+                Map<?, ?> attrs = attr instanceof Map ? (Map<?, ?>) attr : Collections.emptyMap();
+                Object v = attrs.get("volume_level");
+                if (!ok || !"available".equals(state.get("status")) || !(v instanceof Number)
+                        || !player.equals(state.get("entityId")) || now() - roomLastPress > 1500) {
+                    roomError("Room speaker unavailable");
+                    return;
+                }
+                if (Boolean.TRUE.equals(attrs.get("is_volume_muted"))) {
+                    roomError("Room speaker muted");
+                    return;
+                }
+                double base = ((Number)v).doubleValue() * 100;
+                if (!(base >= 0 && base <= 100)) { roomError("Volume unavailable"); return; }
+                // HA can echo the previous level during a held key.
+                if (now() - roomWriteAt < 600) base = roomLastSet;
+                int delta = roomDelta;
+                roomDelta = 0;
+                if (delta == 0) { roomBusy = false; return; }
+                double pct = Math.max(0, Math.min(100, Math.round(base) + delta));
+                if (!canSend()) { roomBusy = false; return; }
+                Map<String, Object> msg = new HashMap<>();
+                msg.put("type", "call_service");
+                msg.put("domain", "media_player");
+                msg.put("service", "volume_set");
+                msg.put("target", Collections.singletonMap("entity_id", player));
+                msg.put("service_data", Collections.singletonMap("volume_level", pct / 100.0));
+                try {
+                    host.haCall(msg, (sent, result, failure) -> {
+                        synchronized (VolumeButtonsPlugin.this) {
+                            if (host == null || epoch != generation) return;
+                            if (!sent) { roomError("Room speaker unavailable"); return; }
+                            roomWriteAt = now();
+                            roomLastSet = pct;
+                            roomBusy = false;
+                            host.status(player + " " + Math.round(pct) + "%", false);
+                            if (now() - roomLastPress > 1500) roomDelta = 0;
+                            if (roomDelta != 0) readRoom();
+                        }
+                    });
+                } catch (UnsupportedOperationException | AbstractMethodError | NoSuchMethodError ex) {
+                    roomError("Kiosk Satellite needs Home Assistant plugin support");
+                }
+            }
+        });
+    }
+
+    private void roomError(String message) {
+        roomBusy = false;
+        roomDelta = 0;
+        roomWriteAt = -2000;
+        host.status(message, true);
+        host.showWindow(message, player, "");
+        windowShown = true;
+        if (hideTask != null) hideTask.cancel(false);
+        hideTask = timer.schedule(this::hideLater, 1600, TimeUnit.MILLISECONDS);
     }
 
     private void toggleMute() {
@@ -209,10 +305,11 @@ public final class VolumeButtonsPlugin implements KioskPlugin {
         args.put("channel", channel);
         pending++;
         final PluginHost h = host;
+        final int epoch = generation;
         h.executeCommand("getVolume", args, (ok, data, error) -> {
             synchronized (VolumeButtonsPlugin.this) {
                 pending--;
-                if (host != h) return;
+                if (host != h || generation != epoch) return;
                 if (channel.equals(reading)) reading = null;
                 if (!ok || !(data instanceof Number)) {
                     queued = 0;

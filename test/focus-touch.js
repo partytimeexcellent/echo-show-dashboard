@@ -87,6 +87,7 @@ const assert = require("node:assert/strict");
           assert.deepEqual(overflow, [0, 0], key + " fits the test display");
         };
         await checkFit("quick");
+        assert.ok(await p.locator(".rail").evaluate(el => el.scrollHeight <= el.clientHeight));
         for (const key of ["general", "display", "look", "weather", "timers", "alarms", "media", "alerts"]) {
           await p.locator('.tab[data-t="' + key + '"]').tap();
           await checkFit(key);
@@ -144,6 +145,21 @@ const assert = require("node:assert/strict");
     assert.equal(await actions.last().innerText(), "Tap again to confirm");
     assert.deepEqual(await positions(), initial);
     console.log("About actions stay reachable while details scroll");
+    for (const [flags, count] of [["&notimers&many", 3], ["&many", 1]]) {
+      await p.goto(url.split("#")[0] + flags + "#settings-quick");
+      if (count === 1) await p.evaluate(() => {
+        ksTimers.splice(1);
+        EchoShow.timers.refresh();
+      });
+      const strip = p.locator("echo-show-settings .panel.withStrip echo-timer-overlay");
+      await strip.waitFor();
+      await p.waitForFunction(n => card.shadowRoot.querySelector("echo-timer-overlay").shadowRoot.querySelectorAll(".t").length === n, count);
+      const bounds = await strip.boundingBox();
+      assert.ok(bounds.y > 720 && bounds.y + bounds.height <= 800);
+      assert.ok(!await p.locator(".hd .bdg").isVisible());
+      await strip.locator(".t").first().tap();
+      assert.equal(new URL(p.url()).hash, "#timers");
+    }
     const empty = url.split("?")[0] + "?kiosk&notimers&noalarms#";
     await p.goto(empty + "clock-alarms");
     await p.reload();
@@ -157,10 +173,10 @@ const assert = require("node:assert/strict");
     await p.locator("[data-s=cancel]").tap();
     await p.locator('.sg[data-tab="timers"]').tap();
     await p.locator(".idleClock").waitFor();
-    const keys = p.locator(".durationKeys button");
+    const keys = p.locator(".timeGrid button");
     assert.equal(await keys.count(), 8);
     for (const key of await keys.all()) await key.tap({ trial: true });
-    await p.locator('.durationKeys [data-sec="300"]').tap();
+    await p.locator('.timeGrid [data-sec="300"]').tap();
     await p.locator(".timerArc").waitFor();
     assert.equal(await p.evaluate(() => ksTimers[0].total_seconds), 300);
     console.log("Empty clock pages and alarm drafts verified");
