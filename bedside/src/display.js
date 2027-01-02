@@ -66,37 +66,15 @@ input{width:45vw;accent-color:var(--accent);height:9vh;vertical-align:middle}
 :host([low-light]) .wheels:before{background:#27170d;border-color:#573221}
 :host([low-light]) output{background:#130904;color:#954f32}
 :host([low-light]) .scroll{scrollbar-color:#452514 black}
-.quietPanel{height:100%;padding:23px 28px;display:flex;flex-direction:column;justify-content:space-between}
-.quietTop,.quietSound,.quietActions,.quietTime{display:flex;align-items:center}
-.quietTop,.quietActions{justify-content:space-between}
-.quietTime{font-size:108px;line-height:1;letter-spacing:-6px;font-weight:500;font-variant-numeric:tabular-nums}
-.quietTime small{font-size:29px;letter-spacing:0;align-self:flex-end;margin:0 0 13px 15px}
-.quietPanel button{min-height:81px;border-radius:25px}
-.quietPanel .quietAlarm{min-width:316px;min-height:132px;gap:12px;font-size:34px;justify-content:space-around;text-align:left;padding:0 24px}
-.quietAlarm small,.quietTrack small{display:block;font-size:21px;color:#d28c68;margin-top:4px}
-.quietSound{border-block:1px solid #543320;height:146px;gap:14px}
-.quietSound button{min-width:68px;font-size:37px}
-.quietTrack{min-width:219px;font-size:28px}
-.quietSound small{font-size:18px}
+.quietSound{display:flex;align-items:center;gap:14px}
 :host([low-light]) input[type=range]{background:transparent}
-.quietPanel input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#df8a58 0 var(--percent),#542f20 var(--percent) 100%)}
-.quietPanel input[type=range]::-webkit-slider-thumb{background:#ec9765;box-shadow:none}
-.quietPanel .nightLamp{width:195px;min-height:132px;flex-direction:column;gap:6px;white-space:normal;font-size:23px;line-height:1.1}
-.nightLamp span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.nightLamp small{font-size:18px}
-:host([low-light]) .nightLamp.glowing{border:1px solid var(--nightInk);background:#29190f}
-.nightLamp.glowing svg{fill:currentColor}
 .scenePref span{overflow:hidden;text-overflow:ellipsis}
-.quietActions{gap:12px}
-.quietActions button{padding:0 14px;font-size:21px;gap:7px;flex:auto}
-.quietActions .quietMode{border:1px solid var(--nightInk);color:var(--nightInk)}
-.quietActions .quietFull{color:var(--ink)}
-.quietPanel .quietTime,.previewTime{color:var(--nightInk)}
+.previewTime{color:var(--nightInk)}
 .quietPanel small{color:var(--nightInk);opacity:.86}
 .previewTime{font-size:105px;line-height:1;letter-spacing:-4px}
 .colorChoice{font-size:21px;gap:8px;padding:0 6px;height:74px;border:1px solid transparent}
 .colorChoice i{height:23px;width:23px;border-radius:50%}
-:host([low-light]) .colorChoice.active{border:2px solid var(--nightInk);color:var(--nightInk);background:#201915}
+.colorChoice.active{border:2px solid var(--nightInk);color:var(--nightInk);background:#201915}
 :host([low-light]) .quietPanel input::-webkit-slider-thumb{background:var(--nightInk)}
 :host([low-light]) .quietPanel input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--nightInk) 0 var(--percent),#49352b var(--percent) 100%)}
 `;
@@ -141,7 +119,7 @@ input{width:45vw;accent-color:var(--accent);height:9vh;vertical-align:middle}
       this.main.oninput = (e) => {
         const input = e.target;
         if (input.dataset.range === "brightnessNight")
-          this.main.style.opacity = Math.min(0.65, Math.max(0.17, input.value / 100));
+          this.main.querySelector(".previewTime").style.opacity = input.value / 100;
         if (input.dataset.range) input.style.setProperty("--percent", input.value + "%");
         if (input.dataset.range || input.dataset.pref || input.dataset.device || input.dataset.alarm)
           input.nextElementSibling.textContent =
@@ -761,12 +739,8 @@ input{width:45vw;accent-color:var(--accent);height:9vh;vertical-align:middle}
         return;
       }
       if (id === "clockLevel") {
-        this.view = this.view === "level" ? "quiet" : "level";
+        this.view = "level";
         this.render();
-        return;
-      }
-      if (id === "softer" || id === "louder") {
-        await this.volume(this.vol + (id === "softer" ? -1 : 1));
         return;
       }
       if (await this.extra(id)) {
@@ -1037,7 +1011,7 @@ input{width:45vw;accent-color:var(--accent);height:9vh;vertical-align:middle}
       const ink = clockColors[c.clockColor] || clockColors.Amber;
       this.main.style.setProperty("--nightInk", ink);
       this.main.style.color = view === "sleep" ? ink : "";
-      this.main.style.opacity = dark
+      this.main.style.opacity = view === "quiet" ? 1 : dark
         ? Math.min(0.65, Math.max(0.17, this.dim / 100))
         : view === "sleep"
           ? Math.max(0.03, Math.min(1, this.dim / 100))

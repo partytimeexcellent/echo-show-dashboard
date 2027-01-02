@@ -182,6 +182,8 @@ const shapes = {
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/>',
   micOff: '<path d="M3 3l18 18M9 4a3 3 0 0 1 6 1v6M9 9v3a3 3 0 0 0 4.8 2.4M5 10v2a7 7 0 0 0 11.8 5.1M19 10v2l-.3 2M12 19v3M9 22h6"/>',
   micUnknown: '<path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6M9 5a3 3 0 1 1 4.5 2.6Q12 8.4 12 10M12 13v.2"/>',
+  close: '<path d="M5 5l14 14M19 5L5 19"/>',
+  palette: '<path d="M12 2a10 10 0 100 20c2 0 2.8-1.8 1.6-3.3-1.3-1.7-.4-3.7 1.8-3.7H18c3 0 4-2 4-4.5C22 6 17.5 2 12 2Z"/><path d="M6.5 12h.1M9 7.5h.1M14 6.5h.1M18 10h.1" stroke-width="3"/>',
   gear: '<path d="M10 2h4l.6 2.3 1.9.8 2.1-1.2 2.7 2.9-1.2 2 .8 1.9 2.1.5v3.6l-2.3.6-.8 1.7 1 2.1-2.7 2.6-2.2-1-1.7.7-.6 2.2h-3.5l-.6-2.2-1.9-.8-2.1 1.1-2.7-2.7 1.2-2.1-.8-1.9-2.2-.6V11l2.3-.7.7-1.8-1-2L6 3.8l2 1.2 1.6-.7z" transform="translate(1 .2) scale(.92)"/><circle cx="12" cy="12" r="3.45"/>',
   moon: '<path d="M20.8 14.1A9 9 0 019.9 3.2a9.1 9.1 0 1010.9 10.9Z"/><path d="M16 3v5m-2.5-2.5h5M21 9v2m-1-1h2"/>',
   arrow: '<path d="m9 5 7 7-7 7"/>',
@@ -416,10 +418,11 @@ function nightPage(
   function modeButton(dim = false) {
     const ready = nightMode && c.bedtimeDone;
     const label = card.startingBedtime ? "Getting ready…" : ready ? "End night mode"
-      : nightMode ? (dim ? "Lights off & start sounds" : "<span>Lights off &amp;<br>start sounds</span>")
-      : "Start night mode";
-    return btn(ready ? "day" : "night", I(ready ? "sun" : "moon") + label,
-      dim ? "quietMode" : "modeButton primary");
+      : nightMode ? "Lights off &amp; start sounds" : "Start night mode";
+    const icon = I(ready ? "sun" : "moon");
+    const action = ready ? "day" : "night";
+    if (dim) return btn(action, icon, "quietMode", label);
+    return btn(action, icon + label.replace(" &amp; start ", " &amp;<br>start "), "modeButton primary");
   }
   function home() {
     const name = card.backup ? "Echo backup" : sounds[choice][1],
@@ -621,9 +624,7 @@ function nightPage(
         pill("schedule", "Night mode schedule" + I("arrow")) +
         pill("nightScenes", I("lamp") + "<span>Lamp scene · " + esc(card.nightScene.name) + "</span>" + I("arrow"), "scenePref") +
         pair(["screen:0", "Dim clock", !card.blank], ["screen:1", "Black screen", card.blank]) +
-        (card.blank
-          ? '<div class="caption">Tap the screen to wake it.</div>'
-          : pref("Clock brightness", "night_brightness", 3)) +
+        pill("clockLevel", I("palette") + "Clock style · " + esc(c.clockColor || "Amber") + " · " + card.dim + "%" + I("arrow")) +
         (nightMode
           ? pill("day", I("sun") + "End night mode now · Scheduled " + minutesText(card.endMinute))
           : '<div class="caption">Night mode ends at ' + minutesText(card.endMinute) + "</div>");
@@ -827,8 +828,8 @@ function nightPage(
     );
   if (view === "level")
     return panel(
-      head("Clock style", "quiet", "Back") +
-        '<div class="flex center col"><div class="quietTime previewTime">' +
+      head("Clock style", "settings:Display", "Back") +
+        '<div class="flex center col"><div class="previewTime" style="opacity:' + card.dim / 100 + '">' +
         time(now) +
         "</div></div>" +
         row(
@@ -849,59 +850,29 @@ function nightPage(
     );
   if (view === "quiet") {
     const next = a.until > now ? a.until : a.next;
-    const remaining = next ? Math.max(0, Math.ceil((next - now) / 60000)) : 0;
-    const detail = a.stale
-      ? "Last known"
-      : next
-        ? Math.floor(remaining / 60) + "h " + (remaining % 60) + "m left"
-        : "Set an alarm";
     const [digits, period] = time(now).split(" ");
-    const output = card.backup ? "Echo backup" : card.local ? "Echo" : "Sonos";
+    const rest = card.blank ? "Black screen" : "Dim clock";
+    const sound = sounds[choice][1];
+    const source = card.backup ? "Echo backup" : card.local ? "Echo" : "Sonos";
+    const scene = esc(card.nightScene.name);
+    const alarm = next ? time(next) : a.unknown ? "?" : "—";
+    const status = a.stale ? "Last known " : a.until > now ? "Snoozed until " : "";
     return (
-      '<section class="quietPanel">' +
-      '<div class="quietTop"><div class="quietTime">' +
-      digits +
-      "<small>" +
-      period +
-      "</small></div>" +
-      btn("nightLamp", I("lamp") + "<span>" + esc(card.nightScene.name) + "</span>" +
-        (card.nightSceneOn ? "<small>Turn off</small>" : ""),
-        "nightLamp" + (card.nightSceneOn ? " glowing" : "")) +
-      btn(
-        "alarms",
-        I("alarm") +
-          "<span>" +
-          (next ? time(next) : a.unknown ? "Check alarms" : "No alarm") +
-          "<small>" +
-          (a.until > now ? "Snoozed · " : "") +
-          detail +
-          "</small></span>" +
-          I("arrow"),
-        "quietAlarm",
-        "Adjust alarms",
-      ) +
-      "</div>" +
-      '<div class="quietSound">' +
-      btn(
-        "noise",
-        I(playing ? "pause" : "play"),
-        "round",
-        playing ? "Stop night sound" : "Start night sound",
-      ) +
-      '<div class="quietTrack">' +
-      sounds[choice][1] +
-      "<small>" +
-      (playing ? output + " · " + timerText() : "Off · " + output) +
-      "</small></div>" +
-      btn("softer", "−", "", "Volume down one percent") +
-      slider("volume", vol, "Night sound volume") +
-      btn("louder", "+", "", "Volume up one percent") +
-      "</div>" +
-      '<div class="quietActions">' +
-      btn("rest", I("moon") + (card.blank ? "Black screen" : "Dim clock"), "quietRest") +
+      '<section class="quietPanel quickControls">' +
+      '<div class="quietTop">' +
+      btn("rest", '<span>' + digits + '<small>' + period + '</small></span>', "quietRest", rest) +
+      btn("alarms", I("alarm") + "<span>" + alarm + "</span>" +
+        (a.stale ? "<sup>?</sup>" : a.until > now ? "<sup>zZ</sup>" : ""),
+        "quietAlarm", "Adjust alarms · " + status + (next ? alarm : a.unknown ? "Check alarms" : "No alarm")) +
+      btn("dashboard", I("close"), "quietExit", "Exit to full dashboard") +
+      '</div><div class="quietActions">' +
+      btn("nightLamp", I("lamp"), "nightLamp" + (card.nightSceneOn ? " glowing" : ""),
+        (card.nightSceneOn ? "Turn off " : "Activate ") + scene) +
+      btn("noise", I(playing ? "pause" : "play"), "quietPlay",
+        (playing ? "Stop " : "Play ") + sound + " · " + source) +
       modeButton(true) +
-      btn("clockLevel", "Clock style", "", "Clock style") +
-      btn("dashboard", "Full dashboard " + I("arrow"), "quietFull") +
+      '</div><div class="quietSound">' +
+      slider("volume", vol, "Night sound volume") +
       "</div></section>"
     );
   }

@@ -1198,3 +1198,61 @@ button:focus:not(:focus-visible) {
 .thirds .controls .picker.long{font-size:18px}
 .thirds .power.lit svg{fill:#ffe5a626}
 .thirds .lampDock button:active{background:#ffffff22}
+
+/* One-tap night controls stay readable independently of the sleeping clock. */
+.quickControls {
+  display: grid;
+  height: 100%;
+  padding: 18px 22px;
+  grid-template-rows: 132px 164px 120px;
+  gap: 14px;
+  --tint: #271a15;
+  --bright: var(--nightInk);
+}
+@supports (color: color-mix(in srgb, red, black)) {
+  .quickControls {
+    --tint: color-mix(in srgb, var(--nightInk) 15%, #080708);
+    --bright: color-mix(in srgb, var(--nightInk) 74%, #fff1d9);
+  }
+}
+.quietTop, .quietActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 132px;
+  gap: 14px;
+}
+:host([low-light]) .quickControls button {
+  background: var(--tint);
+  border-radius: 30px;
+  color: var(--bright);
+  padding: 0 12px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.quickControls svg { width: 94px; height: 94px; stroke-width: 2; }
+:host([low-light]) .quickControls .quietExit,
+:host([low-light]) .quickControls .glowing,
+:host([low-light]) .quickControls button:active {
+  background: var(--nightInk);
+  color: #160d0a;
+}
+.quietExit svg { width: 86px; height: 86px; stroke-width: 2.8; }
+:host([low-light]) .quickControls .quietRest {
+  background: transparent;
+  font-size: 94px;
+  letter-spacing: -5px;
+  line-height: 1;
+  font-weight: 500;
+}
+.quietRest small { font-size: 30px; letter-spacing: 0; margin-left: 12px; }
+.quietAlarm svg { width: 70px; height: 70px; }
+.quietAlarm span { font-size: 46px; letter-spacing: -1px; }
+.quietAlarm sup { font-size: 24px; align-self: flex-start; margin-top: 20px; }
+.quietActions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.quietPlay svg { fill: currentColor; }
+.quickControls .quietSound { gap: 24px; padding: 0 14px; }
+:host([low-light]) .quickControls input[type=range] { height: 112px; flex: 1; }
+:host([low-light]) .quickControls input[type=range]::-webkit-slider-runnable-track { height: 20px; border-radius: 12px; }
+:host([low-light]) .quickControls input[type=range]::-webkit-slider-thumb { width: 56px; height: 56px; margin-top: -18px; box-shadow: none; background: var(--bright); }
+.quickControls .pct { font-size: 38px; color: var(--bright); min-width: 102px; text-align: center; }
+:host([low-light]) .quickControls .quietRest:active { background: var(--tint); color: var(--bright); }

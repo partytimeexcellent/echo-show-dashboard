@@ -18,7 +18,9 @@ For a standalone installation, run `node bedside/build.js` from the root or down
 
 **Start night mode** turns off configured lamps and starts the selected sound. A scheduled start applies night protections and dims the idle display. Tap **Lights off & start sounds** when ready. **End night mode** stops the sound, restores saved audio and microphone settings, releases the audio lock and rearms the configured motion automation. An alarm or manual sound stop leaves night mode active.
 
-![Dim controls with a single lamp shortcut](../docs/bedside-night.png)
+Tap the sleeping display once for brighter controls. Tap **×** to open the full dashboard while night mode stays on, or tap the time to return to the dim clock or black screen. The three large buttons control the lamp scene, sound playback and bedtime. The moon turns off the lamps and starts the selected sound. The sun ends night mode. Change the clock color and brightness in **Settings → Night mode → Clock style**.
+
+![One-tap controls with a large exit button](../docs/bedside-night.png)
 
 Tap the sleeping clock for quick controls. **Settings → Night mode → Lamp scene** selects a saved scene, a preset or one lamp at 3% warm white. The single-lamp shortcuts use 2000 K. Saved scenes also recall which lamps were off. Set `adaptive_lighting` to the Adaptive Lighting switch if using manual overrides.
 

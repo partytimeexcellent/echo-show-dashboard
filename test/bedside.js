@@ -2,7 +2,7 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { pathToFileURL } = require("node:url");
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 480 } });
     const errors = [];
@@ -230,14 +230,25 @@ const { pathToFileURL } = require("node:url");
         await page.evaluate(
           () =>
             card.hasAttribute("low-light") &&
-            +card.main.style.opacity <= 0.65 &&
+            (card.lastPanel === "quiet" ? +card.main.style.opacity === 1 : +card.main.style.opacity <= 0.65) &&
             !card.main.querySelector("canvas"),
         ),
       );
       if (process.env.SHOTS) await page.screenshot({ path: "/private/tmp/bs-" + name + ".png" });
     };
     await checkDim("quick");
-    assert.match(await page.locator(".quietMode").innerText(), /Lights off & start sounds/);
+    assert(await page.locator(".quietExit").getAttribute("aria-label") === "Exit to full dashboard");
+    assert(await page.locator(".quickControls button, .quickControls input").evaluateAll(els =>
+      els.every(el => {
+        const r = el.getBoundingClientRect();
+        return r.width >= 100 && r.height >= 100 && r.left >= 0 && r.top >= 0 &&
+          r.right <= 960 && r.bottom <= 480 && el.scrollWidth <= el.clientWidth + 1;
+      })));
+    assert.equal(await page.locator(".quickControls [data-id=clockLevel]").count(), 0);
+    assert.equal(await page.locator(".quietMode").getAttribute("aria-label"), "Lights off & start sounds");
+    assert(await page.locator(".quietActions button").evaluateAll(buttons =>
+      buttons.length === 3 && buttons.every(b => b.innerText.trim() === "" &&
+        b.getAttribute("aria-label") && b.querySelector("svg").getBoundingClientRect().width >= 90)));
     const lampStart = await page.evaluate(() => {
       hass.states["switch.adaptive_lighting_adaptive_lighting_1"] = {state:"on", attributes:{}};
       for (const [i, side] of ["left","middle","right"].entries())
@@ -279,18 +290,19 @@ const { pathToFileURL } = require("node:url");
     assert.equal((await lampCalls()).at(-1)[2].manual_control, false);
     await checkDim("lampDone");
     const prevLevel = await page.evaluate(() => card.vol);
-    await click("softer");
-    assert.equal(await page.evaluate(() => card.vol), prevLevel - 1);
-    await click("louder");
-    assert.equal(await page.evaluate(() => card.vol), prevLevel);
+    assert.equal(await page.locator(".quickControls .quietSound button").count(), 0);
+    assert((await page.locator(".quickControls [data-range=volume]").boundingBox()).width >= 750);
     await page.locator("[data-range=volume]").fill("14");
     assert.equal(await page.evaluate(() => card.level), 14);
     await page.locator("[data-range=volume]").fill(String(prevLevel));
+    await click("dashboard");
+    await click("settings");
     await click("clockLevel");
-    await checkDim("level");
     await click("clockColor:Sage");
-    await checkDim("sage");
-    await click("quiet");
+    await click("settings:Display");
+    await click("home");
+    await page.evaluate(() => card.act("rest"));
+    await wake();
     await click("alarms");
     await checkDim("darkalarms");
     await click("edit:new");

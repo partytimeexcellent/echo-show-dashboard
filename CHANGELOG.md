@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.3 — Bedside night controls
+
+- Tap the sleeping clock to open brighter controls with large lamp, playback and bedtime icons and a wide volume slider.
+- Tap × for the full dashboard or the time to return to sleep. Both leave night mode active.
+- Find clock color and brightness under Settings → Night mode → Clock style.
+
 ## 2.8.2 — Bedroom audio protection
 
 - Protect sleeping rooms from playback, grouping, bridge and volume commands in the media card and Kiosk Satellite page. Leave bedside alarms and sleep sounds available.

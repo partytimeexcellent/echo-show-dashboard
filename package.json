@@ -1,6 +1,6 @@
 {
   "name": "echo-show-dashboard",
-  "version": "2.8.2",
+  "version": "2.8.3",
   "description": "Home Assistant dashboards for Echo Show 8 and Echo Show 5. Independent display builds with a single HACS download.",
   "homepage": "https://github.com/partytimeexcellent/echo-show-dashboard",
   "license": "MIT",
